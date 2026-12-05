@@ -1,0 +1,247 @@
+// @ts-check
+/**
+ * Accès à l'API du serveur. Tous les appels fetch passent par ici.
+ * Le serveur renvoie des codes d'erreur stables (ex. « ROUTE_NOT_FOUND ») que
+ * l'interface traduit via la clé `errors.<CODE>`.
+ * @module api
+ */
+
+/** Erreur d'API portant un code traduisible. */
+export class ApiError extends Error {
+  /**
+   * @param {string} code
+   * @param {string} message
+   * @param {number} status
+   * @param {Record<string, string | number>} [params]  Valeurs du message (traduction).
+   */
+  constructor(code, message, status, params = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.code = code;
+    this.status = status;
+    this.params = params;
+  }
+}
+
+/**
+ * En-tête attendu par le serveur sur les écritures (voir requestGuard.js) :
+ * un autre site ne peut pas l'ajouter à ses requêtes.
+ */
+const CLIENT_HEADERS = Object.freeze({ 'X-USWTM-Request': '1' });
+
+/**
+ * @param {string} path
+ * @param {RequestInit} [init]
+ * @returns {Promise<any>}
+ */
+async function requestJson(path, init = {}) {
+  let res;
+  try {
+    res = await fetch(`/api${path}`, {
+      ...init,
+      credentials: 'same-origin',
+      headers: { ...CLIENT_HEADERS, ...init.headers },
+    });
+  } catch {
+    throw new ApiError('NETWORK_ERROR', 'Network error', 0);
+  }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const { code = 'INTERNAL_ERROR', message = res.statusText, params } = body.error ?? {};
+    throw new ApiError(code, message, res.status, params);
+  }
+  return body;
+}
+
+/** @param {string} path */
+const getJson = (path) => requestJson(path);
+
+/**
+ * @param {string} method
+ * @param {string} path
+ * @param {unknown} body
+ */
+const sendJson = (method, path, body) =>
+  requestJson(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+/** @returns {Promise<{ status: string, version: string | null }>} */
+export const getHealth = () => getJson('/health');
+
+/**
+ * @typedef {object} ThemeWarning
+ * @property {string} code
+ * @property {string} message  Texte anglais (repli si la traduction manque).
+ * @property {Record<string, string | number>} params
+ */
+
+/**
+ * @typedef {object} ThemeSummary
+ * @property {string} name
+ * @property {string | null} baseTheme
+ * @property {string} creator
+ * @property {string} defaultSkin
+ * @property {boolean} isUsable  false : thème ignoré par USDX (version, aucun skin).
+ * @property {{ name: string, defaultColor: string }[]} skins
+ * @property {ThemeWarning[]} warnings
+ */
+
+/**
+ * Élément à dessiner, en coordonnées USDX 800×600 (voir src/parsers/drawList.js).
+ * @typedef {({ kind: 'image', url: string, texture: string,
+ *     type: 'plain' | 'transparent' | 'colorized', x: number, y: number, w: number, h: number,
+ *     color: [number, number, number], alpha: number, crop: [number, number, number, number],
+ *     reflection: { spacing: number } | null }
+ *   | { kind: 'text', text: string, x: number, y: number, size: number, font: number,
+ *     style: number, align: number, color: [number, number, number], alpha: number,
+ *     reflection: { spacing: number } | null, section: string | null, colorName: string,
+ *     w?: number, h?: number, themeX?: number, themeY?: number, relative?: boolean }
+ *   | { kind: 'rect', x: number, y: number, w: number, h: number,
+ *     color: [number, number, number], alpha: number }
+ *   | { kind: 'lyric', x: number, y: number, w: number, h: number, size: number, font: number,
+ *     style: number, parts: { text: string, color: [number, number, number] }[] }
+ * ) & { under?: boolean }} ScenePrimitive  `under` : élément sous une fenêtre (masquable).
+ */
+
+/**
+ * @typedef {object} ScreenPreview
+ * @property {string | null} texture  Nom de la texture de fond (ex. « MainBG »).
+ * @property {string | null} file  Fichier de fond tel qu'écrit dans le skin.
+ * @property {{ texture: string, file: string | null, usedBy: 'question' | 'search' } | null} [dialog]
+ *   Fenêtre (« Quitter », « Recherche ») : fond de la fenêtre.
+ * @property {string | null} url
+ * @property {[number, number, number]} tint  RVB de 0 à 1.
+ * @property {number} alpha
+ * @property {ScenePrimitive[] | null} elements  null : seul le fond est dessiné.
+ */
+
+/**
+ * @typedef {object} ThemePreview
+ * @property {string} theme
+ * @property {string} skin
+ * @property {string} color
+ * @property {Record<string, [number, number, number]>} palette  RVB de 0 à 255.
+ * @property {Record<string, [number, number, number]>} themeColors  Couleurs propres au thème.
+ * @property {boolean} usesSkinColor  false : le sélecteur « Couleur » est sans effet.
+ * @property {string[]} fontNames  Polices du jeu (fonts.ini) ; index = valeur de `Font`.
+ * @property {Record<string, [number, number, number]>} colors  Toutes les couleurs nommées
+ *   utilisables dans `Color =` (standards et propres au thème).
+ * @property {Record<string, [number, number, number]>} editableColors  Couleurs de la section
+ *   [Colors] modifiables dans l'éditeur.
+ * @property {boolean} isWritable  Thème du dossier de travail : « Enregistrer » possible.
+ * @property {number} version  Date du fichier lu (refus si modifié ailleurs entre-temps).
+ * @property {number} skinVersion  Idem pour le fichier de skin (fonds).
+ * @property {Record<'loading' | 'main' | 'options' | 'quit' | 'song' | 'sing' | 'score' | 'search', ScreenPreview>} screens
+ * @property {ThemeWarning[]} warnings
+ */
+
+/** @typedef {Record<string, Record<string, string>>} ThemeEdits  { section: { clé: valeur } } */
+
+/**
+ * Image de fond proposée dans l'éditeur.
+ * @typedef {object} BackgroundChoice
+ * @property {string} value  Chemin à écrire dans le skin (« [bg-main]2026.jpg », « ../Modern/… »).
+ * @property {string} folder  Dossier de thème qui le contient ('' : racine des thèmes).
+ */
+
+/** @returns {Promise<{ data: ThemeSummary[] }>} */
+export const getThemes = () => getJson('/themes');
+
+/** @returns {Promise<{ data: string[] }>} Langues du jeu (fichiers languages/*.ini). */
+export const getGameLanguages = () => getJson('/languages');
+
+/**
+ * @param {string} theme
+ * @param {string} skin
+ * @param {string} color
+ * @param {string} lang  Langue du jeu ; vide = langue par défaut du serveur.
+ * @returns {Promise<{ data: ThemePreview }>}
+ */
+export const getPreview = (theme, skin, color, lang) => {
+  const query = new URLSearchParams(lang ? { skin, color, lang } : { skin, color });
+  return getJson(`/themes/${encodeURIComponent(theme)}/preview?${query}`);
+};
+
+/**
+ * Aperçu avec des modifications non enregistrées.
+ * @param {string} theme
+ * @param {string} skin
+ * @param {string} color
+ * @param {string} lang
+ * @param {ThemeEdits} edits
+ * @param {ThemeEdits} skinEdits  Fonds changés (section Textures du skin).
+ * @returns {Promise<{ data: ThemePreview }>}
+ */
+export const getEditedPreview = (theme, skin, color, lang, edits, skinEdits) =>
+  sendJson('POST', `/themes/${encodeURIComponent(theme)}/preview`, {
+    skin,
+    color,
+    ...(lang ? { lang } : {}),
+    edits,
+    skinEdits,
+  });
+
+/**
+ * Images de fond utilisables par un skin.
+ * @param {string} theme
+ * @param {string} skin
+ * @param {'screen' | 'popup'} [kind]  Fonds d'écran, ou fonds de fenêtre.
+ * @returns {Promise<{ data: BackgroundChoice[] }>}
+ */
+export const getBackgrounds = (theme, skin, kind = 'screen') =>
+  getJson(
+    `/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/backgrounds?kind=${kind}`,
+  );
+
+/**
+ * Enregistre les modifications dans le fichier du thème (dossier de travail uniquement).
+ * @param {string} theme
+ * @param {ThemeEdits} edits
+ * @param {number} version  `version` de l'aperçu : refus (409) si le fichier a changé.
+ * @param {{ skin: string, edits: ThemeEdits, version: number }} skinChange  Fonds du skin.
+ * @returns {Promise<{ data: { version: number, skinVersion: number | null } }>}
+ */
+export const saveTheme = (theme, edits, version, skinChange) =>
+  sendJson('PUT', `/themes/${encodeURIComponent(theme)}`, {
+    edits,
+    version,
+    skin: skinChange.skin,
+    skinEdits: skinChange.edits,
+    skinVersion: skinChange.version,
+  });
+
+/**
+ * Crée un nouveau thème complet (thème + skins) avec les modifications.
+ * @param {string} theme  Thème d'origine.
+ * @param {string} name  Nom du nouveau thème.
+ * @param {ThemeEdits} edits
+ * @param {{ skin: string, edits: ThemeEdits }} skinChange  Fonds du skin affiché.
+ * @returns {Promise<{ data: { name: string } }>}
+ */
+export const saveThemeAs = (theme, name, edits, skinChange) =>
+  sendJson('POST', `/themes/${encodeURIComponent(theme)}/copies`, {
+    name,
+    edits,
+    skin: skinChange.skin,
+    skinEdits: skinChange.edits,
+  });
+
+/**
+ * Polices du jeu (fonts.ini), dans l'ordre, avec les métriques de chaque style (0 à 3).
+ * @returns {Promise<{ data: { fonts: { name: string,
+ *   styles: (import('./fontRegistry.js').FontStyleInfo | null)[] }[], canImport: boolean } }>}
+ */
+export const getFonts = () => getJson('/fonts');
+
+/**
+ * Importe une police : fichiers .ttf / .otf en base64, ajoutée à la fin de fonts.ini.
+ * @param {string} name
+ * @param {string} regular  Fichier normal, en base64.
+ * @param {string | null} bold  Fichier gras (facultatif), en base64.
+ * @returns {Promise<{ data: { index: number } }>}
+ */
+export const importFont = (name, regular, bold) =>
+  sendJson('POST', '/fonts', { name, regular, ...(bold ? { bold } : {}) });

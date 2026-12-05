@@ -1,0 +1,59 @@
+// @ts-check
+/**
+ * Fond d'un écran (section [<Écran>Background]), comme TTheme.ThemeLoadBackground :
+ * l'image `Tex` couvre tout l'écran, teintée par ColR/ColG/ColB (0 à 1, blanc par défaut).
+ * Les clés `Color` et `Type = Colorized` parfois présentes y sont ignorées par USDX.
+ * @module parsers/screenBackground
+ */
+import { readInherited, readInheritedFloat } from './sectionResolver.js';
+
+/**
+ * Écrans prévisualisés → préfixe des sections de leur fond. Le popup « Quitter » s'affiche
+ * par-dessus le menu principal : il en reprend le fond. Choix des chansons : affichage
+ * Roulette (réglage par défaut du jeu).
+ */
+export const SCREEN_SECTIONS = Object.freeze({
+  loading: 'Loading',
+  main: 'Main',
+  options: 'Options',
+  quit: 'Main',
+  song: 'SongRoulette',
+  sing: 'Sing',
+  score: 'Score',
+  search: 'SongRoulette',
+});
+
+/** @typedef {keyof typeof SCREEN_SECTIONS} ScreenId */
+
+/**
+ * @typedef {object} ScreenBackground
+ * @property {string | null} texture  Nom de texture du skin (ex. « MainBG »), null si aucune.
+ * @property {[number, number, number]} tint  Teinte RVB de 0 à 1.
+ * @property {number} alpha
+ */
+
+/**
+ * @param {string} value
+ * @returns {value is ScreenId}
+ */
+export function isScreenId(value) {
+  return Object.hasOwn(SCREEN_SECTIONS, value);
+}
+
+/**
+ * @param {import('./sectionResolver.js').SectionResolver} resolver
+ * @param {ScreenId} screen
+ * @returns {ScreenBackground}
+ */
+export function readScreenBackground(resolver, screen) {
+  const list = resolver.sectionList(`${SCREEN_SECTIONS[screen]}Background`);
+  return {
+    texture: readInherited(list, 'Tex') || null,
+    tint: [
+      readInheritedFloat(list, 'ColR', 1),
+      readInheritedFloat(list, 'ColG', 1),
+      readInheritedFloat(list, 'ColB', 1),
+    ],
+    alpha: readInheritedFloat(list, 'Alpha', 1),
+  };
+}

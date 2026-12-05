@@ -1,0 +1,108 @@
+// @ts-check
+/**
+ * État de l'éditeur (sans DOM, testé sous Node) : modifications en attente, sélection,
+ * conversions de couleurs et recherche du texte cliqué.
+ * @module editState
+ */
+
+/** @typedef {import('./api.js').ThemeEdits} ThemeEdits */
+/** @typedef {import('./sceneRenderer.js').HitBox} HitBox */
+
+/** Propriétés d'un texte modifiables dans le panneau (clés du fichier de thème). */
+export const TEXT_PROPERTIES = Object.freeze(['Size', 'Color', 'Align', 'Font', 'Style']);
+
+/**
+ * @typedef {object} EditSession
+ * @property {() => ThemeEdits} edits  Copie des modifications en attente.
+ * @property {(section: string, key: string, value: string) => void} set
+ * @property {() => ThemeEdits} skinEdits  Copie des fonds changés ({ Textures: { MainBG: … } }).
+ * @property {(texture: string, file: string) => void} setBackground
+ * @property {() => boolean} isDirty  Au moins une modification depuis l'ouverture / le dernier
+ *   enregistrement.
+ * @property {() => void} reset  Oublie les modifications (enregistrées ou abandonnées).
+ */
+
+/** @returns {EditSession} */
+export function createEditSession() {
+  /** @type {ThemeEdits} */
+  let pending = {};
+  /** @type {Record<string, string>} */
+  let backgrounds = {};
+  return {
+    edits: () => structuredClone(pending),
+    set(section, key, value) {
+      pending[section] = { ...pending[section], [key]: value };
+    },
+    skinEdits: () => (Object.keys(backgrounds).length ? { Textures: { ...backgrounds } } : {}),
+    setBackground(texture, file) {
+      backgrounds[texture] = file;
+    },
+    isDirty: () => Object.keys(pending).length > 0 || Object.keys(backgrounds).length > 0,
+    reset() {
+      pending = {};
+      backgrounds = {};
+    },
+  };
+}
+
+/**
+ * Couleur RVB (0–255) → valeur d'un <input type="color"> (« #rrggbb »).
+ * @param {[number, number, number]} rgb
+ */
+export function rgbToHex(rgb) {
+  return `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * « #rrggbb » → valeur USDX « R G B ».
+ * @param {string} hex
+ * @returns {string | null} null si la valeur n'est pas une couleur « #rrggbb ».
+ */
+export function hexToIniColor(hex) {
+  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!match) return null;
+  return match
+    .slice(1)
+    .map((part) => Number.parseInt(part, 16))
+    .join(' ');
+}
+
+/**
+ * Texte modifiable sous le point (coordonnées USDX), le plus haut dessiné d'abord.
+ * Une petite marge facilite le clic sur les textes fins.
+ * @param {HitBox[]} hits
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [margin]
+ * @returns {HitBox | null}
+ */
+export function hitAt(hits, x, y, margin = 3) {
+  for (let index = hits.length - 1; index >= 0; index--) {
+    const box = hits[index];
+    if (
+      x >= box.x - margin &&
+      x <= box.x + box.w + margin &&
+      y >= box.y - margin &&
+      y <= box.y + box.h + margin
+    ) {
+      return box;
+    }
+  }
+  return null;
+}
+
+/**
+ * Zone englobant toutes les apparitions d'une section (un texte peut être dessiné deux fois).
+ * @param {HitBox[]} hits
+ * @param {string} section
+ * @returns {{ x: number, y: number, w: number, h: number } | null}
+ */
+export function sectionBox(hits, section) {
+  const boxes = hits.filter((box) => box.section === section);
+  if (boxes.length === 0) return null;
+  const left = Math.min(...boxes.map((box) => box.x));
+  const top = Math.min(...boxes.map((box) => box.y));
+  const right = Math.max(...boxes.map((box) => box.x + box.w));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.h));
+  return { x: left, y: top, w: right - left, h: bottom - top };
+}

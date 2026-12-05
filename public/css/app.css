@@ -1,0 +1,781 @@
+/*
+ * USWThemeManager — « la régie, et l'écran est la scène ».
+ * Autour de l'aperçu, une salle de karaoké lumières éteintes (indigo « velours ») ;
+ * l'aperçu est le seul élément « allumé ». Une seule couleur vive, l'or « balayage »,
+ * comme les paroles qui se colorent pendant la chanson : onglet actif et focus clavier.
+ * Police : Noto Sans, celle d'UltraStar Deluxe (version réduite aux caractères latins).
+ */
+
+@font-face {
+  font-family: "Noto Sans USDX";
+  src: url("/fonts/NotoSans-Regular-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans USDX";
+  src: url("/fonts/NotoSans-Bold-latin.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+html {
+  font-size: calc(100% * var(--ui-scale));
+}
+
+:root {
+  /* Palette (contrastes vérifiés, AA minimum) */
+  --velours: #1b1631; /* fond de la salle */
+  --rideau: #262046; /* panneaux, champs, onglets */
+  --coulisse: #9a93bf; /* libellés secondaires, bordures — 6,0:1 sur velours */
+  --paroles: #f3f0ff; /* texte principal — 15,5:1 sur velours */
+  --balayage: #f7c948; /* seule couleur vive : onglet actif, focus */
+  --fausse-note: #ff8c9e; /* avertissements — 7,9:1 sur velours */
+
+  /* Taille de toute l'interface (textes, champs, marges : tout est en rem).
+     1 = taille normale du navigateur (16 px) ; 0.625 = texte de base à 10 px. */
+  --ui-scale: 0.625;
+
+  /* Échelle typographique : 0,875 / 1 / 1,25 rem, deux graisses */
+  --text-small: 0.875rem;
+  --text-body: 1rem;
+  --text-title: 1.25rem;
+
+  --app-gap: 0.75rem;
+  --menu-size: 2.25rem;
+  --radius: 0.375rem;
+  --sweep-duration: 0.45s;
+}
+
+/* Bootstrap reprend la palette de la salle (champs, menus, fenêtre « À propos »). */
+[data-bs-theme="dark"] {
+  --bs-body-font-family: "Noto Sans USDX", "Noto Sans", system-ui, sans-serif;
+  --bs-body-bg: var(--velours);
+  --bs-body-color: var(--paroles);
+  --bs-emphasis-color: var(--paroles);
+  --bs-secondary-color: var(--coulisse);
+  --bs-secondary-bg: var(--rideau);
+  --bs-tertiary-bg: var(--rideau);
+  --bs-border-color: #3a3264;
+  --bs-border-radius: var(--radius);
+  --bs-focus-ring-color: rgb(247 201 72 / 45%);
+  --bs-dropdown-bg: var(--rideau);
+  --bs-modal-bg: var(--rideau);
+}
+
+/* Focus clavier : contour or, partout, au lieu de l'anneau bleu de Bootstrap. */
+:focus-visible {
+  outline: 2px solid var(--balayage);
+  outline-offset: 2px;
+}
+
+/* Flèche des listes déroulantes : Bootstrap la fixe en pixels ; ici elle suit --ui-scale. */
+.form-select {
+  padding-inline-end: 1.75rem;
+  background-position: right 0.5rem center;
+  background-size: 1rem 0.75rem;
+}
+
+.form-select:focus,
+.btn:focus-visible {
+  border-color: var(--balayage);
+  box-shadow: none;
+}
+
+/* ---------- Mise en page : plein écran, sans défilement (≥ 768 px) ---------- */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  font-size: var(--text-body);
+}
+
+.app-menu {
+  position: fixed;
+  top: var(--app-gap);
+  left: var(--app-gap);
+  z-index: 1030;
+}
+
+.app-menu-button,
+.reload-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--paroles);
+  background-color: var(--rideau);
+  border: 1px solid var(--bs-border-color);
+}
+
+.app-menu-button {
+  width: var(--menu-size);
+  height: var(--menu-size);
+  padding: 0;
+}
+
+.reload-button {
+  height: calc(var(--text-small) * 1.5 + 0.5rem + 2px);
+  aspect-ratio: 1;
+  padding: 0;
+}
+
+.app-menu-button:hover,
+.reload-button:hover {
+  color: var(--velours);
+  background-color: var(--balayage);
+  border-color: var(--balayage);
+}
+
+.app-menu-button .navbar-toggler-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.app-menu-button:hover .navbar-toggler-icon {
+  filter: invert(1);
+}
+
+.language-items .dropdown-item[aria-checked="true"] {
+  font-weight: 700;
+}
+
+.language-items .dropdown-item[aria-checked="true"]::after {
+  content: " ✓";
+  color: var(--balayage);
+}
+
+.app-toolbar {
+  padding: var(--app-gap) var(--app-gap) var(--app-gap) calc(var(--menu-size) + 2 * var(--app-gap));
+  min-height: calc(var(--menu-size) + 2 * var(--app-gap));
+}
+
+.toolbar-field {
+  width: auto;
+  flex: 1 1 11rem;
+  max-width: 18rem;
+}
+
+.toolbar-field-theme {
+  flex-basis: 15rem;
+  max-width: 24rem;
+}
+
+.app-toolbar .input-group-text {
+  color: var(--coulisse);
+  font-size: var(--text-small);
+}
+
+.reload-icon {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+}
+
+.app-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--app-gap);
+  padding: 0 var(--app-gap) var(--app-gap);
+}
+
+.app-side {
+  flex: 0 0 12.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-height: 0;
+}
+
+/* ---------- Onglets : l'onglet choisi se remplit d'or, comme une syllabe chantée ---------- */
+
+.screen-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.screen-tab {
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+  font: inherit;
+  color: var(--paroles);
+  border: 0;
+  border-radius: var(--radius);
+  background-color: var(--rideau);
+  background-image: linear-gradient(to right, var(--balayage) 50%, transparent 50%);
+  background-size: 200% 100%;
+  background-position: 100% 0;
+  background-repeat: no-repeat;
+  transition:
+    background-position var(--sweep-duration) ease-out,
+    color var(--sweep-duration) ease-out;
+}
+
+.screen-tab:hover {
+  color: var(--balayage);
+}
+
+.screen-tab.active {
+  font-weight: 700;
+  color: var(--velours);
+  background-position: 0 0;
+}
+
+/* ---------- Palette : les trois couleurs de la teinte, en forme de notes USDX ---------- */
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.palette-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.palette-note {
+  flex: none;
+  width: 2.75rem;
+  height: 0.875rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 35%);
+}
+
+.palette-label {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-small);
+  line-height: 1.25;
+}
+
+.palette-values {
+  color: var(--coulisse);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sélecteur « Couleur » sans effet sur le thème : presque invisible, à sa place. */
+.toolbar-field.is-unused {
+  opacity: 0.15;
+}
+
+.side-note {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--coulisse);
+}
+
+/* ---------- Typographie de l'écran affiché ---------- */
+
+.side-title {
+  margin: 0 0 0.375rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  color: var(--coulisse);
+}
+
+.background-file {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.background-texture {
+  color: var(--coulisse);
+}
+
+.typography-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.typography-item {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-small);
+  line-height: 1.25;
+}
+
+.typography-sizes {
+  color: var(--coulisse);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Avertissements : texte simple et liseré, ils défilent dans la colonne ---------- */
+
+.warnings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.warning-item {
+  padding-inline-start: 0.625rem;
+  border-inline-start: 3px solid var(--fausse-note);
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--paroles);
+}
+
+/* ---------- La scène : l'aperçu, seul élément « allumé » ---------- */
+
+/* Le canvas 4:3 prend la plus grande taille qui tient en largeur ET en hauteur. */
+.preview-stage {
+  flex: 1;
+  min-width: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+.preview-frame {
+  position: relative;
+  width: min(100cqw, 100cqh * 4 / 3);
+  aspect-ratio: 4 / 3;
+}
+
+.preview-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  background-color: #000;
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px rgb(243 240 255 / 12%),
+    0 0 3rem rgb(243 240 255 / 8%);
+}
+
+/* ---------- Mode édition ---------- */
+
+.edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+/* Modifications en attente : un point or (le texte reste lu par les lecteurs d'écran). */
+.edit-status.is-dirty::before {
+  content: "";
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  background-color: var(--balayage);
+  box-shadow: 0 0 0.5rem rgb(247 201 72 / 60%);
+}
+
+.edit-status.is-dirty .status-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.edit-toggle,
+.btn-save-as,
+.btn-exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--paroles);
+  background-color: var(--rideau);
+  border: 1px solid var(--bs-border-color);
+}
+
+/* Enregistrer : la seule action « allumée » dès qu'il y a quelque chose à enregistrer. */
+.btn-save {
+  color: var(--velours);
+  background-color: var(--balayage);
+  border: 1px solid var(--balayage);
+  font-weight: 700;
+}
+
+/* Désactivés (rien à enregistrer) : éteints. */
+.btn-save:disabled,
+.btn-save-as:disabled {
+  color: var(--coulisse);
+  background-color: var(--rideau);
+  border-color: var(--bs-border-color);
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.edit-toggle:hover,
+.btn-save-as:hover:not(:disabled) {
+  color: var(--velours);
+  background-color: var(--balayage);
+  border-color: var(--balayage);
+}
+
+.btn-exit {
+  color: var(--coulisse);
+  background-color: transparent;
+}
+
+.btn-exit:hover {
+  color: var(--paroles);
+  border-color: var(--coulisse);
+}
+
+.btn-save:hover:not(:disabled) {
+  background-color: #ffd866;
+}
+
+.btn-discard {
+  color: var(--velours);
+  background-color: var(--fausse-note);
+  border: 1px solid var(--fausse-note);
+}
+
+.btn-discard:hover {
+  background-color: #ffb0bc;
+}
+
+.edit-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: currentColor;
+}
+
+.edit-status {
+  font-size: var(--text-small);
+  color: var(--coulisse);
+  white-space: nowrap;
+}
+
+.edit-status.is-dirty {
+  color: var(--balayage);
+}
+
+.is-editing .edit-toggle {
+  display: none;
+}
+
+/* Cadres sur l'aperçu, positionnés en % (coordonnées USDX 800×600). */
+.is-editing .preview-canvas {
+  cursor: crosshair;
+}
+
+.edit-box {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 2px;
+}
+
+.edit-box-hover {
+  outline: 1px dashed rgb(243 240 255 / 70%);
+  outline-offset: 2px;
+}
+
+.edit-box-selected {
+  outline: 2px solid var(--balayage);
+  outline-offset: 3px;
+  box-shadow: 0 0 1.25rem rgb(247 201 72 / 35%);
+}
+
+.edit-panel {
+  flex: 0 0 15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding-inline-end: 0.25rem;
+}
+
+/* Mode édition : à gauche les réglages communs du thème, à droite ceux de l'écran. */
+body:not(.is-editing) .edit-only,
+.is-editing .view-only {
+  display: none;
+}
+
+.edit-font-list {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.edit-font-list li::marker {
+  color: var(--coulisse);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Groupes repliables (comme le panneau Propriétés de LibreOffice). */
+.prop-group {
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.prop-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.prop-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.prop-group > summary::before {
+  content: "+";
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--coulisse);
+  border-radius: 2px;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--paroles);
+}
+
+.prop-group[open] > summary::before {
+  content: "\2212";
+}
+
+.prop-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0 0 0.75rem 1.5rem;
+}
+
+/* Libellé à gauche, champ à droite. */
+.prop-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.375rem;
+}
+
+.prop-element {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.prop-fieldset {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.prop-note {
+  padding: 0 0 0.75rem 1.5rem;
+}
+
+.edit-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.edit-section-title {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+
+.edit-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.edit-fields:disabled {
+  opacity: 0.45;
+}
+
+.edit-panel .form-label {
+  margin: 0.25rem 0 0;
+  font-size: var(--text-small);
+  color: var(--coulisse);
+}
+
+.edit-panel .prop-grid .form-label {
+  margin: 0;
+}
+
+.show-under {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding-inline-start: 0;
+  font-size: var(--text-small);
+  color: var(--coulisse);
+  cursor: pointer;
+}
+
+.show-under .form-check-input {
+  margin: 0;
+  float: none;
+}
+
+.edit-texture-name {
+  margin-inline-start: 0.25rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.edit-color-row {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.edit-color-swatch {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 35%);
+}
+
+.edit-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.color-editor {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.color-editor .form-control-color {
+  flex: none;
+  width: 2.25rem;
+  height: 1.75rem;
+  padding: 0.125rem;
+}
+
+.color-editor-label {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-small);
+  line-height: 1.25;
+}
+
+.color-editor-values {
+  color: var(--coulisse);
+  font-variant-numeric: tabular-nums;
+}
+
+.edit-more-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.edit-more-colors > summary {
+  margin-block: 0.25rem;
+  font-size: var(--text-small);
+  color: var(--coulisse);
+  cursor: pointer;
+}
+
+.edit-more-colors[open] > summary {
+  margin-block-end: 0.5rem;
+}
+
+.edit-hint {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--coulisse);
+}
+
+.modal-title {
+  font-size: var(--text-title);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-tab {
+    transition: none;
+  }
+}
+
+/* ---------- Téléphone : la page défile, les onglets passent en ligne au-dessus ---------- */
+
+@media (max-width: 767.98px) {
+  .app {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .app-main {
+    flex-direction: column;
+  }
+
+  .app-side {
+    flex-basis: auto;
+  }
+
+  .screen-tabs {
+    flex-direction: row;
+  }
+
+  .screen-tab {
+    flex: 1;
+    padding-inline: 0.5rem;
+    font-size: var(--text-small);
+    text-align: center;
+  }
+
+  .preview-stage {
+    flex: none;
+    container-type: inline-size;
+  }
+
+  .preview-frame {
+    width: 100cqw;
+  }
+
+  .edit-panel {
+    flex-basis: auto;
+    overflow: visible;
+  }
+
+  .edit-actions {
+    margin-inline-start: 0;
+  }
+}
+
+.prop-group > summary:hover {
+  color: var(--balayage);
+}

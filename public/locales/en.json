@@ -1,0 +1,179 @@
+{
+  "app": {
+    "title": "USWThemeManager"
+  },
+  "nav": {
+    "language": "Language"
+  },
+  "status": {
+    "connecting": "Connecting…",
+    "unreachable": "Server unreachable",
+    "ok": "OK"
+  },
+  "screens": {
+    "loading": "Loading",
+    "main": "Main menu",
+    "options": "Options",
+    "song": "Song selection",
+    "search": "Search window",
+    "sing": "Singing",
+    "score": "Score",
+    "quit": "Question popup",
+    "showUnder": "Show the screen underneath"
+  },
+  "preview": {
+    "canvasLabel": "Theme preview",
+    "noTheme": "No theme selected",
+    "noBackground": "No background image for this screen",
+    "canvasDescription": "{screen} preview — theme {theme}, skin {skin}, color {color}"
+  },
+  "errors": {
+    "NETWORK_ERROR": "The server cannot be reached.",
+    "INTERNAL_ERROR": "Internal server error.",
+    "ROUTE_NOT_FOUND": "Unknown request.",
+    "HOST_NOT_ALLOWED": "Address not allowed.",
+    "CROSS_ORIGIN_REQUEST": "Request refused: it does not come from this application.",
+    "INVALID_REQUEST": "Invalid request.",
+    "THEME_NOT_FOUND": "Theme not found.",
+    "SKIN_NOT_FOUND": "Skin not found.",
+    "TEXTURE_NOT_FOUND": "Image not found.",
+    "INVALID_COLOR_NAME": "Unknown color.",
+    "LANGUAGE_NOT_FOUND": "Game language not found.",
+    "INVALID_EDITS": "Invalid changes.",
+    "THEME_READ_ONLY": "This theme is in the game folder: use “Save as”.",
+    "THEME_CHANGED_ON_DISK": "The theme file was changed elsewhere since it was opened. Reload before saving.",
+    "TEXT_NOT_ENCODABLE": "A character cannot be saved in the file's encoding.",
+    "EDITING_DISABLED": "Cannot save: THEMES_DIR is not set in .env.",
+    "INVALID_THEME_NAME": "Invalid name: letters, digits, spaces, - and _ (40 characters max).",
+    "THEME_ALREADY_EXISTS": "A theme with this name already exists.",
+    "FONTS_READ_ONLY": "The fonts folder is the game's (read-only): use %APPDATA%\\ultrastardx\\fonts or FONTS_DIR.",
+    "INVALID_FONT_NAME": "Invalid name: letters, digits, spaces, - and _ (40 characters max).",
+    "INVALID_FONT_FILE": "This file is not a TrueType / OpenType font (.ttf, .otf) or is larger than 20 MB.",
+    "FONT_ALREADY_EXISTS": "A font with this name already exists.",
+    "FONT_NOT_FOUND": "Font not found."
+  },
+  "warnings": {
+    "INHERITED_SECTION_NOT_FOUND": "Section [{section}] inherits from [{parent}], which cannot be found.",
+    "INVALID_COLOR": "Color {color} has an invalid value: “{value}” (expected “R G B”, 0 to 255).",
+    "THEME_VERSION_UNSUPPORTED": "Theme ignored by USDX: US_Version is “{version}” instead of “USD 110”.",
+    "THEME_WITHOUT_SKIN": "Theme ignored by USDX: no skin refers to it (Theme= line of the skins).",
+    "BASE_THEME_NOT_FOUND": "Base theme “{baseTheme}” not found.",
+    "NESTED_BASE_THEME": "Base theme “{baseTheme}” has its own BaseTheme: USDX does not allow this.",
+    "TEXTURE_NOT_DEFINED": "Texture “{texture}” is not defined in the skin.",
+    "TEXTURE_FILE_NOT_FOUND": "Image of texture “{texture}” not found: {file}",
+    "VIDEO_TEXTURE": "Texture “{texture}” is a video ({file}): not shown in the preview."
+  },
+  "selectors": {
+    "theme": "Theme",
+    "skin": "Skin",
+    "color": "Color",
+    "reload": "Reload themes",
+    "ignoredTheme": "{name} (ignored by USDX)",
+    "noThemes": "No theme found: check USDX_DIR and THEMES_DIR in the .env file.",
+    "gameLanguage": "Game texts",
+    "ignoredNoSkin": "{name} (ignored by USDX: no skin)",
+    "ignoredVersion": "{name} (ignored by USDX: wrong US_Version)"
+  },
+  "colors": {
+    "Blue": "Blue",
+    "Green": "Green",
+    "Pink": "Pink",
+    "Red": "Red",
+    "Violet": "Violet",
+    "Orange": "Orange",
+    "Yellow": "Yellow",
+    "Brown": "Brown",
+    "Black": "Black"
+  },
+  "menu": {
+    "open": "Menu",
+    "about": "About"
+  },
+  "about": {
+    "description": "Preview of UltraStar Deluxe themes.",
+    "version": "Version",
+    "status": "Server",
+    "close": "Close"
+  },
+  "typography": {
+    "title": "Fonts",
+    "sizes": "Sizes: {sizes}",
+    "unknownFont": "Font {index}",
+    "drawnWithDefault": "Shown in Noto Sans in the preview",
+    "styles": {
+      "regular": "regular",
+      "bold": "bold",
+      "outline": "outline",
+      "boldHighRes": "bold (high res.)"
+    }
+  },
+  "edit": {
+    "group": "Editing",
+    "start": "Edit",
+    "save": "Save",
+    "saveAs": "Save as…",
+    "exit": "Exit",
+    "unsaved": "Unsaved changes",
+    "saved": "Saved",
+    "readOnly": "Game theme (read-only): use “Save as”.",
+    "panelTitle": "Editing",
+    "textTitle": "Text",
+    "element": "Element",
+    "pickText": "Click a text in the preview…",
+    "size": "Size",
+    "color": "Color",
+    "directColor": "Theme RGB color",
+    "alignLabel": "Alignment",
+    "align": {
+      "left": "Left",
+      "center": "Center",
+      "right": "Right"
+    },
+    "font": "Font",
+    "style": "Style",
+    "colorsTitle": "Theme colors",
+    "noColors": "This theme has no colors of its own.",
+    "saveAsTitle": "Save as a new theme",
+    "newName": "Name of the new theme",
+    "saveAsHelp": "The theme and its skins are copied into the working folder.",
+    "cancel": "Cancel",
+    "create": "Create",
+    "exitTitle": "Discard changes?",
+    "exitMessage": "Your changes have not been saved.",
+    "keepEditing": "Keep editing",
+    "discard": "Exit without saving",
+    "created": "Theme “{name}” created",
+    "otherColors": "Other colors ({n})",
+    "backgroundTitle": "Background",
+    "backgroundOf": "Image of this screen",
+    "themesFolder": "Themes folder",
+    "dialogOf": "Window background",
+    "dialogHint": {
+      "question": "Also used (with this skin) by the error and new-user windows. Search and the song menu have their own images.",
+      "search": "Only used by the Search window (with this skin), unless another window of the theme uses the same one."
+    },
+    "fontsTitle": "Game fonts",
+    "groupCharacter": "Character",
+    "groupPosition": "Position",
+    "groupScreenFonts": "Fonts on this screen",
+    "x": "X",
+    "y": "Y",
+    "relativeHint": "Relative to the button's corner."
+  },
+  "background": {
+    "title": "Background",
+    "none": "No background",
+    "undefined": "(missing from skin)"
+  },
+  "fonts": {
+    "importOpen": "Import a font…",
+    "importTitle": "Import a font",
+    "name": "Name",
+    "regular": "Regular file (.ttf, .otf)",
+    "bold": "Bold file (optional)",
+    "importHelp": "The font is added at the end of fonts.ini: the numbers of existing fonts do not change. Restart the game to use it.",
+    "import": "Import",
+    "missing": "Enter a name and the regular file.",
+    "imported": "Font “{name}” added (Font = {n})"
+  }
+}

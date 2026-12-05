@@ -1,0 +1,241 @@
+// @ts-check
+/**
+ * Enregistrement des thèmes modifiés dans l'éditeur. Règles de sécurité :
+ * - écriture uniquement dans le dossier de travail (THEMES_DIR), jamais dans le jeu ;
+ * - sauvegarde datée du fichier d'origine (BACKUP_DIR) avant de le remplacer ;
+ * - écriture atomique (fichier temporaire, puis renommage) ;
+ * - refus (409) si le fichier a changé sur le disque depuis son ouverture dans l'éditeur ;
+ * - encodage, fins de ligne et lignes non modifiées conservés (applyEdits).
+ * @module services/themeWriter
+ */
+import { randomBytes } from 'node:crypto';
+import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { parseIni, sectionEntries } from '../parsers/iniFile.js';
+import { decodeText, EncodingError, encodeText } from '../parsers/textEncoding.js';
+import { applyEdits } from '../parsers/themeEdits.js';
+import { resolveInside } from '../utils/safePath.js';
+
+/**
+ * Nom d'un nouveau thème : lettres, chiffres, espace, tiret, souligné (nom de fichier sûr
+ * sous Windows : pas d'espace final, pas de nom réservé comme CON ou COM1).
+ */
+const THEME_NAME_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9 _-]{0,38}[A-Za-z0-9_-])?$/;
+const WINDOWS_RESERVED = /^(?:CON|PRN|AUX|NUL|COM\d|LPT\d)$/i;
+const PARENT_PREFIX = /^\.\.[\\/]/;
+
+/** Erreur d'enregistrement portant un code d'API et un statut HTTP. */
+export class ThemeWriteError extends Error {
+  /**
+   * @param {string} code
+   * @param {number} status
+   * @param {string} message
+   */
+  constructor(code, status, message) {
+    super(message);
+    this.name = 'ThemeWriteError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+/**
+ * Horodatage des dossiers de sauvegarde (ex. « 2026-12-03_09-41-07 »).
+ * @param {Date} date
+ */
+const timestamp = (date) =>
+  date
+    .toISOString()
+    .replace('T', '_')
+    .replace(/:/g, '-')
+    .replace(/\.\d+Z$/, '');
+
+/**
+ * Écrit un fichier de façon atomique : fichier temporaire dans le même dossier, puis renommage.
+ * @param {string} file
+ * @param {Uint8Array} bytes
+ */
+async function writeAtomic(file, bytes) {
+  const temporary = `${file}.${randomBytes(6).toString('hex')}.tmp`;
+  try {
+    await writeFile(temporary, bytes, { flag: 'wx' });
+    await rename(temporary, file);
+  } catch (error) {
+    await rm(temporary, { force: true });
+    throw error;
+  }
+}
+
+/** @param {string} file */
+async function exists(file) {
+  try {
+    await stat(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * @param {string} text
+ * @param {import('../parsers/textEncoding.js').TextEncodingName} encoding
+ */
+function encodeOrFail(text, encoding) {
+  try {
+    return encodeText(text, encoding);
+  } catch (error) {
+    if (error instanceof EncodingError) {
+      throw new ThemeWriteError('TEXT_NOT_ENCODABLE', 422, error.message);
+    }
+    throw error;
+  }
+}
+
+/**
+ * Modification du skin affiché (fonds), enregistrée avec celles du thème.
+ * @typedef {object} SkinChange
+ * @property {import('./themeLibrary.js').SkinEntry} skin
+ * @property {import('../parsers/themeEdits.js').ThemeEdits} edits
+ * @property {number} [version]  Date du fichier lu (obligatoire pour « Enregistrer »).
+ */
+
+/**
+ * @typedef {object} ThemeWriter
+ * @property {(theme: import('./themeLibrary.js').ThemeEntry,
+ *   edits: import('../parsers/themeEdits.js').ThemeEdits,
+ *   version: number, skinChange?: SkinChange | null) => Promise<{ version: number,
+ *   skinVersion: number | null }>} save
+ * @property {(theme: import('./themeLibrary.js').ThemeEntry,
+ *   edits: import('../parsers/themeEdits.js').ThemeEdits,
+ *   name: string, skinChange?: SkinChange | null) => Promise<{ name: string }>} saveAs
+ */
+
+/**
+ * @param {object} options
+ * @param {import('./themeLibrary.js').ThemeLibrary} options.library
+ * @param {string | null} options.themesDir  Dossier de travail (THEMES_DIR).
+ * @param {string} options.backupDir
+ * @param {() => Date} [options.now]
+ * @returns {ThemeWriter}
+ */
+export function createThemeWriter({ library, themesDir, backupDir, now = () => new Date() }) {
+  /** @param {import('./themeLibrary.js').ThemeEntry} theme */
+  const baseIniOf = (theme) =>
+    (theme.header.baseTheme && library.findTheme(theme.header.baseTheme)?.ini) || null;
+
+  /**
+   * Copie datée (un skin va dans un sous-dossier à son nom de thème : pas de collision).
+   * @param {string} file
+   * @param {string} [subfolder]
+   */
+  async function backup(file, subfolder = '') {
+    const folder = path.join(backupDir, timestamp(now()), subfolder);
+    await mkdir(folder, { recursive: true });
+    await copyFile(file, path.join(folder, path.basename(file)));
+  }
+
+  /**
+   * Nouveau contenu d'un fichier, après vérification qu'il n'a pas changé sur le disque.
+   * @param {string} file
+   * @param {number} version
+   * @param {(text: string) => string} change
+   */
+  async function prepare(file, version, change) {
+    if ((await stat(file)).mtimeMs !== version) {
+      throw new ThemeWriteError('THEME_CHANGED_ON_DISK', 409, 'Theme file changed on disk');
+    }
+    const { text, encoding } = decodeText(await readFile(file));
+    return encodeOrFail(change(text), encoding);
+  }
+
+  return {
+    async save(theme, edits, version, skinChange = null) {
+      if (!theme.isWritable || (skinChange && !skinChange.skin.isWritable)) {
+        throw new ThemeWriteError('THEME_READ_ONLY', 403, 'Theme is outside THEMES_DIR');
+      }
+      // Tout est vérifié et préparé avant la première écriture.
+      const themeBytes = await prepare(theme.file, version, (text) =>
+        applyEdits(text, edits, baseIniOf(theme)),
+      );
+      // Seul le fond a changé : le fichier du thème n'est pas réécrit.
+      const writeTheme = Object.keys(edits).length > 0 || !skinChange;
+      const skinBytes = skinChange
+        ? await prepare(skinChange.skin.file, skinChange.version ?? Number.NaN, (text) =>
+            applyEdits(text, skinChange.edits, null),
+          )
+        : null;
+      if (writeTheme) await backup(theme.file);
+      if (skinChange) await backup(skinChange.skin.file, path.basename(skinChange.skin.dir));
+      if (writeTheme) await writeAtomic(theme.file, themeBytes);
+      if (skinChange && skinBytes) await writeAtomic(skinChange.skin.file, skinBytes);
+      await library.load();
+      return {
+        version: (await stat(theme.file)).mtimeMs,
+        skinVersion: skinChange ? (await stat(skinChange.skin.file)).mtimeMs : null,
+      };
+    },
+
+    async saveAs(theme, edits, name, skinChange = null) {
+      if (!themesDir) throw new ThemeWriteError('EDITING_DISABLED', 403, 'THEMES_DIR is not set');
+      if (!THEME_NAME_PATTERN.test(name) || WINDOWS_RESERVED.test(name)) {
+        throw new ThemeWriteError('INVALID_THEME_NAME', 400, 'Invalid theme name');
+      }
+      const themeFile = resolveInside(themesDir, `${name}.ini`);
+      const folder = resolveInside(themesDir, name);
+      if (!themeFile || !folder) {
+        throw new ThemeWriteError('INVALID_THEME_NAME', 400, 'Invalid theme name');
+      }
+      if (library.findTheme(name) || (await exists(themeFile)) || (await exists(folder))) {
+        throw new ThemeWriteError('THEME_ALREADY_EXISTS', 409, 'Theme already exists');
+      }
+
+      const text = applyEdits(theme.text, { ...edits, Theme: { Name: name } }, baseIniOf(theme));
+      const themeBytes = encodeOrFail(text, theme.encoding);
+      await mkdir(folder);
+      for (const skin of theme.skins) {
+        const skinEdits = skinChange?.skin.file === skin.file ? skinChange.edits : {};
+        await copySkin(skin, folder, name, skinEdits);
+      }
+      await writeAtomic(themeFile, themeBytes);
+      await library.load();
+      return { name };
+    },
+  };
+}
+
+/**
+ * Copie un skin dans le dossier du nouveau thème, rattaché à ce thème.
+ * Images locales du skin : copiées si le skin vient du dossier de travail ; sinon (skin du
+ * jeu, en lecture seule) le chemin est réécrit vers le dossier d'origine (« ../Modern/… »),
+ * qui sera à côté du nouveau thème dans le jeu. Les chemins « ../ » sont gardés tels quels.
+ * @param {import('./themeLibrary.js').SkinEntry} skin
+ * @param {string} folder  Dossier du nouveau thème.
+ * @param {string} themeName
+ * @param {import('../parsers/themeEdits.js').ThemeEdits} skinEdits  Fonds changés dans l'éditeur.
+ */
+async function copySkin(skin, folder, themeName, skinEdits) {
+  const canCopyImages = skin.isWritable;
+  const read = decodeText(await readFile(skin.file));
+  const encoding = read.encoding;
+  const text = applyEdits(read.text, skinEdits, null);
+  /** @type {Record<string, string>} */
+  const textures = {};
+  for (const { key, value } of sectionEntries(parseIni(text), 'Textures')) {
+    if (value === '' || PARENT_PREFIX.test(value)) continue;
+    if (!canCopyImages) {
+      textures[key] = `../${path.basename(skin.dir)}/${value}`;
+      continue;
+    }
+    const source = resolveInside(skin.dir, value);
+    const target = resolveInside(folder, value);
+    if (!source || !target || !(await exists(source))) continue;
+    await mkdir(path.dirname(target), { recursive: true });
+    await copyFile(source, target);
+  }
+  const edits = {
+    Skin: { Theme: themeName },
+    ...(Object.keys(textures).length ? { Textures: textures } : {}),
+  };
+  const target = path.join(folder, path.basename(skin.file));
+  await writeAtomic(target, encodeOrFail(applyEdits(text, edits, null), encoding));
+}

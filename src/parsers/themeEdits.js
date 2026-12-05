@@ -1,0 +1,225 @@
+// @ts-check
+/**
+ * Modifications d'un thème faites dans l'éditeur, et leur application au texte du fichier.
+ *
+ * Format : `{ [section]: { [clé]: valeur } }`, ex. `{ MainText1: { Size: '60' } }`.
+ * Application (`applyEdits`) fidèle au fichier d'origine :
+ * - seules les lignes modifiées changent (commentaires, ordre, espaces conservés) ;
+ * - une clé absente est ajoutée à la fin de sa section ;
+ * - une section absente du thème mais présente dans son BaseTheme y est **recopiée**
+ *   (avec la modification) : le thème la redéfinit, le BaseTheme n'est jamais touché ;
+ * - les fins de ligne (CRLF / LF) du fichier sont conservées.
+ * @module parsers/themeEdits
+ */
+import { sectionEntries } from './iniFile.js';
+
+/** @typedef {Record<string, Record<string, string>>} ThemeEdits */
+
+const NAME_PATTERN = /^[A-Za-z0-9_]{1,64}$/;
+const RGB_PATTERN = /^(\d{1,3}) (\d{1,3}) (\d{1,3})$/;
+const MAX_SECTIONS = 200;
+const MAX_COMPONENT = 255;
+const COLORS_SECTION = 'colors';
+
+/** Clés modifiables d'un texte et leurs valeurs permises. */
+const TEXT_RULES = Object.freeze({
+  Size: { min: 1, max: 200 },
+  Align: { min: 0, max: 2 },
+  Font: { min: 0, max: 20 },
+  Style: { min: 0, max: 3 },
+  X: { min: -2000, max: 2000 },
+  Y: { min: -2000, max: 2000 },
+});
+
+/**
+ * @param {string} value
+ * @param {{ min: number, max: number }} rule
+ */
+function isIntegerInRange(value, { min, max }) {
+  if (!/^-?\d+$/.test(value)) return false;
+  const number = Number(value);
+  return number >= min && number <= max;
+}
+
+/**
+ * Vérifie des modifications reçues du navigateur. Seules les clés prévues par l'éditeur
+ * sont acceptées : couleurs de [Colors] (« R V B ») et propriétés des textes.
+ * @param {unknown} edits
+ * @returns {edits is ThemeEdits}
+ */
+export function isValidEdits(edits) {
+  if (typeof edits !== 'object' || edits === null || Array.isArray(edits)) return false;
+  const sections = Object.entries(edits);
+  if (sections.length > MAX_SECTIONS) return false;
+  return sections.every(([section, keys]) => {
+    if (!NAME_PATTERN.test(section)) return false;
+    if (typeof keys !== 'object' || keys === null || Array.isArray(keys)) return false;
+    return Object.entries(keys).every(([key, value]) => {
+      if (!NAME_PATTERN.test(key) || typeof value !== 'string') return false;
+      if (section.toLowerCase() === COLORS_SECTION) {
+        const match = RGB_PATTERN.exec(value);
+        return Boolean(match?.slice(1).every((c) => Number(c) <= MAX_COMPONENT));
+      }
+      if (key === 'Color') return NAME_PATTERN.test(value);
+      const rule = TEXT_RULES[/** @type {keyof typeof TEXT_RULES} */ (key)];
+      return rule !== undefined && isIntegerInRange(value, rule);
+    });
+  });
+}
+
+/**
+ * Textures de fond modifiables : fonds d'écran (noms finissant par « BG », ex. MainBG) et
+ * fonds des fenêtres (« interface_dialog_background… »).
+ */
+const BACKGROUND_TEXTURE = /^(?:[A-Za-z0-9_]{1,62}BG|interface_dialog_background\d?)$/;
+/**
+ * Fond : image fixe du dossier du skin, d'un dossier de thème voisin (« ../Modern/… ») ou de
+ * la racine des thèmes (« ../… »). Pas de chemin absolu, pas de remontée plus haute.
+ */
+const BACKGROUND_VALUE =
+  /^(?:\.\.\/(?:[^/\\:*?"<>|]+\/)?)?[^/\\:*?"<>|.][^/\\:*?"<>|]*\.(?:jpe?g|png)$/i;
+const MAX_SKIN_EDITS = 20;
+
+/**
+ * Vérifie des modifications de skin : seulement des fonds dans [Textures].
+ * @param {unknown} edits
+ * @returns {edits is ThemeEdits}
+ */
+export function isValidSkinEdits(edits) {
+  if (typeof edits !== 'object' || edits === null || Array.isArray(edits)) return false;
+  const sections = Object.entries(edits);
+  if (sections.length === 0) return true;
+  if (sections.length > 1 || sections[0][0] !== 'Textures') return false;
+  const keys = sections[0][1];
+  if (typeof keys !== 'object' || keys === null || Array.isArray(keys)) return false;
+  const entries = Object.entries(keys);
+  return (
+    entries.length <= MAX_SKIN_EDITS &&
+    entries.every(
+      ([key, value]) =>
+        BACKGROUND_TEXTURE.test(key) &&
+        typeof value === 'string' &&
+        BACKGROUND_VALUE.test(value) &&
+        !value.split('/').includes('..', 1),
+    )
+  );
+}
+
+/**
+ * @typedef {object} SectionBlock
+ * @property {string} name
+ * @property {number} header  Index de la ligne d'en-tête.
+ * @property {number} end     Index de la première ligne après la section.
+ */
+
+/**
+ * @param {string[]} lines
+ * @returns {SectionBlock[]}
+ */
+function findBlocks(lines) {
+  /** @type {SectionBlock[]} */
+  const blocks = [];
+  lines.forEach((line, index) => {
+    const match = /^\s*\[([^\]]*)\]/.exec(line);
+    if (!match) return;
+    if (blocks.length > 0) blocks[blocks.length - 1].end = index;
+    blocks.push({ name: match[1].trim(), header: index, end: lines.length });
+  });
+  return blocks;
+}
+
+/** @param {string} line */
+const isEntryLine = (line) => {
+  const trimmed = line.trim();
+  return (
+    trimmed !== '' && !trimmed.startsWith(';') && !trimmed.startsWith('#') && line.includes('=')
+  );
+};
+
+/**
+ * Séparateur utilisé dans la section (« Clé = valeur » ou « Clé=valeur »).
+ * @param {string[]} lines
+ * @param {SectionBlock} block
+ */
+function separatorOf(lines, block) {
+  for (let index = block.header + 1; index < block.end; index++) {
+    if (isEntryLine(lines[index])) return /\s=\s/.test(lines[index]) ? ' = ' : '=';
+  }
+  return ' = ';
+}
+
+/**
+ * Index de la ligne d'une clé dans les blocs d'une section (première occurrence), ou -1.
+ * @param {string[]} lines
+ * @param {SectionBlock[]} blocks
+ * @param {string} key
+ */
+function findKeyLine(lines, blocks, key) {
+  for (const block of blocks) {
+    for (let index = block.header + 1; index < block.end; index++) {
+      const line = lines[index];
+      if (!isEntryLine(line)) continue;
+      if (line.slice(0, line.indexOf('=')).trim().toLowerCase() === key.toLowerCase()) return index;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Applique les modifications au texte d'un fichier de thème.
+ * @param {string} text  Contenu actuel du fichier.
+ * @param {ThemeEdits} edits
+ * @param {import('./iniFile.js').IniFile | null} baseIni  Fichier du BaseTheme (sections à recopier).
+ * @returns {string}
+ */
+export function applyEdits(text, edits, baseIni) {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const endsWithEol = text === '' || /\r?\n$/.test(text);
+  const lines = text.split(/\r\n|\n|\r/);
+  if (endsWithEol && lines.at(-1) === '') lines.pop();
+
+  for (const [section, keys] of Object.entries(edits)) {
+    const blocks = findBlocks(lines).filter((b) => b.name.toLowerCase() === section.toLowerCase());
+    if (blocks.length === 0) {
+      appendSection(lines, section, keys, baseIni);
+      continue;
+    }
+    const separator = separatorOf(lines, blocks[0]);
+    for (const [key, value] of Object.entries(keys)) {
+      const index = findKeyLine(lines, blocks, key);
+      if (index >= 0) {
+        const line = lines[index];
+        const prefix = /^(\s*[^=]*?=\s*)/.exec(line)?.[1] ?? `${key}${separator}`;
+        lines[index] = `${prefix}${value}`;
+        continue;
+      }
+      // Clé absente : ajoutée après la dernière ligne non vide de la section.
+      const block = findBlocks(lines).find((b) => b.name.toLowerCase() === section.toLowerCase());
+      if (!block) continue;
+      let insertAt = block.end;
+      while (insertAt > block.header + 1 && lines[insertAt - 1].trim() === '') insertAt--;
+      lines.splice(insertAt, 0, `${key}${separator}${value}`);
+    }
+  }
+  return lines.join(eol) + (endsWithEol ? eol : '');
+}
+
+/**
+ * Ajoute une section en fin de fichier : copie de celle du BaseTheme (si elle existe), avec
+ * les valeurs modifiées, puis les clés nouvelles.
+ * @param {string[]} lines
+ * @param {string} section
+ * @param {Record<string, string>} keys
+ * @param {import('./iniFile.js').IniFile | null} baseIni
+ */
+function appendSection(lines, section, keys, baseIni) {
+  const remaining = new Map(Object.entries(keys).map(([k, v]) => [k.toLowerCase(), [k, v]]));
+  const copied = (baseIni ? sectionEntries(baseIni, section) : []).map(({ key, value }) => {
+    const edited = remaining.get(key.toLowerCase());
+    remaining.delete(key.toLowerCase());
+    return `${key} = ${edited ? edited[1] : value}`;
+  });
+  const added = [...remaining.values()].map(([key, value]) => `${key} = ${value}`);
+  if (lines.length > 0 && lines.at(-1)?.trim() !== '') lines.push('');
+  lines.push(`[${section}]`, ...copied, ...added);
+}

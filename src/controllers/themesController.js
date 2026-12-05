@@ -1,0 +1,251 @@
+// @ts-check
+/**
+ * Thèmes : liste, aperçu (palette + fonds) et images des skins.
+ * @module controllers/themesController
+ */
+import { SKIN_COLOR_NAMES, skinColorIndex, textureFile } from '../parsers/skinFile.js';
+import { isValidEdits, isValidSkinEdits } from '../parsers/themeEdits.js';
+import { DEFAULT_GAME_LANGUAGE } from '../services/languageLibrary.js';
+import { buildPreview } from '../services/previewService.js';
+import { ThemeWriteError } from '../services/themeWriter.js';
+
+/**
+ * @param {import('express').Response} res
+ * @param {number} status
+ * @param {string} code
+ * @param {string} message
+ */
+function sendError(res, status, code, message) {
+  res.status(status).json({ error: { code, message } });
+}
+
+/**
+ * Thème résumé pour l'interface (sans chemin du disque).
+ * @param {import('../services/themeLibrary.js').ThemeEntry} theme
+ */
+function themeSummary(theme) {
+  return {
+    name: theme.header.name,
+    baseTheme: theme.header.baseTheme,
+    creator: theme.header.creator,
+    defaultSkin: theme.header.defaultSkin,
+    isUsable: theme.header.isVersionSupported && theme.skins.length > 0,
+    skins: theme.skins.map((entry) => ({
+      name: entry.name,
+      defaultColor: SKIN_COLOR_NAMES[entry.skin.defaultColor],
+    })),
+    warnings: theme.warnings,
+  };
+}
+
+/** Textes affichés tels quels quand aucun fichier de langue n'est disponible. */
+const identity = (/** @type {string} */ id) => id;
+
+/**
+ * @param {import('../services/themeLibrary.js').ThemeLibrary} library
+ * @param {import('../services/languageLibrary.js').LanguageLibrary} languages
+ * @param {import('../services/gameFonts.js').GameFonts} fonts
+ * @param {import('../services/themeWriter.js').ThemeWriter} writer
+ */
+export function createThemesController(library, languages, fonts, writer) {
+  /**
+   * Exécute un enregistrement ; les refus prévus deviennent des réponses d'erreur.
+   * @param {import('express').Response} res
+   * @param {() => Promise<object>} action
+   */
+  async function runWrite(res, action) {
+    try {
+      res.json({ data: await action() });
+    } catch (error) {
+      if (!(error instanceof ThemeWriteError)) throw error;
+      sendError(res, error.status, error.code, error.message);
+    }
+  }
+
+  /**
+   * Thème et skin demandés dans l'URL, ou null après avoir répondu 404.
+   * @param {import('express').Request} req
+   * @param {import('express').Response} res
+   * @param {string | undefined} skinName
+   */
+  async function findThemeAndSkin(req, res, skinName) {
+    await library.ensureLoaded();
+    const theme = library.findTheme(String(req.params.theme));
+    if (!theme) {
+      sendError(res, 404, 'THEME_NOT_FOUND', 'Theme not found');
+      return null;
+    }
+    const skin = library.findSkin(theme, skinName ?? theme.header.defaultSkin) ?? theme.skins[0];
+    if (!skin || (skinName !== undefined && skin.name.toLowerCase() !== skinName.toLowerCase())) {
+      sendError(res, 404, 'SKIN_NOT_FOUND', 'Skin not found');
+      return null;
+    }
+    return { theme, skin };
+  }
+
+  /**
+   * Skin indiqué dans le corps de la requête (enregistrement), sinon skin par défaut.
+   * @param {import('express').Request} req
+   */
+  const skinParamOf = (req) => (typeof req.body?.skin === 'string' ? req.body.skin : undefined);
+
+  return {
+    /**
+     * GET /api/themes — relit les dossiers (un thème modifié est pris en compte).
+     * @param {import('express').Request} _req
+     * @param {import('express').Response} res
+     */
+    async list(_req, res) {
+      await library.load();
+      res.json({ data: library.list().map(themeSummary) });
+    },
+
+    /**
+     * GET /api/languages — langues du jeu disponibles.
+     * @param {import('express').Request} _req
+     * @param {import('express').Response} res
+     */
+    async languages(_req, res) {
+      res.json({ data: await languages.list() });
+    },
+
+    /**
+     * GET /api/themes/:theme/preview?skin=&color=&lang=
+     * POST /api/themes/:theme/preview { skin, color, lang, edits } — aperçu avec modifications
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async preview(req, res) {
+      // GET : paramètres dans l'URL. POST : dans le corps, avec les modifications de l'éditeur.
+      const params = req.method === 'POST' ? (req.body ?? {}) : req.query;
+      const { skin: skinParam, color, lang } = params;
+      const edits = req.method === 'POST' ? (params.edits ?? {}) : {};
+      const skinEdits = req.method === 'POST' ? (params.skinEdits ?? {}) : {};
+      if (!isValidEdits(edits) || !isValidSkinEdits(skinEdits)) {
+        sendError(res, 400, 'INVALID_EDITS', 'Invalid edits');
+        return;
+      }
+      if (lang !== undefined && typeof lang !== 'string') {
+        sendError(res, 400, 'INVALID_REQUEST', 'Invalid language');
+        return;
+      }
+      if (skinParam !== undefined && typeof skinParam !== 'string') {
+        sendError(res, 400, 'INVALID_REQUEST', 'Invalid skin');
+        return;
+      }
+      if (color !== undefined && (typeof color !== 'string' || !isColorName(color))) {
+        sendError(res, 400, 'INVALID_COLOR_NAME', 'Unknown color name');
+        return;
+      }
+      const found = await findThemeAndSkin(req, res, skinParam);
+      if (!found) return;
+      const colorIndex = color === undefined ? found.skin.skin.defaultColor : skinColorIndex(color);
+      const translate = await languages.translator(lang ?? DEFAULT_GAME_LANGUAGE);
+      if (lang !== undefined && !translate) {
+        sendError(res, 404, 'LANGUAGE_NOT_FOUND', 'Language not found');
+        return;
+      }
+      const preview = await buildPreview(
+        library,
+        found.theme,
+        found.skin,
+        colorIndex,
+        translate ?? identity,
+        edits,
+        skinEdits,
+      );
+      res.json({ data: { ...preview, fontNames: await fonts.names() } });
+    },
+
+    /**
+     * GET /api/themes/:theme/skins/:skin/backgrounds?kind=screen|popup — images de fond
+     * proposées dans l'éditeur (écrans ou fenêtres).
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async backgrounds(req, res) {
+      const found = await findThemeAndSkin(req, res, String(req.params.skin));
+      if (!found) return;
+      const kind = req.query.kind === 'popup' ? 'popup' : 'screen';
+      res.json({ data: await library.listBackgrounds(found.skin, kind) });
+    },
+
+    /**
+     * PUT /api/themes/:theme { edits, version, skin, skinEdits, skinVersion } — enregistre
+     * dans le fichier du thème et, si un fond a changé, dans celui du skin.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async save(req, res) {
+      const { edits, version, skinEdits = {}, skinVersion } = req.body ?? {};
+      const hasSkinEdits = isValidSkinEdits(skinEdits) && Object.keys(skinEdits).length > 0;
+      if (
+        !isValidEdits(edits) ||
+        !isValidSkinEdits(skinEdits) ||
+        typeof version !== 'number' ||
+        (hasSkinEdits && typeof skinVersion !== 'number')
+      ) {
+        sendError(res, 400, 'INVALID_EDITS', 'Invalid edits');
+        return;
+      }
+      const found = await findThemeAndSkin(req, res, skinParamOf(req));
+      if (!found) return;
+      const skinChange = hasSkinEdits
+        ? { skin: found.skin, edits: skinEdits, version: skinVersion }
+        : null;
+      await runWrite(res, () => writer.save(found.theme, edits, version, skinChange));
+    },
+
+    /**
+     * POST /api/themes/:theme/copies { name, edits } — nouveau thème complet (« Enregistrer sous »).
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async saveAs(req, res) {
+      const { edits = {}, name, skinEdits = {} } = req.body ?? {};
+      if (!isValidEdits(edits) || !isValidSkinEdits(skinEdits)) {
+        sendError(res, 400, 'INVALID_EDITS', 'Invalid edits');
+        return;
+      }
+      if (typeof name !== 'string') {
+        sendError(res, 400, 'INVALID_THEME_NAME', 'Invalid theme name');
+        return;
+      }
+      const found = await findThemeAndSkin(req, res, skinParamOf(req));
+      if (!found) return;
+      const skinChange = Object.keys(skinEdits).length
+        ? { skin: found.skin, edits: skinEdits }
+        : null;
+      await runWrite(res, () => writer.saveAs(found.theme, edits, name.trim(), skinChange));
+    },
+
+    /**
+     * GET /api/themes/:theme/skins/:skin/textures/:texture — image d'un skin.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async texture(req, res) {
+      const found = await findThemeAndSkin(req, res, String(req.params.skin));
+      if (!found) return;
+      const texture = String(req.params.texture);
+      // ?file= : fond choisi dans l'éditeur, pas encore enregistré (mêmes règles que l'enregistrement).
+      const proposed = req.query.file;
+      if (proposed !== undefined && !isValidSkinEdits({ Textures: { [texture]: proposed } })) {
+        sendError(res, 400, 'INVALID_REQUEST', 'Invalid background file');
+        return;
+      }
+      const file = typeof proposed === 'string' ? proposed : textureFile(found.skin.skin, texture);
+      const absolute = file === null ? null : await library.locateTexture(found.skin, file);
+      if (!absolute) {
+        sendError(res, 404, 'TEXTURE_NOT_FOUND', 'Texture not found');
+        return;
+      }
+      res.sendFile(absolute, { dotfiles: 'deny', maxAge: 0 });
+    },
+  };
+}
+
+/** @param {string} color */
+function isColorName(color) {
+  return SKIN_COLOR_NAMES.some((name) => name.toLowerCase() === color.toLowerCase());
+}

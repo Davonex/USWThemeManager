@@ -1,0 +1,202 @@
+// @ts-check
+/**
+ * Sélecteurs Thème / Skin / Couleur / Langue du jeu. Le choix est mémorisé dans le navigateur.
+ * @module themeSelectors
+ */
+import { getLanguage, t } from './i18n.js';
+
+/** Teintes proposées par USDX (UIni.pas), dans l'ordre du jeu. */
+export const SKIN_COLORS = Object.freeze([
+  'Blue',
+  'Green',
+  'Pink',
+  'Red',
+  'Violet',
+  'Orange',
+  'Yellow',
+  'Brown',
+  'Black',
+]);
+const STORAGE_KEY = 'uswtm.selection';
+/** Langue du jeu proposée par défaut selon la langue de l'interface. */
+const GAME_LANGUAGE_BY_UI = Object.freeze({ en: 'English', fr: 'French' });
+const DEFAULT_GAME_LANGUAGE = 'English';
+
+/** @typedef {{ theme: string, skin: string, color: string, lang: string }} Selection */
+/** @typedef {import('./api.js').ThemeSummary} ThemeSummary */
+
+/** @returns {Partial<Selection>} */
+function readStoredSelection() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+  } catch {
+    return {};
+  }
+}
+
+/** @param {Selection} selection */
+function storeSelection(selection) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(selection));
+  } catch {
+    // sans conséquence : le choix par défaut sera repris la prochaine fois
+  }
+}
+
+/**
+ * Remplace les options d'un <select>.
+ * @param {HTMLSelectElement} select
+ * @param {{ value: string, label: string }[]} options
+ * @param {string} value  Valeur à sélectionner si elle existe.
+ */
+function fillSelect(select, options, value) {
+  select.replaceChildren(
+    ...options.map((option) => {
+      const element = document.createElement('option');
+      element.value = option.value;
+      element.textContent = option.label;
+      return element;
+    }),
+  );
+  if (options.some((option) => option.value === value)) select.value = value;
+}
+
+/**
+ * Libellé d'un thème ignoré par USDX, avec la raison (le détail s'affiche dans les
+ * avertissements quand on le sélectionne).
+ * @param {import('./api.js').ThemeSummary} entry
+ */
+function ignoredLabel(entry) {
+  const codes = new Set(entry.warnings.map((warning) => warning.code));
+  const key = codes.has('THEME_VERSION_UNSUPPORTED')
+    ? 'selectors.ignoredVersion'
+    : codes.has('THEME_WITHOUT_SKIN')
+      ? 'selectors.ignoredNoSkin'
+      : 'selectors.ignoredTheme';
+  return t(key, { name: entry.name });
+}
+
+/**
+ * @param {object} elements
+ * @param {HTMLSelectElement} elements.theme
+ * @param {HTMLSelectElement} elements.skin
+ * @param {HTMLSelectElement} elements.color
+ * @param {HTMLSelectElement} elements.lang  Langue des textes du jeu dans l'aperçu.
+ * @param {(selection: Selection) => void} onChange
+ */
+export function createThemeSelectors({ theme, skin, color, lang }, onChange) {
+  /** @type {ThemeSummary[]} */
+  let themes = [];
+
+  const current = () => ({
+    theme: theme.value,
+    skin: skin.value,
+    color: color.value,
+    lang: lang.value,
+  });
+  const findTheme = () => themes.find((entry) => entry.name === theme.value);
+
+  /** Liste des skins du thème choisi ; la teinte suit le skin si `useSkinColor`. */
+  function refreshSkins(preferredSkin = '', useSkinColor = true) {
+    const entry = findTheme();
+    const skins = entry?.skins ?? [];
+    fillSelect(
+      skin,
+      skins.map((s) => ({ value: s.name, label: s.name })),
+      preferredSkin || entry?.defaultSkin || '',
+    );
+    const skinColor = skins.find((s) => s.name === skin.value)?.defaultColor;
+    if (useSkinColor && skinColor) color.value = skinColor;
+  }
+
+  function fillColors() {
+    const value = color.value;
+    fillSelect(
+      color,
+      SKIN_COLORS.map((name) => ({ value: name, label: t(`colors.${name}`) })),
+      value || 'Blue',
+    );
+  }
+
+  function emit() {
+    const selection = current();
+    storeSelection(selection);
+    onChange(selection);
+  }
+
+  theme.addEventListener('change', () => {
+    refreshSkins();
+    emit();
+  });
+  skin.addEventListener('change', () => {
+    refreshSkins(skin.value);
+    emit();
+  });
+  color.addEventListener('change', emit);
+  lang.addEventListener('change', emit);
+
+  return {
+    /**
+     * Charge la liste des thèmes et des langues du jeu, et restaure le dernier choix.
+     * @param {ThemeSummary[]} list
+     * @param {string[]} gameLanguages
+     */
+    setThemes(list, gameLanguages) {
+      themes = list;
+      const stored = readStoredSelection();
+      const uiLanguage =
+        GAME_LANGUAGE_BY_UI[/** @type {keyof typeof GAME_LANGUAGE_BY_UI} */ (getLanguage())];
+      fillSelect(
+        lang,
+        gameLanguages.map((name) => ({ value: name, label: name })),
+        stored.lang ?? uiLanguage ?? DEFAULT_GAME_LANGUAGE,
+      );
+      lang.disabled = gameLanguages.length === 0;
+      fillColors();
+      fillSelect(
+        theme,
+        themes.map((entry) => ({
+          value: entry.name,
+          label: entry.isUsable ? entry.name : ignoredLabel(entry),
+        })),
+        stored.theme ?? '',
+      );
+      refreshSkins(stored.skin ?? '', !stored.color);
+      if (stored.color && SKIN_COLORS.includes(stored.color)) color.value = stored.color;
+      for (const select of [theme, skin, color]) select.disabled = themes.length === 0;
+      if (themes.length > 0) emit();
+    },
+    /**
+     * Mode édition : le thème ne peut pas changer (les modifications en attente le concernent),
+     * ni le skin quand un de ses fonds a été changé.
+     * @param {boolean} locked
+     * @param {boolean} [skinLocked]
+     */
+    setLocked(locked, skinLocked = false) {
+      theme.disabled = locked || themes.length === 0;
+      if (skinLocked) skin.disabled = true;
+      else skin.disabled = themes.length === 0;
+    },
+    /**
+     * Thème à choisir au prochain `setThemes` (après « Enregistrer sous »).
+     * @param {string} name
+     */
+    rememberTheme(name) {
+      storeSelection({ ...current(), theme: name });
+    },
+    /** Retraduit les noms de teintes (changement de langue). */
+    translate() {
+      fillColors();
+    },
+    /**
+     * Active ou désactive le sélecteur « Couleur » (sans effet sur certains thèmes).
+     * @param {boolean} isUseful
+     */
+    setColorUseful(isUseful) {
+      color.disabled = !isUseful || themes.length === 0;
+      // Sans effet : presque invisible, mais garde sa place (la barre ne bouge pas).
+      color.closest('.toolbar-field')?.classList.toggle('is-unused', !isUseful);
+    },
+    current,
+  };
+}

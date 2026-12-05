@@ -1,0 +1,245 @@
+// @ts-check
+/**
+ * Transforme les éléments d'un thème en « primitives » prêtes à dessiner (images et
+ * textes en coordonnées USDX 800×600), comme TStatic.Draw, TText.Draw et TButton.Draw.
+ * L'aperçu est une image fixe : un bouton « fondu » sélectionné est dessiné à la fin de
+ * son animation (FadeProgress = 1), un bouton non sélectionné à son début (0).
+ * @module parsers/drawList
+ */
+
+/** Haut de la zone de dessin du dégradé d'un bouton fondu : USDX coupe 10 % (« hack »). */
+const FADE_TEXTURE_CUT = 0.9;
+
+/** @typedef {import('./menuElements.js').Rgb01} Rgb01 */
+
+/**
+ * @typedef {object} ImagePrimitive
+ * @property {'image'} kind
+ * @property {string} texture  Nom de texture du skin.
+ * @property {import('./menuElements.js').TextureType} type
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} h
+ * @property {Rgb01} color  Multiplie l'image (ou teinte de colorisation pour « colorized »).
+ * @property {number} alpha
+ * @property {[number, number, number, number]} crop  Partie de l'image (0 à 1).
+ * @property {{ spacing: number } | null} reflection
+ */
+
+/**
+ * @typedef {object} TextPrimitive
+ * @property {'text'} kind
+ * @property {string | null} section  Section du thème à modifier (null : texte du jeu).
+ * @property {string} colorName  Nom de couleur utilisé, vide si aucun.
+ * @property {string} text
+ * @property {number} x
+ * @property {number} y  Haut de la ligne (le jeu place la ligne de base à y + ascendante).
+ * @property {number} [themeX]  X écrit dans le thème (relatif au bouton si `relative`).
+ * @property {number} [themeY]
+ * @property {boolean} [relative]  Texte de bouton : X / Y relatifs au coin du bouton.
+ * @property {number} size  Hauteur ascendante + descendante, en pixels USDX.
+ * @property {number} font
+ * @property {number} style
+ * @property {number} align
+ * @property {number} [w]  Largeur de retour à la ligne (absente ou 0 : une seule ligne).
+ * @property {number} [h]  Hauteur maximale (la taille diminue pour tenir).
+ * @property {Rgb01} color
+ * @property {number} alpha
+ * @property {{ spacing: number } | null} reflection
+ */
+
+/**
+ * Rectangle de couleur unie (voile sombre derrière un popup).
+ * @typedef {object} RectPrimitive
+ * @property {'rect'} kind
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} h
+ * @property {Rgb01} color
+ * @property {number} alpha
+ */
+
+/**
+ * Ligne de paroles de l'écran de chant : morceaux de couleurs différentes, centrés dans la
+ * zone ; la taille diminue si la ligne est plus large que la zone (TLyricEngine).
+ * @typedef {object} LyricPrimitive
+ * @property {'lyric'} kind
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} h
+ * @property {number} size  Taille demandée.
+ * @property {number} font
+ * @property {number} style
+ * @property {{ text: string, color: Rgb01 }[]} parts
+ */
+
+/**
+ * Élément dessiné. `under` : élément de l'écran situé sous une fenêtre (menu principal sous
+ * « Quitter ») ; l'interface peut le masquer.
+ * @typedef {(ImagePrimitive | TextPrimitive | RectPrimitive | LyricPrimitive) & { under?: boolean }} Primitive
+ */
+
+/**
+ * @param {Rgb01} color
+ * @param {number} intensity
+ * @returns {Rgb01}
+ */
+const scaleColor = ([r, g, b], intensity) => [r * intensity, g * intensity, b * intensity];
+
+/**
+ * Image d'une section statique ; rien si elle n'a pas de texture.
+ * @param {import('./menuElements.js').ThemeStatic} element
+ * @param {{ alpha?: number, widthRatio?: number }} [overrides]  Barres de chargement.
+ * @returns {ImagePrimitive[]}
+ */
+export function staticPrimitives(element, overrides = {}) {
+  if (element.texture === '') return [];
+  return [
+    {
+      kind: 'image',
+      texture: element.texture,
+      type: element.type,
+      x: element.x,
+      y: element.y,
+      w: element.w * (overrides.widthRatio ?? 1),
+      h: element.h,
+      color: element.color,
+      alpha: overrides.alpha ?? element.alpha,
+      crop: element.crop,
+      reflection: element.reflection ? { spacing: element.reflectionSpacing } : null,
+    },
+  ];
+}
+
+/**
+ * Texte ; rien s'il est vide ou de taille nulle (rien n'est visible dans le jeu).
+ * @param {import('./menuElements.js').ThemeText} element
+ * @param {{ dx?: number, dy?: number }} [offset]  Décalage (textes de bouton).
+ * @returns {TextPrimitive[]}
+ */
+export function textPrimitives(element, offset = {}) {
+  if (element.text === '' || element.size <= 0) return [];
+  return [
+    {
+      kind: 'text',
+      section: element.section,
+      colorName: element.colorName,
+      text: element.text,
+      x: element.x + (offset.dx ?? 0),
+      y: element.y + (offset.dy ?? 0),
+      // Valeurs X / Y du thème (relatives au bouton pour un texte de bouton) : éditeur.
+      themeX: element.x,
+      themeY: element.y,
+      relative: offset.dx !== undefined || offset.dy !== undefined,
+      size: element.size,
+      font: element.font,
+      style: element.style,
+      align: element.align,
+      ...(element.w > 0 ? { w: element.w, h: element.h } : {}),
+      color: element.color,
+      alpha: 1,
+      reflection: element.reflection ? { spacing: element.reflectionSpacing } : null,
+    },
+  ];
+}
+
+/**
+ * Position de l'image principale et du dégradé d'un bouton fondu, selon FadeTexPos
+ * (0 dégradé au-dessus, 1 à gauche, 2 en dessous, 3 à droite).
+ * @param {import('./menuElements.js').ThemeButton} button
+ * @param {number} progress  0 (non sélectionné) à 1 (sélectionné).
+ */
+function fadeLayout(button, progress) {
+  const extraW = (button.selectW - button.w) * progress;
+  const extraH = (button.selectH - button.h) * progress;
+  const { x, y, w, h } = button;
+  /** @type {Record<number, { main: number[], fade: number[], crop: [number, number, number, number] }>} */
+  const layouts = {
+    0: { main: [x, y + extraH], fade: [x, y, w, extraH], crop: [0, 0, 1, FADE_TEXTURE_CUT] },
+    1: { main: [x + extraW, y], fade: [x, y, extraW, h], crop: [0, 0, FADE_TEXTURE_CUT, 1] },
+    2: { main: [x, y], fade: [x, y + extraH, w, extraH], crop: [0, 1 - FADE_TEXTURE_CUT, 1, 1] },
+    3: { main: [x, y], fade: [x + extraW, y, extraW, h], crop: [1 - FADE_TEXTURE_CUT, 0, 1, 1] },
+  };
+  return layouts[button.fadeTexturePosition] ?? layouts[0];
+}
+
+/**
+ * Image(s) et textes d'un bouton. Un bouton invisible, ou enfant d'un groupe fermé
+ * (`parent` ≠ 0), ne dessine rien — comme au lancement de l'écran.
+ * @param {import('./menuElements.js').ThemeButton} button
+ * @param {boolean} isSelected
+ * @returns {Primitive[]}
+ */
+export function buttonPrimitives(button, isSelected) {
+  if (!button.visible || button.parent !== 0) return [];
+  const progress = isSelected ? 1 : 0;
+  const color = isSelected
+    ? scaleColor(button.color, button.int)
+    : scaleColor(button.dColor, button.dInt);
+  const spacing = isSelected ? button.reflectionSpacing : button.deselectReflectionSpacing;
+
+  /** @type {Primitive[]} */
+  const primitives = [];
+  let mainX = button.x;
+  let mainY = button.y;
+  let mainW = isSelected ? button.selectW : button.w;
+  let mainH = isSelected ? button.selectH : button.h;
+  /** @type {ImagePrimitive | null} */
+  let fadeImage = null;
+
+  if (button.fade && button.fadeTexture === '') {
+    // Sans image de dégradé, le bouton lui-même grandit.
+    mainW = button.w + (button.selectW - button.w) * progress;
+    mainH = button.h + (button.selectH - button.h) * progress;
+  } else if (button.fade) {
+    mainW = button.w;
+    mainH = button.h;
+    const layout = fadeLayout(button, progress);
+    [mainX, mainY] = layout.main;
+    const [fx, fy, fw, fh] = layout.fade;
+    if (fw > 0 && fh > 0) {
+      fadeImage = {
+        kind: 'image',
+        texture: button.fadeTexture,
+        type: button.type,
+        x: fx,
+        y: fy,
+        w: fw,
+        h: fh,
+        color,
+        alpha: 1,
+        crop: layout.crop,
+        reflection: null,
+      };
+    }
+  }
+
+  if (button.texture !== '') {
+    primitives.push({
+      kind: 'image',
+      texture: button.texture,
+      type: button.type,
+      x: mainX,
+      y: mainY,
+      w: mainW,
+      h: mainH,
+      color,
+      alpha: 1,
+      crop: [0, 0, 1, 1],
+      reflection: button.reflection ? { spacing } : null,
+    });
+  }
+  if (fadeImage) primitives.push(fadeImage);
+
+  // Textes : relatifs au bouton, décalés vers le bas/la droite quand il grandit (FadeText).
+  const move = button.fadeText
+    ? { dx: (button.selectW - button.w) * progress, dy: (button.selectH - button.h) * progress }
+    : { dx: 0, dy: 0 };
+  for (const text of button.texts) {
+    primitives.push(...textPrimitives(text, { dx: button.x + move.dx, dy: button.y + move.dy }));
+  }
+  return primitives;
+}

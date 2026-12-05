@@ -1,0 +1,179 @@
+{
+  "app": {
+    "title": "USWThemeManager"
+  },
+  "nav": {
+    "language": "Langue"
+  },
+  "status": {
+    "connecting": "Connexion…",
+    "unreachable": "Serveur injoignable",
+    "ok": "OK"
+  },
+  "screens": {
+    "loading": "Chargement",
+    "main": "Menu principal",
+    "options": "Options",
+    "song": "Choix des chansons",
+    "search": "Fenêtre Recherche",
+    "sing": "Chant",
+    "score": "Score",
+    "quit": "Fenêtre de question",
+    "showUnder": "Afficher l'écran dessous"
+  },
+  "preview": {
+    "canvasLabel": "Aperçu du thème",
+    "noTheme": "Aucun thème choisi",
+    "noBackground": "Pas d’image de fond pour cet écran",
+    "canvasDescription": "Aperçu {screen} — thème {theme}, skin {skin}, couleur {color}"
+  },
+  "errors": {
+    "NETWORK_ERROR": "Le serveur est injoignable.",
+    "INTERNAL_ERROR": "Erreur interne du serveur.",
+    "ROUTE_NOT_FOUND": "Requête inconnue.",
+    "HOST_NOT_ALLOWED": "Adresse non autorisée.",
+    "CROSS_ORIGIN_REQUEST": "Requête refusée : elle ne vient pas de cette application.",
+    "INVALID_REQUEST": "Requête invalide.",
+    "THEME_NOT_FOUND": "Thème introuvable.",
+    "SKIN_NOT_FOUND": "Skin introuvable.",
+    "TEXTURE_NOT_FOUND": "Image introuvable.",
+    "INVALID_COLOR_NAME": "Couleur inconnue.",
+    "LANGUAGE_NOT_FOUND": "Langue du jeu introuvable.",
+    "INVALID_EDITS": "Modifications invalides.",
+    "THEME_READ_ONLY": "Ce thème est dans le dossier du jeu : utilisez « Enregistrer sous ».",
+    "THEME_CHANGED_ON_DISK": "Le fichier du thème a été modifié ailleurs depuis son ouverture. Rechargez avant d'enregistrer.",
+    "TEXT_NOT_ENCODABLE": "Un caractère ne peut pas être enregistré dans l'encodage du fichier.",
+    "EDITING_DISABLED": "Enregistrement impossible : THEMES_DIR n'est pas défini dans .env.",
+    "INVALID_THEME_NAME": "Nom invalide : lettres, chiffres, espaces, - et _ (40 caractères maximum).",
+    "THEME_ALREADY_EXISTS": "Un thème porte déjà ce nom.",
+    "FONTS_READ_ONLY": "Le dossier des polices est celui du jeu (lecture seule) : utilise %APPDATA%\\ultrastardx\\fonts ou FONTS_DIR.",
+    "INVALID_FONT_NAME": "Nom invalide : lettres, chiffres, espaces, - et _ (40 caractères maximum).",
+    "INVALID_FONT_FILE": "Ce fichier n'est pas une police TrueType / OpenType (.ttf, .otf) ou dépasse 20 Mo.",
+    "FONT_ALREADY_EXISTS": "Une police porte déjà ce nom.",
+    "FONT_NOT_FOUND": "Police introuvable."
+  },
+  "warnings": {
+    "INHERITED_SECTION_NOT_FOUND": "La section [{section}] hérite de [{parent}], introuvable.",
+    "INVALID_COLOR": "La couleur {color} a une valeur invalide : « {value} » (attendu « R V B », de 0 à 255).",
+    "THEME_VERSION_UNSUPPORTED": "Thème ignoré par USDX : US_Version vaut « {version} » au lieu de « USD 110 ».",
+    "THEME_WITHOUT_SKIN": "Thème ignoré par USDX : aucun skin ne s’y rattache (ligne Theme= des skins).",
+    "BASE_THEME_NOT_FOUND": "Thème de base « {baseTheme} » introuvable.",
+    "NESTED_BASE_THEME": "Le thème de base « {baseTheme} » a lui-même un BaseTheme : USDX ne le permet pas.",
+    "TEXTURE_NOT_DEFINED": "La texture « {texture} » n’est pas définie dans le skin.",
+    "TEXTURE_FILE_NOT_FOUND": "Image de la texture « {texture} » introuvable : {file}",
+    "VIDEO_TEXTURE": "La texture « {texture} » est une vidéo ({file}) : non affichée dans l’aperçu."
+  },
+  "selectors": {
+    "theme": "Thème",
+    "skin": "Skin",
+    "color": "Couleur",
+    "reload": "Relire les thèmes",
+    "ignoredTheme": "{name} (ignoré par USDX)",
+    "noThemes": "Aucun thème trouvé : vérifie USDX_DIR et THEMES_DIR dans le fichier .env.",
+    "gameLanguage": "Textes du jeu",
+    "ignoredNoSkin": "{name} (ignoré par USDX : aucun skin)",
+    "ignoredVersion": "{name} (ignoré par USDX : mauvaise US_Version)"
+  },
+  "colors": {
+    "Blue": "Bleu",
+    "Green": "Vert",
+    "Pink": "Rose",
+    "Red": "Rouge",
+    "Violet": "Violet",
+    "Orange": "Orange",
+    "Yellow": "Jaune",
+    "Brown": "Marron",
+    "Black": "Noir"
+  },
+  "menu": {
+    "open": "Menu",
+    "about": "À propos"
+  },
+  "about": {
+    "description": "Aperçu des thèmes d’UltraStar Deluxe.",
+    "version": "Version",
+    "status": "Serveur",
+    "close": "Fermer"
+  },
+  "typography": {
+    "title": "Polices",
+    "sizes": "Tailles : {sizes}",
+    "unknownFont": "Police {index}",
+    "drawnWithDefault": "Affichée en Noto Sans dans l’aperçu",
+    "styles": {
+      "regular": "normal",
+      "bold": "gras",
+      "outline": "contour",
+      "boldHighRes": "gras (haute résolution)"
+    }
+  },
+  "edit": {
+    "group": "Édition",
+    "start": "Éditer",
+    "save": "Enregistrer",
+    "saveAs": "Enregistrer sous…",
+    "exit": "Quitter",
+    "unsaved": "Modifications non enregistrées",
+    "saved": "Enregistré",
+    "readOnly": "Thème du jeu (lecture seule) : utilisez « Enregistrer sous ».",
+    "panelTitle": "Édition",
+    "textTitle": "Texte",
+    "element": "Élément",
+    "pickText": "Cliquez sur un texte de l’aperçu…",
+    "size": "Taille",
+    "color": "Couleur",
+    "directColor": "Couleur RVB du thème",
+    "alignLabel": "Alignement",
+    "align": {
+      "left": "Gauche",
+      "center": "Centré",
+      "right": "Droite"
+    },
+    "font": "Police",
+    "style": "Style",
+    "colorsTitle": "Couleurs du thème",
+    "noColors": "Ce thème n’a pas de couleurs propres.",
+    "saveAsTitle": "Enregistrer comme nouveau thème",
+    "newName": "Nom du nouveau thème",
+    "saveAsHelp": "Le thème et ses skins sont copiés dans le dossier de travail.",
+    "cancel": "Annuler",
+    "create": "Créer",
+    "exitTitle": "Quitter sans enregistrer ?",
+    "exitMessage": "Vos modifications n’ont pas été enregistrées.",
+    "keepEditing": "Continuer l’édition",
+    "discard": "Quitter sans enregistrer",
+    "created": "Thème « {name} » créé",
+    "otherColors": "Autres couleurs ({n})",
+    "backgroundTitle": "Fond",
+    "backgroundOf": "Image de cet écran",
+    "themesFolder": "Dossier des thèmes",
+    "dialogOf": "Fond de la fenêtre",
+    "dialogHint": {
+      "question": "Aussi utilisé (avec ce skin) par les fenêtres d'erreur et de nouvel utilisateur. La Recherche et le menu des chansons ont leurs propres images.",
+      "search": "Image propre à la fenêtre Recherche (avec ce skin), sauf si une autre fenêtre du thème utilise la même."
+    },
+    "fontsTitle": "Polices du jeu",
+    "groupCharacter": "Caractère",
+    "groupPosition": "Position",
+    "groupScreenFonts": "Polices de cet écran",
+    "x": "X",
+    "y": "Y",
+    "relativeHint": "Par rapport au coin du bouton."
+  },
+  "background": {
+    "title": "Fond",
+    "none": "Aucun fond",
+    "undefined": "(absent du skin)"
+  },
+  "fonts": {
+    "importOpen": "Importer une police…",
+    "importTitle": "Importer une police",
+    "name": "Nom",
+    "regular": "Fichier normal (.ttf, .otf)",
+    "bold": "Fichier gras (facultatif)",
+    "importHelp": "La police est ajoutée à la fin de fonts.ini : les numéros des polices existantes ne changent pas. Relance le jeu pour l'utiliser.",
+    "import": "Importer",
+    "missing": "Indique un nom et le fichier normal.",
+    "imported": "Police « {name} » ajoutée (Font = {n})"
+  }
+}

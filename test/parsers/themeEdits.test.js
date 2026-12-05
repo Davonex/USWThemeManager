@@ -1,0 +1,145 @@
+// @ts-check
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { parseIni, readString } from '../../src/parsers/iniFile.js';
+import { applyEdits, isValidEdits, isValidSkinEdits } from '../../src/parsers/themeEdits.js';
+
+const BASE = parseIni(
+  [
+    '[Colors]',
+    'White = 255 255 255',
+    'Gold = 255 223 31',
+    '[MainText1]',
+    'Inherits = DefaultText',
+    'X = 70',
+    'Size = 54',
+    'Color = White',
+  ].join('\n'),
+);
+
+describe('applyEdits', () => {
+  const theme = [
+    '[Theme]',
+    'Name = NouvelAn',
+    '',
+    '; Titre du menu',
+    '[MainText2]',
+    'X=70',
+    'Size=30',
+    '',
+    '[Colors]',
+    'NA_Principal = 212 175 55',
+    '',
+  ].join('\r\n');
+
+  it('ne modifie que la ligne de la clé, en gardant sa mise en forme et les CRLF', () => {
+    const result = applyEdits(theme, { MainText2: { Size: '36' } }, BASE);
+    assert.equal(result, theme.replace('Size=30', 'Size=36'));
+  });
+
+  it('casse des sections et des clés ignorée', () => {
+    const result = applyEdits(theme, { maintext2: { size: '36' } }, BASE);
+    assert.match(result, /\r\nSize=36\r\n/);
+  });
+
+  it('clé absente : ajoutée à la fin de sa section, avec le même séparateur', () => {
+    const result = applyEdits(theme, { MainText2: { Color: 'NA_Principal' } }, BASE);
+    assert.match(result, /\r\nSize=30\r\nColor=NA_Principal\r\n\r\n\[Colors\]/);
+  });
+
+  it('section du BaseTheme : recopiée dans le thème avec la modification', () => {
+    const result = applyEdits(theme, { MainText1: { Size: '60', Align: '1' } }, BASE);
+    assert.ok(
+      result.endsWith(
+        [
+          '',
+          '[MainText1]',
+          'Inherits = DefaultText',
+          'X = 70',
+          'Size = 60',
+          'Color = White',
+          'Align = 1',
+          '',
+        ].join('\r\n'),
+      ),
+    );
+    assert.equal(readString(parseIni(result), 'MainText1', 'Inherits'), 'DefaultText');
+  });
+
+  it('couleur modifiée dans la section [Colors] du thème', () => {
+    const result = applyEdits(theme, { Colors: { NA_Principal: '230 190 60' } }, BASE);
+    assert.equal(readString(parseIni(result), 'Colors', 'NA_Principal'), '230 190 60');
+  });
+
+  it('thème sans [Colors] : celle du BaseTheme est recopiée entièrement', () => {
+    const result = applyEdits('[Theme]\nName = X\n', { Colors: { Gold: '250 200 0' } }, BASE);
+    const ini = parseIni(result);
+    assert.equal(readString(ini, 'Colors', 'White'), '255 255 255');
+    assert.equal(readString(ini, 'Colors', 'Gold'), '250 200 0');
+  });
+
+  it('sans modification : texte identique', () => {
+    assert.equal(applyEdits(theme, {}, BASE), theme);
+  });
+});
+
+describe('isValidEdits', () => {
+  it('accepte les couleurs « R V B » et les propriétés de texte prévues', () => {
+    assert.ok(isValidEdits({ Colors: { NA_Principal: '212 175 55' } }));
+    assert.ok(isValidEdits({ MainText1: { Size: '60', Align: '2', Font: '1', Style: '3' } }));
+    assert.ok(isValidEdits({ MainText1: { Color: 'NA_Clair' } }));
+    assert.ok(isValidEdits({ MainButtonSoloText1: { X: '-2000', Y: '35' } }), 'position');
+    assert.equal(isValidEdits({ MainText1: { X: '-2001' } }), false);
+    assert.equal(isValidEdits({ MainText1: { Y: '1.5' } }), false);
+  });
+
+  it('refuse le reste', () => {
+    const invalid = [
+      null,
+      [],
+      { Colors: { Gold: '300 0 0' } },
+      { Colors: { Gold: '255,0,0' } },
+      { MainText1: { Tex: 'Button' } },
+      { MainText1: { Size: '0' } },
+      { MainText1: { Align: '3' } },
+      { MainText1: { Color: 'Or pâle' } },
+      { 'Main Text': { Size: '30' } },
+      { MainText1: { Size: '30\n[Theme]' } },
+      { MainText1: { Size: 30 } },
+    ];
+    for (const edits of invalid) assert.equal(isValidEdits(edits), false, JSON.stringify(edits));
+  });
+});
+
+describe('isValidSkinEdits', () => {
+  it('accepte un fond du skin, d’un thème voisin ou de la racine', () => {
+    assert.equal(isValidSkinEdits({}), true);
+    for (const value of ['[bg-main]2026.jpg', '../Modern/[bg-main]blue.JPG', '../[bg-load]x.png']) {
+      assert.equal(isValidSkinEdits({ Textures: { MainBG: value } }), true, value);
+    }
+    assert.equal(
+      isValidSkinEdits({ Textures: { interface_dialog_background: '[popup]quitter.png' } }),
+      true,
+      'fond de la fenêtre Quitter',
+    );
+  });
+
+  it('refuse autre chose qu’un fond ou un chemin dangereux', () => {
+    for (const edits of [
+      { Skin: { Theme: 'X' } },
+      { Textures: { Button: 'a.png' } },
+      { Textures: { MainBG: '../../etc/x.jpg' } },
+      { Textures: { MainBG: '../a/../x.jpg' } },
+      { Textures: { MainBG: 'C:/x.jpg' } },
+      { Textures: { MainBG: '/x.jpg' } },
+      { Textures: { MainBG: 'sub\\x.jpg' } },
+      { Textures: { MainBG: 'video.mov' } },
+      { Textures: { MainBG: '..jpg' } },
+      { Textures: { MainBG: 3 } },
+      [],
+      null,
+    ]) {
+      assert.equal(isValidSkinEdits(edits), false, JSON.stringify(edits));
+    }
+  });
+});

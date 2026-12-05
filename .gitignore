@@ -1,0 +1,15 @@
+node_modules/
+.env
+*.log
+cache/
+.DS_Store
+Thumbs.db
+
+# Claude Code (réglages personnels)
+.claude/settings.local.json
+
+# Sauvegardes automatiques avant enregistrement d'un thème
+backups/
+
+# Fichiers mis de côté à supprimer
+_to_delete/

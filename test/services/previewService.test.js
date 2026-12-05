@@ -1,0 +1,98 @@
+// @ts-check
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+import { skinColorIndex } from '../../src/parsers/skinFile.js';
+import { buildPreview } from '../../src/services/previewService.js';
+import { createThemeLibrary } from '../../src/services/themeLibrary.js';
+import { createThemeDirs } from '../helpers/themeDirs.js';
+
+describe('buildPreview', () => {
+  /** @type {Awaited<ReturnType<typeof createThemeDirs>>} */
+  let dirs;
+  /** @type {ReturnType<typeof createThemeLibrary>} */
+  let library;
+
+  before(async () => {
+    dirs = await createThemeDirs();
+    library = createThemeLibrary({ themeDirs: [dirs.workDir, dirs.usdxThemes] });
+    await library.load();
+  });
+  after(() => dirs.cleanup());
+
+  /** @param {string} themeName @param {string} colorName */
+  async function preview(themeName, colorName) {
+    const theme = /** @type {any} */ (library.findTheme(themeName));
+    return buildPreview(library, theme, theme.skins[0], skinColorIndex(colorName), (id) => id);
+  }
+
+  it('palette calculée à partir de la teinte', async () => {
+    const result = await preview('NouvelAn', 'Brown');
+    assert.equal(result.color, 'Brown');
+    assert.deepEqual(result.palette, {
+      ColorDark: [192, 127, 31],
+      ColorLight: [221, 180, 89],
+      ColorLightest: [238, 214, 151],
+    });
+  });
+
+  it('fonds : image du skin, image de Modern via ../Modern, vidéo signalée', async () => {
+    const { screens, warnings } = await preview('NouvelAn', 'Brown');
+    // ?v= : date du skin (l'adresse change après un enregistrement, pas d'image périmée).
+    assert.match(
+      screens.main.url ?? '',
+      /^\/api\/themes\/NouvelAn\/skins\/2026\/textures\/MainBG\?v=\d+$/,
+    );
+    assert.match(screens.loading.url ?? '', /\/textures\/LoadingBG\?v=\d+$/);
+    assert.equal(
+      screens.main.file,
+      '[bg-main]2026.jpg',
+      'nom du fichier tel qu’écrit dans le skin',
+    );
+    assert.deepEqual(screens.quit.dialog, {
+      texture: 'interface_dialog_background',
+      file: null,
+      usedBy: 'question',
+    });
+    assert.deepEqual(screens.loading.tint, [1, 1, 1]);
+    assert.equal(screens.options.url, null);
+    assert.ok(warnings.some((warning) => warning.code === 'VIDEO_TEXTURE'));
+  });
+
+  it('texture absente du skin : avertissement', async () => {
+    const { screens, warnings } = await preview('Modern', 'Blue');
+    assert.equal(screens.options.url, null);
+    assert.deepEqual(warnings.find((warning) => warning.code === 'TEXTURE_NOT_DEFINED')?.params, {
+      texture: 'OptionsBG',
+    });
+  });
+
+  it('éléments des trois écrans : images avec URL, textes', async () => {
+    const { screens } = await preview('Modern', 'Blue');
+    const images = screens.main.elements?.filter((p) => p.kind === 'image') ?? [];
+    assert.ok(images.length > 0);
+    assert.ok(images.every((p) => p.kind === 'image' && p.url.startsWith('/api/themes/Modern/')));
+    assert.ok(screens.options.elements?.some((p) => p.kind === 'text'));
+  });
+
+  it('image introuvable : non dessinée, avertissement unique', async () => {
+    const { screens, warnings } = await preview('Modern', 'Blue');
+    // MainIcon est défini ; Leiste2 (pied de page) n'est pas dans le skin d'exemple
+    assert.ok(screens.loading.elements?.some((p) => p.kind === 'text'));
+    const codes = warnings.map((w) => JSON.stringify([w.code, w.params]));
+    assert.equal(new Set(codes).size, codes.length);
+  });
+
+  it('couleurs propres au thème et effet du sélecteur « Couleur »', async () => {
+    const derived = await preview('NouvelAn', 'Brown');
+    assert.deepEqual(derived.themeColors, { NA_Principal: [212, 175, 55] });
+    const modern = await preview('Modern', 'Blue');
+    assert.deepEqual(modern.themeColors, {});
+    assert.equal(modern.usesSkinColor, true);
+  });
+
+  it('reprend les avertissements de couleurs et d’héritage', async () => {
+    const { warnings } = await preview('NouvelAn', 'Blue');
+    const codes = warnings.map((warning) => warning.code);
+    assert.ok(codes.includes('INVALID_COLOR'));
+  });
+});

@@ -1,0 +1,289 @@
+// @ts-check
+/**
+ * Données d'aperçu d'un thème : palette de couleurs et fond de chaque écran, pour un
+ * thème, un skin et une teinte donnés.
+ * @module services/previewService
+ */
+import path from 'node:path';
+import { buildColorTable, toBytes } from '../parsers/colorTable.js';
+import { hasSection, parseIni, sectionEntries } from '../parsers/iniFile.js';
+import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackground.js';
+import { buildLoadingScene } from '../parsers/screens/loadingScreen.js';
+import { buildMainScene } from '../parsers/screens/mainScreen.js';
+import { buildOptionsScene } from '../parsers/screens/optionsScreen.js';
+import { buildQuitPopupScene, dialogTexture } from '../parsers/screens/quitPopup.js';
+import { buildScoreScene } from '../parsers/screens/scoreScreen.js';
+import { buildSearchPopupScene, SEARCH_DIALOG_SECTION } from '../parsers/screens/searchPopup.js';
+import { buildSingScene } from '../parsers/screens/singScreen.js';
+import { buildSongScene } from '../parsers/screens/songScreen.js';
+import { createSectionResolver } from '../parsers/sectionResolver.js';
+import { parseSkin, SKIN_COLOR_NAMES, textureFile } from '../parsers/skinFile.js';
+import { applyEdits } from '../parsers/themeEdits.js';
+import { themeWarning } from '../parsers/themeWarning.js';
+
+/** Fonds vidéo : non dessinables dans un aperçu fixe. */
+const VIDEO_EXTENSIONS = new Set(['.mov', '.mp4', '.avi', '.mkv', '.webm', '.mpg', '.mpeg']);
+/** Couleurs calculées à partir de la teinte choisie (sélecteur « Couleur »). */
+const PALETTE_NAMES = Object.freeze(['ColorDark', 'ColorLight', 'ColorLightest']);
+
+/** Écrans dessinés élément par élément. */
+const SCENE_BUILDERS = Object.freeze({
+  loading: buildLoadingScene,
+  main: buildMainScene,
+  options: buildOptionsScene,
+  quit: buildQuitPopupScene,
+  song: buildSongScene,
+  sing: buildSingScene,
+  score: buildScoreScene,
+  search: buildSearchPopupScene,
+});
+
+/**
+ * Primitive prête à dessiner ; les images portent l'URL de leur texture.
+ * @typedef {import('../parsers/drawList.js').TextPrimitive
+ *   | import('../parsers/drawList.js').RectPrimitive
+ *   | (import('../parsers/drawList.js').ImagePrimitive & { url: string })} ScenePrimitive
+ */
+
+/**
+ * @typedef {object} ScreenPreview
+ * @property {string | null} texture  Nom de texture du fond.
+ * @property {string | null} file     Fichier du fond tel qu'écrit dans le skin.
+ * @property {{ texture: string, file: string | null, usedBy: 'question' | 'search' } | null} [dialog]
+ *   Fenêtre (« Quitter », « Recherche ») : fond de la fenêtre (texture du skin, fichier).
+ * @property {string | null} url      URL de l'image, null si elle n'est pas dessinable.
+ * @property {[number, number, number]} tint
+ * @property {number} alpha
+ * @property {ScenePrimitive[] | null} elements  null : écran pas encore dessiné en détail.
+ */
+
+/**
+ * @typedef {object} ThemePreview
+ * @property {string} theme
+ * @property {string} skin
+ * @property {string} color  Nom de la teinte (SKIN_COLOR_NAMES).
+ * @property {Record<string, [number, number, number]>} palette  Couleurs de la teinte, RVB 0-255.
+ * @property {Record<string, [number, number, number]>} themeColors  Couleurs ajoutées par le thème
+ *   à celles de son BaseTheme (ex. NA_Principal), RVB 0-255.
+ * @property {boolean} usesSkinColor  false : aucun élément dessiné n'utilise la teinte, le
+ *   sélecteur « Couleur » est sans effet sur ce thème.
+ * @property {Record<string, [number, number, number]>} colors  Toutes les couleurs nommées
+ *   utilisables dans un `Color =` (RVB 0-255).
+ * @property {Record<string, [number, number, number]>} editableColors  Couleurs de la section
+ *   [Colors] du thème (ou de son BaseTheme), modifiables dans l'éditeur.
+ * @property {boolean} isWritable  Thème et skin dans le dossier de travail : « Enregistrer » possible.
+ * @property {number} version  Date du fichier lu ; renvoyée à l'enregistrement (conflit).
+ * @property {number} skinVersion  Idem pour le fichier de skin.
+ * @property {Record<import('../parsers/screenBackground.js').ScreenId, ScreenPreview>} screens
+ * @property {import('../parsers/themeWarning.js').ThemeWarning[]} warnings
+ */
+
+/**
+ * @param {string} theme
+ * @param {string} skin
+ * @param {string} texture
+ */
+export const textureUrl = (theme, skin, texture) =>
+  `/api/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/textures/${encodeURIComponent(texture)}`;
+
+/**
+ * @param {import('./themeLibrary.js').ThemeLibrary} library
+ * @param {import('./themeLibrary.js').ThemeEntry} theme
+ * @param {import('./themeLibrary.js').SkinEntry} savedSkin  Skin tel qu'enregistré.
+ * @param {number} colorIndex  Index dans SKIN_COLOR_NAMES.
+ * @param {(id: string) => string} translate  Textes du jeu (fichier de langue).
+ * @param {import('../parsers/themeEdits.js').ThemeEdits} [edits]  Modifications non
+ *   enregistrées, appliquées au texte du fichier comme le ferait l'enregistrement.
+ * @param {import('../parsers/themeEdits.js').ThemeEdits} [skinEdits]  Idem pour le skin
+ *   (fonds dans [Textures]).
+ * @returns {Promise<ThemePreview>}
+ */
+export async function buildPreview(
+  library,
+  theme,
+  savedSkin,
+  colorIndex,
+  translate,
+  edits = {},
+  skinEdits = {},
+) {
+  const skin =
+    Object.keys(skinEdits).length === 0
+      ? savedSkin
+      : {
+          ...savedSkin,
+          skin: parseSkin(parseIni(applyEdits(savedSkin.text, skinEdits, null))),
+        };
+  const base = theme.header.baseTheme ? library.findTheme(theme.header.baseTheme) : null;
+  const themeIni =
+    Object.keys(edits).length === 0
+      ? theme.ini
+      : parseIni(applyEdits(theme.text, edits, base?.ini ?? null));
+  const resolver = createSectionResolver(themeIni, base?.ini ?? null);
+  const colorTable = buildColorTable(resolver.fileFor('Colors'), colorIndex);
+  const warnings = [...theme.warnings, ...colorTable.warnings];
+  const textures = createTextureResolver(library, theme, skin, warnings);
+  /** @type {Set<string>} */
+  const usedColors = new Set();
+  const context = { resolver, colors: colorTable.colors, translate, usedColors };
+
+  /** @type {Record<string, [number, number, number]>} */
+  const palette = {};
+  for (const name of PALETTE_NAMES) {
+    const color = colorTable.colors.get(name);
+    if (color) palette[name] = toBytes(color);
+  }
+
+  const screens = /** @type {ThemePreview['screens']} */ ({});
+  for (const screen of /** @type {(keyof typeof SCREEN_SECTIONS)[]} */ (
+    Object.keys(SCREEN_SECTIONS)
+  )) {
+    const background = readScreenBackground(resolver, screen);
+    const url = background.texture ? await textures(background.texture) : null;
+    const builder = SCENE_BUILDERS[/** @type {keyof typeof SCENE_BUILDERS} */ (screen)];
+    const elements = builder ? await withUrls(builder(context), textures) : null;
+    // Nom du fichier tel qu'écrit dans le skin (ex. « [bg-main]2026.jpg », « ../Modern/x.jpg »).
+    const file = background.texture ? textureFile(skin.skin, background.texture) : null;
+    screens[screen] = { ...background, file, url, elements };
+  }
+  // Fond des fenêtres (« Quitter », « Recherche ») : texture du skin, modifiable comme un fond.
+  for (const [screen, section, usedBy] of /** @type {const} */ ([
+    ['quit', 'CheckPopupStatic1', 'question'],
+    ['search', SEARCH_DIALOG_SECTION, 'search'],
+  ])) {
+    const texture = dialogTexture(resolver, section);
+    screens[screen].dialog = texture
+      ? { texture, file: textureFile(skin.skin, texture), usedBy }
+      : null;
+  }
+
+  return {
+    theme: theme.header.name,
+    skin: skin.name,
+    color: SKIN_COLOR_NAMES[colorIndex],
+    palette,
+    themeColors: ownColors(themeIni, base?.ini ?? null, colorTable.colors),
+    usesSkinColor: PALETTE_NAMES.some((name) => usedColors.has(name)),
+    colors: Object.fromEntries([...colorTable.colors].map(([name, c]) => [name, toBytes(c)])),
+    editableColors: Object.fromEntries(
+      sectionEntries(resolver.fileFor('Colors'), 'Colors').flatMap(({ key }) => {
+        const color = colorTable.colors.get(key);
+        return color && !PALETTE_NAMES.includes(key) ? [[key, toBytes(color)]] : [];
+      }),
+    ),
+    isWritable: theme.isWritable && skin.isWritable,
+    version: theme.mtimeMs,
+    skinVersion: skin.mtimeMs,
+    screens,
+    warnings: uniqueWarnings([...warnings, ...resolver.warnings]),
+  };
+}
+
+/**
+ * Couleurs que le thème ajoute dans sa section [Colors] par rapport à son BaseTheme.
+ * @param {import('../parsers/iniFile.js').IniFile} themeIni
+ * @param {import('../parsers/iniFile.js').IniFile | null} baseIni
+ * @param {Map<string, import('../parsers/colorTable.js').Rgb>} colors
+ * @returns {Record<string, [number, number, number]>}
+ */
+function ownColors(themeIni, baseIni, colors) {
+  if (!baseIni || !hasSection(themeIni, 'Colors')) return {};
+  const inherited = new Set(sectionEntries(baseIni, 'Colors').map(({ key }) => key));
+  /** @type {Record<string, [number, number, number]>} */
+  const result = {};
+  for (const { key } of sectionEntries(themeIni, 'Colors')) {
+    const color = colors.get(key);
+    if (!inherited.has(key) && color && !PALETTE_NAMES.includes(key)) result[key] = toBytes(color);
+  }
+  return result;
+}
+
+/**
+ * Ajoute l'URL de chaque image ; une image introuvable n'est pas dessinée (comme dans le jeu).
+ * @param {import('../parsers/drawList.js').Primitive[]} primitives
+ * @param {(texture: string) => Promise<string | null>} textures
+ * @returns {Promise<ScenePrimitive[]>}
+ */
+async function withUrls(primitives, textures) {
+  /** @type {ScenePrimitive[]} */
+  const result = [];
+  for (const primitive of primitives) {
+    if (primitive.kind !== 'image') {
+      result.push(primitive);
+      continue;
+    }
+    const url = await textures(primitive.texture);
+    if (url) result.push({ ...primitive, url });
+  }
+  return result;
+}
+
+/**
+ * Supprime les avertissements identiques (une texture manquante utilisée plusieurs fois).
+ * @param {import('../parsers/themeWarning.js').ThemeWarning[]} warnings
+ */
+function uniqueWarnings(warnings) {
+  const seen = new Set();
+  return warnings.filter((warning) => {
+    const key = JSON.stringify([warning.code, warning.params]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/**
+ * Résolution des textures du skin en URL, mémorisée pour l'aperçu en cours.
+ * @param {import('./themeLibrary.js').ThemeLibrary} library
+ * @param {import('./themeLibrary.js').ThemeEntry} theme
+ * @param {import('./themeLibrary.js').SkinEntry} skin
+ * @param {import('../parsers/themeWarning.js').ThemeWarning[]} warnings
+ * @returns {(texture: string) => Promise<string | null>}
+ */
+function createTextureResolver(library, theme, skin, warnings) {
+  /** @type {Map<string, Promise<string | null>>} */
+  const cache = new Map();
+  return (texture) => {
+    const cached = cache.get(texture);
+    if (cached) return cached;
+    const url = resolveTextureUrl(library, theme, skin, texture, warnings);
+    cache.set(texture, url);
+    return url;
+  };
+}
+
+/**
+ * URL d'une texture, ou null (avec un avertissement) si elle n'est pas dessinable.
+ * @param {import('./themeLibrary.js').ThemeLibrary} library
+ * @param {import('./themeLibrary.js').ThemeEntry} theme
+ * @param {import('./themeLibrary.js').SkinEntry} skin
+ * @param {string} texture
+ * @param {import('../parsers/themeWarning.js').ThemeWarning[]} warnings
+ * @returns {Promise<string | null>}
+ */
+async function resolveTextureUrl(library, theme, skin, texture, warnings) {
+  const file = textureFile(skin.skin, texture);
+  if (file === null) {
+    warnings.push(themeWarning('TEXTURE_NOT_DEFINED', 'Texture not defined in skin', { texture }));
+    return null;
+  }
+  if (VIDEO_EXTENSIONS.has(path.extname(file).toLowerCase())) {
+    warnings.push(themeWarning('VIDEO_TEXTURE', 'Video texture not previewed', { texture, file }));
+    return null;
+  }
+  if (!(await library.locateTexture(skin, file))) {
+    warnings.push(
+      themeWarning('TEXTURE_FILE_NOT_FOUND', 'Texture file not found', { texture, file }),
+    );
+    return null;
+  }
+  const url = textureUrl(theme.header.name, skin.name, texture);
+  // Fond changé dans l'éditeur, pas encore enregistré : l'image est désignée par son fichier.
+  const savedSkin = library.findSkin(theme, skin.name) ?? skin;
+  if (textureFile(savedSkin.skin, texture) !== file) {
+    return `${url}?file=${encodeURIComponent(file)}`;
+  }
+  // ?v= : date du skin. Après un enregistrement l'adresse change, sinon le navigateur
+  // garderait l'ancienne image en mémoire.
+  return `${url}?v=${Math.round(savedSkin.mtimeMs)}`;
+}
