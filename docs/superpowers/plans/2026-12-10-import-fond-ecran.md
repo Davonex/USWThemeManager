@@ -39,7 +39,7 @@ dans `main.js`, qui recharge la liste et appelle `session.setBackground`.
 
 ---
 
-### Tâche 1 : parser `imageFile.js` et nom de fichier de fond
+### Task 1: parser `imageFile.js` et nom de fichier de fond
 
 **Fichiers :**
 - Créer : `src/parsers/imageFile.js`
@@ -83,7 +83,7 @@ assert.equal(backgroundFileName('search', 'x', 'png'), '[bg-song]x.png');
 - [ ] **Étape 4 :** `npm test` et `npm run lint` → verts.
 - [ ] **Étape 5 :** `git commit -m "feat: lecture du format et de la taille des images de fond"`
 
-### Tâche 2 : `themeWriter.importBackground`
+### Task 2: `themeWriter.importBackground`
 
 **Fichiers :**
 - Modifier : `src/services/themeWriter.js` (méthode et type `ThemeWriter`)
@@ -112,7 +112,7 @@ assert.equal(backgroundFileName('search', 'x', 'png'), '[bg-song]x.png');
 - [ ] **Étape 4 :** `npm test` et `npm run lint` → verts.
 - [ ] **Étape 5 :** `git commit -m "feat: copie d'une image de fond dans le dossier du skin"`
 
-### Tâche 3 : route `POST /api/themes/:theme/skins/:skin/backgrounds`
+### Task 3: route `POST /api/themes/:theme/skins/:skin/backgrounds`
 
 **Fichiers :**
 - Créer : `src/utils/base64.js` — `decodeBase64(value: unknown, maxBytes: number): Uint8Array | null`
@@ -137,7 +137,7 @@ assert.equal(backgroundFileName('search', 'x', 'png'), '[bg-song]x.png');
 - [ ] **Étape 4 :** `npm test` et `npm run lint` → verts.
 - [ ] **Étape 5 :** `git commit -m "feat: API d'import d'une image de fond"`
 
-### Tâche 4 : bouton, fenêtre et branchement dans l'interface
+### Task 4: bouton, fenêtre et branchement dans l'interface
 
 **Fichiers :**
 - Créer : `public/js/backgroundName.js` — `suggestBackgroundName(fileName: string): string`
