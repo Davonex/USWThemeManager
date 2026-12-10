@@ -290,7 +290,7 @@ Conception : `docs/superpowers/specs/2026-12-10-interface-drawio-design.md`.
 - **Barre d'état** : liste « Élément », écran affiché, position de la souris (800×600),
   nombre d'avertissements (liste en fenêtre), zoom.
 
-## 8 sexies. Jeux de couleurs (214 tests)
+## 8 sexies. Jeux de couleurs (215 tests)
 
 Conception : `docs/superpowers/specs/2026-12-10-jeux-de-couleurs-design.md`.
 
