@@ -163,7 +163,7 @@ textes, boutons ; le Z n'est pas utilisé, le test de profondeur est désactivé
 sélectionné à la fin de son animation ; barres de chargement montrées à 50 % ; taille de
 texte = ascendante + descendante de la police ; version du jeu non affichée (`US_VERSION`).
 
-## 8 bis. Mode édition (fait, 158 tests)
+## 8 bis. Mode édition (fait, 242 tests)
 
 - L'outil est **toujours en mode édition** (plus de bouton Éditer / Quitter) : **Enregistrer**
   et **Enregistrer sous…** s'activent à la première modification. Changer d'**écran**, de
@@ -185,6 +185,10 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   le **skin** ([Textures], ex. `MainBG`) ; le skin ne peut pas changer tant que ce n'est pas
   enregistré. Aperçu de l'image pas encore enregistrée : `…/textures/MainBG?file=…` (même
   contrôle que l'enregistrement).
+  **Importer une image…** (bouton sous la liste, thème du dossier de travail seulement) : PNG ou
+  JPEG copié dans le dossier du skin sous `[bg-<écran>]<nom>.<ext>` (`POST /api/themes/:theme/
+  skins/:skin/backgrounds`), puis choisi comme fond ; avertissement si pas en 4:3 ou plus petit
+  que 800×600.
 - **Quitter** : case « Afficher le menu principal dessous » (décochée : la fenêtre seule) ; le
   menu dessous n'est jamais modifiable depuis cet écran. **Fond de la fenêtre** : texture du
   skin utilisée par [CheckPopupStatic1] (`interface_dialog_background`), images `[popup…]`,
