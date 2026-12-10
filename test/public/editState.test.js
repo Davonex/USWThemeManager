@@ -97,4 +97,15 @@ describe('editState', () => {
     assert.deepEqual(availableTabs('none'), []);
     assert.equal(chooseTab('arrange', 'none'), 'arrange');
   });
+  it('session : replaceSection remet une section telle qu’au départ', () => {
+    const session = createEditSession();
+    session.set('Colors', 'White', '1 2 3');
+    const before = session.section('colors');
+    session.set('Colors', 'Gold', '4 5 6');
+    session.replaceSection('Colors', before);
+    assert.deepEqual(session.edits(), { Colors: { White: '1 2 3' } });
+    session.replaceSection('colors', null);
+    assert.equal(session.isDirty(), false);
+    assert.equal(session.section('Colors'), null);
+  });
 });
