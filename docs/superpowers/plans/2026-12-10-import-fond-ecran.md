@@ -42,11 +42,13 @@ dans `main.js`, qui recharge la liste et appelle `session.setBackground`.
 ### Task 1: parser `imageFile.js` et nom de fichier de fond
 
 **Fichiers :**
+
 - Créer : `src/parsers/imageFile.js`
 - Modifier : `src/parsers/screenBackground.js` (ajout du préfixe et du nom de fichier)
 - Tests : `test/parsers/imageFile.test.js`, `test/parsers/screenBackground.test.js` (créer s'il n'existe pas)
 
 **Interfaces :**
+
 - Produit : `readImageInfo(bytes: Uint8Array): { format: 'png' | 'jpeg', width: number, height: number } | null`
 - Produit : `backgroundWarnings(info: { width: number, height: number }): ('NOT_4_3' | 'TOO_SMALL')[]`
 - Produit : `MAX_BACKGROUND_BYTES` (exporté par `imageFile.js`)
@@ -63,10 +65,14 @@ Aides de test : `png(w, h)` = signature `89 50 4E 47 0D 0A 1A 0A` + longueur `00
 ```js
 assert.deepEqual(readImageInfo(png(1024, 768)), { format: 'png', width: 1024, height: 768 });
 assert.deepEqual(readImageInfo(jpeg(800, 600)), { format: 'jpeg', width: 800, height: 600 });
-assert.deepEqual(readImageInfo(jpeg(1600, 1200, 0xC2)), { format: 'jpeg', width: 1600, height: 1200 });
+assert.deepEqual(readImageInfo(jpeg(1600, 1200, 0xc2)), {
+  format: 'jpeg',
+  width: 1600,
+  height: 1200,
+});
 assert.equal(readImageInfo(new TextEncoder().encode('MZ pas une image')), null);
 assert.equal(readImageInfo(png(1024, 768).subarray(0, 20)), null); // tronqué
-assert.equal(readImageInfo(jpeg(0, 600)), null);                  // taille nulle
+assert.equal(readImageInfo(jpeg(0, 600)), null); // taille nulle
 assert.deepEqual(backgroundWarnings({ width: 1024, height: 768 }), []);
 assert.deepEqual(backgroundWarnings({ width: 1920, height: 1080 }), ['NOT_4_3']);
 assert.deepEqual(backgroundWarnings({ width: 640, height: 480 }), ['TOO_SMALL']);
@@ -77,19 +83,21 @@ assert.equal(backgroundFileName('search', 'x', 'png'), '[bg-song]x.png');
 
 - [ ] **Étape 2 :** `npm test` → les nouveaux tests échouent (fonctions absentes).
 - [ ] **Étape 3 : implémenter.** JPEG : parcourir les segments depuis l'octet 2 (`FF xx` +
-  longueur sur 2 octets) jusqu'à un SOFn (`C0`–`CF` sauf `C4`, `C8`, `CC`) ; `null` si on sort
-  du tampon. 4:3 testé par `width * 3 === height * 4`. Préfixes :
-  `{ loading: 'bg-load', main: 'bg-main', quit: 'bg-main', options: 'bg-options', song: 'bg-song', search: 'bg-song', sing: 'bg-sing', score: 'bg-score' }`.
+      longueur sur 2 octets) jusqu'à un SOFn (`C0`–`CF` sauf `C4`, `C8`, `CC`) ; `null` si on sort
+      du tampon. 4:3 testé par `width * 3 === height * 4`. Préfixes :
+      `{ loading: 'bg-load', main: 'bg-main', quit: 'bg-main', options: 'bg-options', song: 'bg-song', search: 'bg-song', sing: 'bg-sing', score: 'bg-score' }`.
 - [ ] **Étape 4 :** `npm test` et `npm run lint` → verts.
 - [ ] **Étape 5 :** `git commit -m "feat: lecture du format et de la taille des images de fond"`
 
 ### Task 2: `themeWriter.importBackground`
 
 **Fichiers :**
+
 - Modifier : `src/services/themeWriter.js` (méthode et type `ThemeWriter`)
 - Tests : `test/services/themeWriter.test.js`
 
 **Interfaces :**
+
 - Consomme : tâche 1 ; `resolveInside`, `isSafeFileName`, `writeAtomic`.
 - Produit : `importBackground(skin: SkinEntry, screen: ScreenId, name: string, bytes: Uint8Array): Promise<{ value: string, width: number, height: number, warnings: string[] }>`.
   Erreurs `ThemeWriteError` : `THEME_READ_ONLY` 403 (`!skin.isWritable`), `INVALID_IMAGE` 400
@@ -108,13 +116,14 @@ assert.equal(backgroundFileName('search', 'x', 'png'), '[bg-song]x.png');
   - `png(1920, 1080)` → `warnings` = `['NOT_4_3']`.
 - [ ] **Étape 2 :** `npm test` → échec.
 - [ ] **Étape 3 :** implémenter (écriture avec `writeAtomic` ; pas de sauvegarde BACKUP_DIR :
-  rien n'est remplacé ; pas de `library.load()` : `listBackgrounds` relit le disque).
+      rien n'est remplacé ; pas de `library.load()` : `listBackgrounds` relit le disque).
 - [ ] **Étape 4 :** `npm test` et `npm run lint` → verts.
 - [ ] **Étape 5 :** `git commit -m "feat: copie d'une image de fond dans le dossier du skin"`
 
 ### Task 3: route `POST /api/themes/:theme/skins/:skin/backgrounds`
 
 **Fichiers :**
+
 - Créer : `src/utils/base64.js` — `decodeBase64(value: unknown, maxBytes: number): Uint8Array | null`
   (code de `decodeFile` déplacé depuis `fontsController.js`, qui l'utilise désormais avec `MAX_FONT_BYTES`)
 - Modifier : `src/controllers/themesController.js` (`importBackground`), `src/routes/api.js`,
@@ -123,15 +132,16 @@ assert.equal(backgroundFileName('search', 'x', 'png'), '[bg-song]x.png');
 - Tests : `test/utils/base64.test.js`, `test/controllers/themeSave.test.js`
 
 **Interfaces :**
+
 - Corps : `{ screen: ScreenId, name: string, data: string /* base64 */ }` →
   `{ data: { value, width, height, warnings } }`. `screen` invalide (`!isScreenId`) ou `data`
   non décodable → 400 `INVALID_REQUEST`. Erreurs du writer via `runWrite`.
 
 - [ ] **Étape 1 : tests en échec :** `decodeBase64` (valeur valide, non-chaîne, caractères
-  interdits, trop longue → `null`) ; API : import NouvelAn → 200 et `value` ; puis
-  `GET …/backgrounds?kind=screen` contient `[bg-load]Neige.png` ; skin Modern → 403 ;
-  `screen: 'xxx'` → 400 ; corps de 31 Mo → 413 en JSON `{ error }` ; la réponse ne contient
-  aucun chemin du disque.
+      interdits, trop longue → `null`) ; API : import NouvelAn → 200 et `value` ; puis
+      `GET …/backgrounds?kind=screen` contient `[bg-load]Neige.png` ; skin Modern → 403 ;
+      `screen: 'xxx'` → 400 ; corps de 31 Mo → 413 en JSON `{ error }` ; la réponse ne contient
+      aucun chemin du disque.
 - [ ] **Étape 2 :** `npm test` → échec.
 - [ ] **Étape 3 :** implémenter.
 - [ ] **Étape 4 :** `npm test` et `npm run lint` → verts.
@@ -140,6 +150,7 @@ assert.equal(backgroundFileName('search', 'x', 'png'), '[bg-song]x.png');
 ### Task 4: bouton, fenêtre et branchement dans l'interface
 
 **Fichiers :**
+
 - Créer : `public/js/backgroundName.js` — `suggestBackgroundName(fileName: string): string`
   (sans extension, accents retirés par `normalize('NFD')`, caractères hors `[A-Za-z0-9 _-]`
   → `-`, 40 caractères au plus, `'image'` si vide)
@@ -151,11 +162,12 @@ assert.equal(backgroundFileName('search', 'x', 'png'), '[bg-song]x.png');
 - Tests : `test/public/backgroundName.test.js`
 
 **Interfaces :**
+
 - Consomme : tâche 3 ; `readBase64`, `loadBackgrounds`, `session.setBackground`,
   `flashStatus`, `activeScreen()`, `preview.screens[id].texture`.
 
 - [ ] **Étape 1 : test en échec :** `suggestBackgroundName('Fond Noël 2026.PNG') === 'Fond Noel 2026'`,
-  `'a/b:c.jpg'` → `'a-b-c'`, `'.png'` → `'image'`.
+      `'a/b:c.jpg'` → `'a-b-c'`, `'.png'` → `'image'`.
 - [ ] **Étape 2 :** `npm test` → échec.
 - [ ] **Étape 3 : implémenter.** Comportement :
   - bouton masqué si l'écran n'a pas de texture de fond, désactivé si `!preview.isWritable`
@@ -168,7 +180,7 @@ assert.equal(backgroundFileName('search', 'x', 'png'), '[bg-song]x.png');
   - échec : `errors.<code>` dans la zone d'erreur (ajouter `INVALID_IMAGE`,
     `IMAGE_TOO_LARGE`, `INVALID_FILE_NAME`, `BACKGROUND_EXISTS` en `en` et `fr`).
 - [ ] **Étape 4 :** `npm test` et `npm run lint` → verts ; vérifier dans l'aperçu
-  (`preview_start uswtm-dev`) : import sur NouvelAn → fond affiché, bouton Enregistrer actif ;
-  bouton grisé sur Modern.
+      (`preview_start uswtm-dev`) : import sur NouvelAn → fond affiché, bouton Enregistrer actif ;
+      bouton grisé sur Modern.
 - [ ] **Étape 5 :** mettre à jour `PLAN.md` (§ 8 bis, puce « Fond » : import d'une image ;
-  nombre de tests) ; `git commit -m "feat: importer une image comme fond d'écran"`
+      nombre de tests) ; `git commit -m "feat: importer une image comme fond d'écran"`
