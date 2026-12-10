@@ -250,5 +250,13 @@
     "out": "Zoom out (Ctrl + wheel)",
     "in": "Zoom in (Ctrl + wheel)",
     "fit": "Fit"
+  },
+  "grid": {
+    "title": "Grid",
+    "show": "Show the grid",
+    "snap": "Snap to the grid",
+    "step": "Grid size (theme units, 800×600)",
+    "color": "Color",
+    "help": "Hold Alt while dragging to ignore the grid."
   }
 }

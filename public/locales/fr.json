@@ -250,5 +250,13 @@
     "out": "Zoom arrière (Ctrl + molette)",
     "in": "Zoom avant (Ctrl + molette)",
     "fit": "Ajuster"
+  },
+  "grid": {
+    "title": "Grille",
+    "show": "Afficher la grille",
+    "snap": "Aimanter à la grille",
+    "step": "Taille de la grille (unités du thème, 800×600)",
+    "color": "Couleur",
+    "help": "Maintenir Alt pendant le glissement pour ignorer la grille."
   }
 }

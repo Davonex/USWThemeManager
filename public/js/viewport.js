@@ -5,6 +5,7 @@
  * redessiné à cette taille (net à 400 %). Les calculs sont dans zoom.js.
  * @module viewport
  */
+import { drawGrid } from './grid.js';
 import { anchoredScroll, fitZoom, stepZoom } from './zoom.js';
 
 /** Taille de l'aperçu à 100 % (pixels CSS). */
@@ -18,9 +19,11 @@ const FIT_MARGIN = 16;
  * @param {HTMLElement} elements.stage  Zone défilante.
  * @param {HTMLElement} elements.frame  Cadre de l'aperçu (canvas + cadres de sélection).
  * @param {HTMLCanvasElement} elements.canvas
+ * @param {HTMLCanvasElement} elements.gridCanvas  Grille, posée sur l'aperçu, même taille.
+ * @param {() => import('./settings.js').GridSettings} elements.gridSettings
  * @param {() => void} elements.onRedraw  Redessine l'aperçu (taille du canvas changée).
  */
-export function createViewport({ stage, frame, canvas, onRedraw }) {
+export function createViewport({ stage, frame, canvas, gridCanvas, gridSettings, onRedraw }) {
   let zoom = 1;
   let isFit = true;
   /** @type {((zoom: number, isFit: boolean) => void)[]} */
@@ -50,6 +53,11 @@ export function createViewport({ stage, frame, canvas, onRedraw }) {
       canvas.width = width;
       canvas.height = height;
       scheduleRedraw();
+    }
+    if (gridCanvas.width !== width || gridCanvas.height !== height) {
+      gridCanvas.width = width;
+      gridCanvas.height = height;
+      drawGrid(gridCanvas, gridSettings());
     }
     for (const listener of listeners) listener(zoom, isFit);
   }
@@ -134,6 +142,8 @@ export function createViewport({ stage, frame, canvas, onRedraw }) {
       applyFit();
     },
     zoom: () => zoom,
+    /** Redessine la grille (réglages changés). */
+    redrawGrid: () => drawGrid(gridCanvas, gridSettings()),
     isFit: () => isFit,
     /** @param {(zoom: number, isFit: boolean) => void} listener */
     onChange(listener) {

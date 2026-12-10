@@ -710,17 +710,24 @@ export function createEditPanel(el, callbacks) {
      * Position écrite dans le thème d'un élément déplaçable à la souris (bouton, image fixe ou
      * texte ; relative au coin du bouton pour un texte de bouton), ou null.
      * @param {string} section
-     * @returns {{ kind: 'image' | 'text', x: number, y: number } | null}
+     * `baseX` / `baseY` : écart entre la position à l'écran et la valeur écrite (position du
+     * bouton pour un texte de bouton, sinon 0) ; sert au magnétisme de la grille.
+     * @returns {{ kind: 'image' | 'text', x: number, y: number, baseX: number, baseY: number }
+     *   | null}
      */
     position(section) {
       const image = buttonMap.get(section);
-      if (image) return { kind: 'image', x: image.x, y: image.y };
+      if (image) return { kind: 'image', x: image.x, y: image.y, baseX: 0, baseY: 0 };
       const text = shownTexts.find((element) => element.section === section);
       if (!text) return null;
+      const x = Math.round(text.themeX ?? text.x);
+      const y = Math.round(text.themeY ?? text.y);
       return {
         kind: 'text',
-        x: Math.round(text.themeX ?? text.x),
-        y: Math.round(text.themeY ?? text.y),
+        x,
+        y,
+        baseX: Math.round(text.x) - x,
+        baseY: Math.round(text.y) - y,
       };
     },
     /** @param {string | null} section */

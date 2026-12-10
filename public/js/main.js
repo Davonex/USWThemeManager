@@ -21,10 +21,12 @@ import { initAboutDialog, initLanguageItems } from './appMenu.js';
 import { createEditPanel } from './editPanel.js';
 import { createEditSession, hitAt, SCREEN_SELECTION, sectionBox } from './editState.js';
 import { setGameFonts } from './fontRegistry.js';
+import { snapDrag } from './grid.js';
 import { initI18n, onLanguageChange, t } from './i18n.js';
 import { clearImageCache, drawPreview, USDX_HEIGHT, USDX_WIDTH } from './previewCanvas.js';
 import { renderPalette, renderWarningCount, renderWarnings } from './previewInfo.js';
 import { initScreenTabs } from './screenTabs.js';
+import { normalizeGridSettings, readGridSettings, writeGridSettings } from './settings.js';
 import { createThemePanel } from './themePanel.js';
 import { createThemeSelectors } from './themeSelectors.js';
 import { renderTypography } from './typographyInfo.js';
@@ -69,6 +71,8 @@ let previewTimer;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let statusTimer;
 const session = createEditSession();
+/** Réglages de la grille (Paramètres → Grille), mémorisés dans le navigateur. */
+let gridSettings = readGridSettings(localStorage);
 /** Fonds proposés pour le skin affiché, et la clé « thème|skin » correspondante. */
 /** @type {{ screen: import('./api.js').BackgroundChoice[], popup: import('./api.js').BackgroundChoice[], button: import('./api.js').BackgroundChoice[] }} */
 let backgrounds = { screen: [], popup: [], button: [] };
@@ -324,9 +328,12 @@ function selectText(section) {
 /**
  * Déplacement à la souris du bouton, de l'image fixe ou du texte sélectionné (cadre déplacé
  * pendant le geste ; X et Y écrits au relâchement).
+ * Avec le magnétisme, `dx` / `dy` sont ceux qui posent l'élément sur la grille ; `moved` est
+ * le déplacement brut de la souris (petit = simple clic).
  * @type {{ section: string, start: { x: number, y: number },
- *   origin: { kind: 'image' | 'text', x: number, y: number },
- *   box: { x: number, y: number, w: number, h: number }, dx: number, dy: number } | null}
+ *   origin: { kind: 'image' | 'text', x: number, y: number, baseX: number, baseY: number },
+ *   box: { x: number, y: number, w: number, h: number }, dx: number, dy: number,
+ *   moved: number } | null}
  */
 let drag = null;
 /** Le clic qui termine un déplacement ne doit pas changer la sélection. */
@@ -350,22 +357,37 @@ canvas.addEventListener('mousedown', (event) => {
   const box = element ? sectionBox(hits, element.section) : null;
   if (!element || !box) return;
   event.preventDefault();
-  drag = { section: element.section, start: point, origin: element, box, dx: 0, dy: 0 };
+  drag = {
+    section: element.section,
+    start: point,
+    origin: element,
+    box,
+    dx: 0,
+    dy: 0,
+    moved: 0,
+  };
 });
 window.addEventListener('mousemove', (event) => {
   if (!drag) return;
   const point = usdxPoint(event);
-  drag.dx = Math.round(point.x - drag.start.x);
-  drag.dy = Math.round(point.y - drag.start.y);
+  const dx = Math.round(point.x - drag.start.x);
+  const dy = Math.round(point.y - drag.start.y);
+  drag.moved = Math.abs(dx) + Math.abs(dy);
+  // Grille magnétique (sauf Alt) : la position à l'écran tombe sur un multiple du pas.
+  const enabled = gridSettings.snap && !event.altKey;
+  const { origin } = drag;
+  const step = gridSettings.step;
+  drag.dx = snapDrag({ origin: origin.x, delta: dx, base: origin.baseX, step, enabled }) - origin.x;
+  drag.dy = snapDrag({ origin: origin.y, delta: dy, base: origin.baseY, step, enabled }) - origin.y;
   placeBox(selectionBox, { ...drag.box, x: drag.box.x + drag.dx, y: drag.box.y + drag.dy });
   placeBox(hoverBox, null);
 });
 window.addEventListener('mouseup', () => {
   if (!drag) return;
-  const { section, origin, dx, dy } = drag;
+  const { section, origin, dx, dy, moved } = drag;
   drag = null;
-  // Petit glissement involontaire : simple clic.
-  if (Math.abs(dx) + Math.abs(dy) < 2) {
+  // Petit glissement involontaire (ou retour sur la même case) : simple clic.
+  if (moved < 2 || (dx === 0 && dy === 0)) {
     showSelection();
     return;
   }
@@ -810,12 +832,39 @@ const panel = createEditPanel(
     onButtonTexts: setButtonTexts,
   },
 );
-// Zoom : zone centrale et boutons de la barre d'état.
+// Zoom : zone centrale et boutons de la barre d'état ; grille par-dessus l'aperçu.
 const viewport = createViewport({
   stage: byId('stage'),
   frame: byId('preview-frame'),
   canvas,
+  gridCanvas: /** @type {HTMLCanvasElement} */ (byId('grid-canvas')),
+  gridSettings: () => gridSettings,
   onRedraw: drawCurrent,
+});
+// Paramètres → Grille : chaque changement est appliqué et mémorisé tout de suite.
+const gridFields = {
+  show: /** @type {HTMLInputElement} */ (byId('grid-show')),
+  snap: /** @type {HTMLInputElement} */ (byId('grid-snap')),
+  step: /** @type {HTMLInputElement} */ (byId('grid-step')),
+  color: /** @type {HTMLInputElement} */ (byId('grid-color')),
+};
+byId('grid-dialog').addEventListener('show.bs.modal', () => {
+  gridFields.show.checked = gridSettings.show;
+  gridFields.snap.checked = gridSettings.snap;
+  gridFields.step.value = String(gridSettings.step);
+  gridFields.color.value = gridSettings.color;
+});
+byId('grid-form').addEventListener('submit', (event) => event.preventDefault());
+byId('grid-form').addEventListener('change', () => {
+  gridSettings = normalizeGridSettings({
+    show: gridFields.show.checked,
+    snap: gridFields.snap.checked,
+    step: Number(gridFields.step.value),
+    color: gridFields.color.value,
+  });
+  gridFields.step.value = String(gridSettings.step);
+  writeGridSettings(localStorage, gridSettings);
+  viewport.redrawGrid();
 });
 byId('zoom-in').addEventListener('click', () => viewport.zoomIn());
 byId('zoom-out').addEventListener('click', () => viewport.zoomOut());

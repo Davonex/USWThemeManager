@@ -57,8 +57,8 @@
           <!-- Une entrée par langue, ajoutée par appMenu.js -->
           <li id="language-items" class="language-items"></li>
           <li><hr class="dropdown-divider" /></li>
-          <li><button id="menu-grid" type="button" class="dropdown-item" disabled
-            data-i18n="menu.grid">Grid…</button></li>
+          <li><button id="menu-grid" type="button" class="dropdown-item" data-bs-toggle="modal"
+            data-bs-target="#grid-dialog" data-i18n="menu.grid">Grid…</button></li>
           <li><hr class="dropdown-divider" /></li>
           <li><button type="button" class="dropdown-item" data-bs-toggle="modal"
             data-bs-target="#about-dialog" data-i18n="menu.about">About</button></li>
@@ -262,6 +262,8 @@
             role="img"
             aria-label="Theme preview"
           ></canvas>
+          <!-- Grille (public/js/grid.js), à part : l'image de l'aperçu reste propre -->
+          <canvas id="grid-canvas" class="grid-canvas" aria-hidden="true"></canvas>
           <!-- Édition : texte survolé et texte sélectionné -->
           <div id="hover-box" class="edit-box edit-box-hover" hidden></div>
           <div id="selection-box" class="edit-box edit-box-selected" hidden></div>
@@ -623,6 +625,44 @@
               data-i18n="edit.cancel">Cancel</button>
             <button id="new-submit" type="submit" class="btn btn-sm btn-save"
               data-i18n="newTheme.submit">Create</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Paramètres → Grille : appliqué tout de suite, mémorisé dans le navigateur -->
+    <div
+      id="grid-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="grid-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <form id="grid-form" class="modal-content" novalidate>
+          <div class="modal-header">
+            <h2 id="grid-title" class="modal-title fs-5" data-i18n="grid.title">Grid</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+              data-i18n-aria-label="about.close"></button>
+          </div>
+          <div class="modal-body grid-fields">
+            <label class="form-check">
+              <input id="grid-show" class="form-check-input" type="checkbox" />
+              <span class="form-check-label" data-i18n="grid.show">Show the grid</span>
+            </label>
+            <label class="form-check">
+              <input id="grid-snap" class="form-check-input" type="checkbox" />
+              <span class="form-check-label" data-i18n="grid.snap">Snap to the grid</span>
+            </label>
+            <label class="form-label" for="grid-step" data-i18n="grid.step">Grid size</label>
+            <input id="grid-step" class="form-control form-control-sm" type="number" min="2"
+              max="100" step="1" inputmode="numeric" />
+            <label class="form-label" for="grid-color" data-i18n="grid.color">Color</label>
+            <input id="grid-color" class="form-control form-control-color" type="color" />
+            <p class="form-text mb-0" data-i18n="grid.help">
+              Hold Alt while dragging to ignore the grid.
+            </p>
           </div>
         </form>
       </div>
