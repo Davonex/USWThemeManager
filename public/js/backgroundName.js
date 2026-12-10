@@ -23,6 +23,13 @@ const BACKGROUND_PREFIXES = Object.freeze({
 const MAX_NAME_LENGTH = 40;
 
 /**
+ * Taille maximale d'une image importée (20 Mo). Copie de MAX_BACKGROUND_BYTES dans
+ * src/parsers/imageFile.js : à garder identique. Contrôlée ici pour éviter d'envoyer un corps
+ * base64 trop gros (le serveur répondrait 413 « requête invalide »).
+ */
+export const MAX_BACKGROUND_BYTES = 20 * 1024 * 1024;
+
+/**
  * @param {string} screen
  * @returns {string}
  */
@@ -33,18 +40,21 @@ export function backgroundPrefix(screen) {
 }
 
 /**
- * Nom proposé à partir du fichier choisi : sans extension ni accents, caractères hors
- * `A-Z a-z 0-9 espace _ -` remplacés par « - », 40 caractères au plus, « image » si vide.
+ * Nom proposé à partir du fichier choisi : sans extension, sans préfixe `[...]` d'USDX ni
+ * accents, caractères hors `A-Z a-z 0-9 espace _ -` remplacés par « - », 40 caractères au plus,
+ * commence par une lettre ou un chiffre (règle du serveur), « image » si vide.
  * @param {string} fileName
  * @returns {string}
  */
 export function suggestBackgroundName(fileName) {
   const name = fileName
     .replace(/\.[^.]*$/, '')
+    .replace(/^\[[^\]]*\]/, '')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[^A-Za-z0-9 _-]/g, '-')
     .slice(0, MAX_NAME_LENGTH)
-    .trim();
+    .replace(/^[^A-Za-z0-9]+/, '')
+    .trimEnd();
   return name || 'image';
 }

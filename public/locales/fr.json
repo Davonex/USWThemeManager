@@ -222,7 +222,7 @@
     "title": "Importer une image de fond",
     "file": "Fichier image (.png, .jpg)",
     "name": "Nom",
-    "finalName": "Fichier enregistré dans le dossier du skin",
+    "finalName": "Fichier enregistré dans le dossier du skin :",
     "help": "L'image est copiée dans le dossier du skin, puis utilisée comme fond de cet écran. Idéal : format 4:3, au moins 800×600.",
     "submit": "Importer",
     "missing": "Choisis un fichier image et saisis un nom.",

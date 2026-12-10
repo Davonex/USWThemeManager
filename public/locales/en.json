@@ -222,7 +222,7 @@
     "title": "Import a background image",
     "file": "Image file (.png, .jpg)",
     "name": "Name",
-    "finalName": "File saved in the skin folder",
+    "finalName": "File saved in the skin folder:",
     "help": "The image is copied into the skin folder, then used as this screen's background. Best size: 4:3, at least 800×600.",
     "submit": "Import",
     "missing": "Choose an image file and enter a name.",

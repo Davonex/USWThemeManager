@@ -205,6 +205,12 @@ describe('API d’import d’une image de fond', () => {
     return Buffer.from(bytes).toString('base64');
   };
 
+  /** PNG valide (en-tête seul) suivi de zéros, jusqu'à `size` octets, en base64. */
+  const paddedPngBase64 = (/** @type {number} */ size) => {
+    const head = Buffer.from(pngBase64(1024, 768), 'base64');
+    return Buffer.concat([head, Buffer.alloc(size - head.length)]).toString('base64');
+  };
+
   /**
    * @param {string} skin
    * @param {unknown} body
@@ -252,11 +258,32 @@ describe('API d’import d’une image de fond', () => {
       { screen: 'loading', name: 5, data },
       { screen: 'loading', name: 'a', data: 'pas du base64 !' },
       { screen: 'loading', name: 'a' },
+      { screen: ['loading'], name: 'a', data },
     ]) {
       const result = await post('2026', body);
       assert.equal(result.status, 400);
       assert.equal(result.json.error.code, 'INVALID_REQUEST');
     }
+  });
+
+  it('accepte un corps de plus de 100 ko (analyseur JSON de la route)', async () => {
+    const result = await post('2026', {
+      screen: 'loading',
+      name: 'Moyen',
+      data: paddedPngBase64(300 * 1024),
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.json.data.value, '[bg-load]Moyen.png');
+  });
+
+  it('refuse une image de plus de 20 Mo (413 IMAGE_TOO_LARGE)', async () => {
+    const result = await post('2026', {
+      screen: 'loading',
+      name: 'Enorme',
+      data: paddedPngBase64(21 * 1024 * 1024),
+    });
+    assert.equal(result.status, 413);
+    assert.equal(result.json.error.code, 'IMAGE_TOO_LARGE');
   });
 
   it('refuse un corps de plus de 30 Mo (413 en JSON)', async () => {

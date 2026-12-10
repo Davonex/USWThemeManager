@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | mesure de l'écart, réglages                     |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests) ; voir aussi § 8 bis à 8 quinquies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 248 tests au total avec l’import d’une image de fond) ; voir aussi § 8 bis à 8 quinquies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -163,7 +163,7 @@ textes, boutons ; le Z n'est pas utilisé, le test de profondeur est désactivé
 sélectionné à la fin de son animation ; barres de chargement montrées à 50 % ; taille de
 texte = ascendante + descendante de la police ; version du jeu non affichée (`US_VERSION`).
 
-## 8 bis. Mode édition (fait, 242 tests)
+## 8 bis. Mode édition (fait, 158 tests)
 
 - L'outil est **toujours en mode édition** (plus de bouton Éditer / Quitter) : **Enregistrer**
   et **Enregistrer sous…** s'activent à la première modification. Changer d'**écran**, de

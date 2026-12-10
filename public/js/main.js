@@ -19,7 +19,7 @@ import {
   saveThemeAs,
 } from './api.js';
 import { initAboutDialog, initLanguageItems } from './appMenu.js';
-import { backgroundPrefix, suggestBackgroundName } from './backgroundName.js';
+import { backgroundPrefix, MAX_BACKGROUND_BYTES, suggestBackgroundName } from './backgroundName.js';
 import { createColorPanel } from './colorPanel.js';
 import { createEditPanel } from './editPanel.js';
 import { createEditSession, hitAt, SCREEN_SELECTION, sectionBox } from './editState.js';
@@ -339,6 +339,10 @@ async function submitBackgroundImport(event) {
   if (!preview || !texture) return;
   if (!file || !name) {
     errorBox.textContent = t('backgroundImport.missing');
+    return;
+  }
+  if (file.size > MAX_BACKGROUND_BYTES) {
+    errorBox.textContent = t('errors.IMAGE_TOO_LARGE');
     return;
   }
   const submit = buttonById('background-import-submit');

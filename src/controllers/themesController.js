@@ -288,7 +288,7 @@ export function createThemesController(library, languages, fonts, writer) {
     async importBackground(req, res) {
       const { screen, name, data } = req.body ?? {};
       const bytes = decodeBase64(data, MAX_BACKGROUND_BODY_BYTES);
-      if (!isScreenId(screen) || typeof name !== 'string' || !bytes) {
+      if (typeof screen !== 'string' || !isScreenId(screen) || typeof name !== 'string' || !bytes) {
         sendError(res, 400, 'INVALID_REQUEST', 'Invalid background import request');
         return;
       }
