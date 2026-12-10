@@ -17,7 +17,8 @@ import { sectionEntries } from './iniFile.js';
 
 const NAME_PATTERN = /^[A-Za-z0-9_]{1,64}$/;
 const RGB_PATTERN = /^(\d{1,3}) (\d{1,3}) (\d{1,3})$/;
-const MAX_SECTIONS = 200;
+/** Un changement de police sur tout le thème touche près de 200 sections (Modern). */
+const MAX_SECTIONS = 1000;
 const MAX_COMPONENT = 255;
 const COLORS_SECTION = 'colors';
 
@@ -25,11 +26,24 @@ const COLORS_SECTION = 'colors';
 const TEXT_RULES = Object.freeze({
   Size: { min: 1, max: 200 },
   Align: { min: 0, max: 2 },
-  Font: { min: 0, max: 20 },
+  Font: { min: 0, max: 99 },
   Style: { min: 0, max: 3 },
   X: { min: -2000, max: 2000 },
   Y: { min: -2000, max: 2000 },
+  // Boutons
+  W: { min: 0, max: 2000 },
+  H: { min: 0, max: 2000 },
+  SelectW: { min: 0, max: 2000 },
+  SelectH: { min: 0, max: 2000 },
+  Fade: { min: 0, max: 1 },
 });
+
+/** Clés dont la valeur est un nom : couleur, texture du skin, identifiant de texte. */
+const NAME_KEYS = new Set(['Color', 'DColor', 'Tex']);
+/** Type d'image d'un bouton. */
+const TEXTURE_TYPES = new Set(['Plain', 'Transparent', 'Colorized']);
+/** `Text` : identifiant de traduction (SING_…), ou vide pour masquer le texte d'un bouton. */
+const TEXT_ID = /^[A-Za-z0-9_]{0,64}$/;
 
 /**
  * @param {string} value
@@ -60,7 +74,9 @@ export function isValidEdits(edits) {
         const match = RGB_PATTERN.exec(value);
         return Boolean(match?.slice(1).every((c) => Number(c) <= MAX_COMPONENT));
       }
-      if (key === 'Color') return NAME_PATTERN.test(value);
+      if (NAME_KEYS.has(key)) return NAME_PATTERN.test(value);
+      if (key === 'Type') return TEXTURE_TYPES.has(value);
+      if (key === 'Text') return TEXT_ID.test(value);
       const rule = TEXT_RULES[/** @type {keyof typeof TEXT_RULES} */ (key)];
       return rule !== undefined && isIntegerInRange(value, rule);
     });
@@ -72,16 +88,19 @@ export function isValidEdits(edits) {
  * fonds des fenêtres (« interface_dialog_background… »).
  */
 const BACKGROUND_TEXTURE = /^(?:[A-Za-z0-9_]{1,62}BG|interface_dialog_background\d?)$/;
+/** Image d'un bouton choisie dans l'éditeur : texture propre au bouton (« OptionsButtonGameImg »). */
+const BUTTON_TEXTURE = /^[A-Za-z0-9_]{1,61}Img$/;
 /**
  * Fond : image fixe du dossier du skin, d'un dossier de thème voisin (« ../Modern/… ») ou de
  * la racine des thèmes (« ../… »). Pas de chemin absolu, pas de remontée plus haute.
  */
 const BACKGROUND_VALUE =
   /^(?:\.\.\/(?:[^/\\:*?"<>|]+\/)?)?[^/\\:*?"<>|.][^/\\:*?"<>|]*\.(?:jpe?g|png)$/i;
-const MAX_SKIN_EDITS = 20;
+const MAX_SKIN_EDITS = 60;
 
 /**
- * Vérifie des modifications de skin : seulement des fonds dans [Textures].
+ * Vérifie des modifications de skin : seulement des images dans [Textures] (fonds et images
+ * de bouton).
  * @param {unknown} edits
  * @returns {edits is ThemeEdits}
  */
@@ -97,7 +116,7 @@ export function isValidSkinEdits(edits) {
     entries.length <= MAX_SKIN_EDITS &&
     entries.every(
       ([key, value]) =>
-        BACKGROUND_TEXTURE.test(key) &&
+        (BACKGROUND_TEXTURE.test(key) || BUTTON_TEXTURE.test(key)) &&
         typeof value === 'string' &&
         BACKGROUND_VALUE.test(value) &&
         !value.split('/').includes('..', 1),

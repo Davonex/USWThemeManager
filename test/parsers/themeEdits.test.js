@@ -93,13 +93,34 @@ describe('isValidEdits', () => {
     assert.equal(isValidEdits({ MainText1: { Y: '1.5' } }), false);
   });
 
+  it('accepte les réglages de bouton (image, affichage, couleurs, tailles, texte masqué)', () => {
+    assert.ok(
+      isValidEdits({
+        OptionsButtonGame: {
+          Tex: 'OptionsButtonGameImg',
+          Type: 'Transparent',
+          DColor: 'Gray',
+          W: '150',
+          SelectH: '165',
+          Fade: '0',
+        },
+        OptionsButtonGameText1: { Text: '' },
+        OptionsButtonSoundText1: { Text: 'SING_OPTIONS_SOUND' },
+      }),
+    );
+    assert.equal(isValidEdits({ OptionsButtonGame: { Type: 'Video' } }), false);
+    assert.equal(isValidEdits({ OptionsButtonGameText1: { Text: 'Jeu !' } }), false);
+    assert.ok(isValidSkinEdits({ Textures: { OptionsButtonGameImg: '[options]jeu.png' } }));
+    assert.equal(isValidSkinEdits({ Textures: { Button: '[options]jeu.png' } }), false);
+  });
+
   it('refuse le reste', () => {
     const invalid = [
       null,
       [],
       { Colors: { Gold: '300 0 0' } },
       { Colors: { Gold: '255,0,0' } },
-      { MainText1: { Tex: 'Button' } },
+      { MainText1: { Inherits: 'Button' } },
       { MainText1: { Size: '0' } },
       { MainText1: { Align: '3' } },
       { MainText1: { Color: 'Or pâle' } },

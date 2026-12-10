@@ -25,7 +25,8 @@ const TEXT_REFLECTION_CUTOFF = 0.6;
 
 /** @typedef {import('./api.js').ScenePrimitive} ScenePrimitive */
 /**
- * Zone occupée par un texte modifiable, en coordonnées USDX (sélection dans l'éditeur).
+ * Zone occupée par un texte ou un bouton modifiable, en coordonnées USDX (sélection dans
+ * l'éditeur).
  * @typedef {{ section: string, x: number, y: number, w: number, h: number }} HitBox
  */
 
@@ -393,7 +394,7 @@ export async function drawScene(ctx, scale, primitives, isCurrent) {
       p.kind === 'text' || p.kind === 'lyric' ? [{ font: p.font, style: p.style }] : [],
     ),
   );
-  const urls = primitives.flatMap((p) => (p.kind === 'image' ? [p.url] : []));
+  const urls = primitives.flatMap((p) => (p.kind === 'image' && p.url ? [p.url] : []));
   await Promise.all(urls.map((url) => loadImage(url).catch(() => null)));
   /** @type {HitBox[]} */
   const hits = [];
@@ -402,8 +403,15 @@ export async function drawScene(ctx, scale, primitives, isCurrent) {
   ctx.scale(scale, scale);
   for (const primitive of primitives) {
     try {
-      if (primitive.kind === 'image') await drawImagePrimitive(ctx, scale, primitive);
-      else if (primitive.kind === 'rect') drawRectPrimitive(ctx, primitive);
+      if (primitive.kind === 'image') {
+        // Bouton ou image fixe : zone cliquable même si son image est introuvable (non dessinée).
+        if (primitive.editable) {
+          const { x, y, w, h } = primitive;
+          hits.push({ section: primitive.editable.section, x, y, w, h });
+        }
+        if (primitive.url)
+          await drawImagePrimitive(ctx, scale, { ...primitive, url: primitive.url });
+      } else if (primitive.kind === 'rect') drawRectPrimitive(ctx, primitive);
       else if (primitive.kind === 'lyric') drawLyricPrimitive(ctx, primitive);
       else {
         const box = drawTextPrimitive(ctx, scale, primitive);

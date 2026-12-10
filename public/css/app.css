@@ -83,59 +83,68 @@ html {
   box-shadow: none;
 }
 
-/* ---------- Mise en page : plein écran, sans défilement (≥ 768 px) ---------- */
+/* ---------- Mise en page : plein écran, sans défilement de la page ---------- */
 
+/* Menus, barre d'outils, colonnes, barre d'état : seules les colonnes et la zone centrale
+   défilent. */
 .app {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   height: 100dvh;
   overflow: hidden;
   font-size: var(--text-body);
 }
 
-.app-menu {
-  position: fixed;
-  top: var(--app-gap);
-  left: var(--app-gap);
-  z-index: 1030;
-}
+/* ---------- Barre de menus (Fichier | Thème | Paramètres) ---------- */
 
-.app-menu-button,
-.reload-button {
-  display: inline-flex;
+.menubar {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  color: var(--paroles);
+  gap: 0.125rem;
+  padding: 0.25rem var(--app-gap);
   background-color: var(--rideau);
-  border: 1px solid var(--bs-border-color);
+  border-bottom: 1px solid var(--bs-border-color);
 }
 
-.app-menu-button {
-  width: var(--menu-size);
-  height: var(--menu-size);
-  padding: 0;
+.menubar-item {
+  padding: 0.25rem 0.75rem;
+  font: inherit;
+  color: var(--paroles);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
 }
 
-.reload-button {
-  height: calc(var(--text-small) * 1.5 + 0.5rem + 2px);
-  aspect-ratio: 1;
-  padding: 0;
-}
-
-.app-menu-button:hover,
-.reload-button:hover {
+.menubar-item:hover,
+.menubar-item[aria-expanded="true"] {
   color: var(--velours);
   background-color: var(--balayage);
-  border-color: var(--balayage);
 }
 
-.app-menu-button .navbar-toggler-icon {
-  width: 1.25rem;
-  height: 1.25rem;
+/* Raccourci clavier affiché à droite d'une entrée de menu (« Ctrl+S »). */
+.menu-shortcut {
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
 }
 
-.app-menu-button:hover .navbar-toggler-icon {
-  filter: invert(1);
+.menu-shortcut::after {
+  content: attr(data-shortcut);
+  color: var(--coulisse);
+  font-size: var(--text-small);
+}
+
+.menubar-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-inline-start: auto;
+}
+
+.current-theme {
+  font-size: var(--text-small);
+  color: var(--coulisse);
+  white-space: nowrap;
 }
 
 .language-items .dropdown-item[aria-checked="true"] {
@@ -147,20 +156,19 @@ html {
   color: var(--balayage);
 }
 
+/* ---------- Barre d'outils fine : teinte et langue du jeu ---------- */
+
 .app-toolbar {
-  padding: var(--app-gap) var(--app-gap) var(--app-gap) calc(var(--menu-size) + 2 * var(--app-gap));
-  min-height: calc(var(--menu-size) + 2 * var(--app-gap));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem var(--app-gap);
 }
 
 .toolbar-field {
   width: auto;
-  flex: 1 1 11rem;
-  max-width: 18rem;
-}
-
-.toolbar-field-theme {
-  flex-basis: 15rem;
-  max-width: 24rem;
+  flex: 0 1 14rem;
 }
 
 .app-toolbar .input-group-text {
@@ -168,34 +176,85 @@ html {
   font-size: var(--text-small);
 }
 
-.reload-icon {
-  width: 1rem;
-  height: 1rem;
-  fill: currentColor;
-}
-
+/* Écrans à gauche, aperçu au centre, propriétés à droite. */
 .app-main {
-  flex: 1;
-  min-height: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr) 17rem;
   gap: var(--app-gap);
+  min-height: 0;
   padding: 0 var(--app-gap) var(--app-gap);
 }
 
+/* Colonnes de gauche et de droite (panneau d'édition) : textes un peu plus grands que le
+   reste de l'interface (≈ +15 %). Leurs règles utilisent ces variables, elles suivent donc
+   toutes. */
+.app-side,
+.edit-panel {
+  --text-small: 1rem;
+  --text-body: 1.125rem;
+  --text-title: 1.375rem;
+
+  font-size: var(--text-body);
+}
+
 .app-side {
-  flex: 0 0 12.5rem;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
   gap: 1.25rem;
   min-height: 0;
 }
 
+/* Champs, listes et boutons Bootstrap « sm » (taille fixe en rem) : même échelle. */
+.app-side .form-select-sm,
+.app-side .btn-sm,
+.edit-panel .form-select-sm,
+.edit-panel .form-control-sm,
+.edit-panel .btn-sm {
+  font-size: var(--text-small);
+}
+
 /* ---------- Onglets : l'onglet choisi se remplit d'or, comme une syllabe chantée ---------- */
 
-.screen-tabs {
+/* Groupes Écrans / Popups : deux onglets côte à côte, soulignés d'or quand actifs. */
+.screen-groups {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.screen-group {
+  flex: 1;
+  padding: 0.375rem 0.5rem;
+  font: inherit;
+  font-size: var(--text-small);
+  color: var(--coulisse);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+
+.screen-group:hover {
+  color: var(--paroles);
+}
+
+.screen-group.active {
+  font-weight: 700;
+  color: var(--paroles);
+  border-bottom-color: var(--balayage);
+}
+
+.screen-tabs,
+.screen-list {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+}
+
+.edit-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
 .screen-tab {
@@ -279,19 +338,6 @@ html {
   color: var(--coulisse);
 }
 
-.background-file {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  font-size: var(--text-small);
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.background-texture {
-  color: var(--coulisse);
-}
-
 .typography-list {
   display: flex;
   flex-direction: column;
@@ -333,26 +379,38 @@ html {
 
 /* ---------- La scène : l'aperçu, seul élément « allumé » ---------- */
 
-/* Le canvas 4:3 prend la plus grande taille qui tient en largeur ET en hauteur. */
 .preview-stage {
-  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   min-width: 0;
-  container-type: size;
-  display: grid;
-  place-items: center;
+  min-height: 0;
 }
 
+/* Zone centrale : gris neutre, défile quand l'aperçu (zoomé) dépasse. */
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  /* Centré quand l'aperçu tient, défilable depuis le bord quand il dépasse. */
+  place-content: safe center;
+  padding: 1rem;
+  background-color: #2a2a30;
+  border-radius: var(--radius);
+}
+
+/* Taille fixée par public/js/viewport.js selon le zoom (1024×768 à 100 %). */
 .preview-frame {
   position: relative;
-  width: min(100cqw, 100cqh * 4 / 3);
-  aspect-ratio: 4 / 3;
 }
 
 .preview-canvas {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
+  height: 100%;
+  cursor: crosshair;
   background-color: #000;
   border-radius: 2px;
   box-shadow:
@@ -360,15 +418,22 @@ html {
     0 0 3rem rgb(243 240 255 / 8%);
 }
 
-/* ---------- Mode édition ---------- */
-
-.edit-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-inline-start: auto;
+/* Grille : même taille que l'aperçu, par-dessus, insensible à la souris. */
+.grid-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
+
+.grid-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* ---------- Mode édition ---------- */
 
 /* Modifications en attente : un point or (le texte reste lu par les lecteurs d'écran). */
 .edit-status.is-dirty::before {
@@ -390,7 +455,6 @@ html {
   white-space: nowrap;
 }
 
-.edit-toggle,
 .btn-save-as,
 .btn-exit {
   display: inline-flex;
@@ -419,7 +483,6 @@ html {
   opacity: 0.6;
 }
 
-.edit-toggle:hover,
 .btn-save-as:hover:not(:disabled) {
   color: var(--velours);
   background-color: var(--balayage);
@@ -450,12 +513,6 @@ html {
   background-color: #ffb0bc;
 }
 
-.edit-icon {
-  width: 0.875rem;
-  height: 0.875rem;
-  fill: currentColor;
-}
-
 .edit-status {
   font-size: var(--text-small);
   color: var(--coulisse);
@@ -466,14 +523,7 @@ html {
   color: var(--balayage);
 }
 
-.is-editing .edit-toggle {
-  display: none;
-}
-
 /* Cadres sur l'aperçu, positionnés en % (coordonnées USDX 800×600). */
-.is-editing .preview-canvas {
-  cursor: crosshair;
-}
 
 .edit-box {
   position: absolute;
@@ -493,7 +543,6 @@ html {
 }
 
 .edit-panel {
-  flex: 0 0 15rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -502,10 +551,15 @@ html {
   padding-inline-end: 0.25rem;
 }
 
-/* Mode édition : à gauche les réglages communs du thème, à droite ceux de l'écran. */
-body:not(.is-editing) .edit-only,
-.is-editing .view-only {
-  display: none;
+.font-apply {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+}
+
+.font-apply .form-label {
+  margin-bottom: 0;
 }
 
 .edit-font-list {
@@ -527,6 +581,7 @@ body:not(.is-editing) .edit-only,
 
 .prop-group > summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.375rem 0;
@@ -572,20 +627,90 @@ body:not(.is-editing) .edit-only,
   row-gap: 0.375rem;
 }
 
-.prop-element {
+/* Onglets Style / Texte / Organiser (comme draw.io) : l'onglet actif s'ouvre sur son panneau. */
+.prop-tabs {
+  display: flex;
+  margin-top: 0.25rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.prop-tab {
+  flex: 1;
+  min-width: 0;
+  padding: 0.375rem 0.25rem;
+  border: 1px solid var(--bs-border-color);
+  border-bottom: 0;
+  margin-inline-start: -1px;
+  background: var(--rideau);
+  color: var(--coulisse);
+  font-size: var(--text-small);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prop-tab:first-child {
+  margin-inline-start: 0;
+  border-start-start-radius: var(--radius);
+}
+
+.prop-tab:last-child {
+  border-start-end-radius: var(--radius);
+}
+
+.prop-tab:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.prop-tab:hover:not(:disabled) {
+  color: var(--balayage);
+}
+
+.prop-tab.active {
+  position: relative;
+  background: var(--velours);
+  color: var(--paroles);
+}
+
+/* L'onglet actif recouvre la ligne du bas : il « s'ouvre » sur son panneau. */
+.prop-tab.active::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--velours);
+}
+
+.prop-tabpanel > .prop-group:first-child {
+  border-top: 0;
+}
+
+/* Liens vers un autre élément (bouton d'un texte, textes d'un bouton). */
+.prop-links {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  padding: 0.5rem 0;
-  border-top: 1px solid var(--bs-border-color);
-}
-
-.prop-fieldset {
-  display: block;
   margin: 0;
   padding: 0;
+  list-style: none;
+}
+
+.prop-link {
+  padding: 0;
   border: 0;
-  min-width: 0;
+  background: none;
+  color: var(--balayage);
+  font-size: var(--text-small);
+  text-align: start;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.prop-link:disabled {
+  color: var(--coulisse);
+  text-decoration: none;
 }
 
 .prop-note {
@@ -729,53 +854,144 @@ body:not(.is-editing) .edit-only,
   }
 }
 
-/* ---------- Téléphone : la page défile, les onglets passent en ligne au-dessus ---------- */
-
-@media (max-width: 767.98px) {
-  .app {
-    height: auto;
-    min-height: 100dvh;
-    overflow: visible;
-  }
-
-  .app-main {
-    flex-direction: column;
-  }
-
-  .app-side {
-    flex-basis: auto;
-  }
-
-  .screen-tabs {
-    flex-direction: row;
-  }
-
-  .screen-tab {
-    flex: 1;
-    padding-inline: 0.5rem;
-    font-size: var(--text-small);
-    text-align: center;
-  }
-
-  .preview-stage {
-    flex: none;
-    container-type: inline-size;
-  }
-
-  .preview-frame {
-    width: 100cqw;
-  }
-
-  .edit-panel {
-    flex-basis: auto;
-    overflow: visible;
-  }
-
-  .edit-actions {
-    margin-inline-start: 0;
-  }
-}
-
 .prop-group > summary:hover {
   color: var(--balayage);
+}
+
+/* Largeur × hauteur d'un bouton (groupe « Bouton »). */
+.size-pair {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--text-small);
+  color: var(--coulisse);
+}
+
+.size-pair .form-control {
+  min-width: 0;
+}
+
+/* Champs numériques étroits : sans flèches, la valeur reste lisible. */
+.size-pair .form-control {
+  appearance: textfield;
+  padding-inline: 0.375rem;
+}
+
+.size-pair .form-control::-webkit-inner-spin-button,
+.size-pair .form-control::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+/* Nom de la section dans le titre d'un groupe : sur sa propre ligne, à gauche, en entier. */
+.prop-group > summary .edit-texture-name {
+  flex-basis: 100%;
+  margin-inline-start: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Barre d'état ---------- */
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2rem;
+  padding: 0.25rem var(--app-gap);
+  font-size: var(--text-small);
+  color: var(--coulisse);
+  background-color: var(--rideau);
+  border-top: 1px solid var(--bs-border-color);
+}
+
+/* ---------- Panneau du menu Thème (offcanvas sans voile, à droite) ---------- */
+
+.theme-panel {
+  --bs-offcanvas-width: 20rem;
+  --bs-offcanvas-bg: var(--velours);
+  --text-small: 1rem;
+  --text-body: 1.125rem;
+
+  font-size: var(--text-body);
+}
+
+.theme-panel .offcanvas-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.theme-panel-block {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.theme-panel .form-select-sm,
+.theme-panel .btn-sm {
+  font-size: var(--text-small);
+}
+
+.status-element {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.status-element .form-select {
+  width: 18rem;
+  font-size: var(--text-small);
+}
+
+.status-pointer {
+  min-width: 7rem;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+
+.status-warnings {
+  padding: 0.125rem 0.5rem;
+  font: inherit;
+  color: var(--fausse-note);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+
+.status-warnings:hover {
+  border-color: var(--fausse-note);
+}
+
+.status-zoom {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+
+.zoom-button {
+  min-width: 1.75rem;
+  padding: 0.125rem 0.5rem;
+  font: inherit;
+  color: var(--paroles);
+  background: transparent;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--radius);
+}
+
+.zoom-button:hover {
+  color: var(--velours);
+  background-color: var(--balayage);
+  border-color: var(--balayage);
+}
+
+.zoom-fit.active {
+  color: var(--balayage);
+  border-color: var(--balayage);
+}
+
+.zoom-level {
+  min-width: 3.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }

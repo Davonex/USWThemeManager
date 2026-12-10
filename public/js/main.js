@@ -7,8 +7,10 @@ import {
   ApiError,
   getBackgrounds,
   getEditedPreview,
+  getFontChange,
   getFonts,
   getGameLanguages,
+  getPinnedEdit,
   getPreview,
   getThemes,
   importFont,
@@ -17,14 +19,24 @@ import {
 } from './api.js';
 import { initAboutDialog, initLanguageItems } from './appMenu.js';
 import { createEditPanel } from './editPanel.js';
-import { createEditSession, hitAt, sectionBox } from './editState.js';
+import { createEditSession, hitAt, SCREEN_SELECTION, sectionBox } from './editState.js';
 import { setGameFonts } from './fontRegistry.js';
+import { snapDrag } from './grid.js';
 import { initI18n, onLanguageChange, t } from './i18n.js';
 import { clearImageCache, drawPreview, USDX_HEIGHT, USDX_WIDTH } from './previewCanvas.js';
-import { renderPalette, renderWarnings } from './previewInfo.js';
+import { renderPalette, renderWarningCount, renderWarnings } from './previewInfo.js';
 import { initScreenTabs } from './screenTabs.js';
+import {
+  browserStorage,
+  normalizeGridSettings,
+  readGridSettings,
+  writeGridSettings,
+} from './settings.js';
+import { createThemePanel } from './themePanel.js';
 import { createThemeSelectors } from './themeSelectors.js';
 import { renderTypography } from './typographyInfo.js';
+import { createViewport } from './viewport.js';
+import { isClickMove, usdxFromClient } from './zoom.js';
 
 /** Délai avant de redemander l'aperçu pendant une saisie (glisser une couleur, taper une taille). */
 const EDIT_PREVIEW_DELAY_MS = 150;
@@ -41,16 +53,14 @@ const canvas = /** @type {HTMLCanvasElement} */ (byId('preview-canvas'));
 const hoverBox = byId('hover-box');
 const selectionBox = byId('selection-box');
 const editButtons = {
-  toggle: buttonById('edit-toggle'),
   save: buttonById('edit-save'),
   saveAs: buttonById('edit-save-as'),
-  exit: buttonById('edit-exit'),
   status: byId('edit-status'),
 };
 /** Fenêtres Bootstrap (bootstrap.bundle.min.js, chargé avant ce module). */
 const { Modal } = /** @type {any} */ (window).bootstrap;
 const saveAsDialog = Modal.getOrCreateInstance(byId('save-as-dialog'));
-const exitDialog = Modal.getOrCreateInstance(byId('exit-dialog'));
+const unsavedDialog = Modal.getOrCreateInstance(byId('unsaved-dialog'));
 const saveAsName = /** @type {HTMLInputElement} */ (byId('save-as-name'));
 
 /** @type {import('./api.js').ThemePreview | null} */
@@ -60,16 +70,18 @@ let requestId = 0;
 /** Zones des textes modifiables de l'écran affiché (coordonnées USDX). */
 /** @type {import('./sceneRenderer.js').HitBox[]} */
 let hits = [];
-let isEditing = false;
 let isSaving = false;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let previewTimer;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let statusTimer;
 const session = createEditSession();
+/** Réglages de la grille (Paramètres → Grille), mémorisés dans le navigateur. */
+const storage = browserStorage();
+let gridSettings = readGridSettings(storage);
 /** Fonds proposés pour le skin affiché, et la clé « thème|skin » correspondante. */
-/** @type {{ screen: import('./api.js').BackgroundChoice[], popup: import('./api.js').BackgroundChoice[] }} */
-let backgrounds = { screen: [], popup: [] };
+/** @type {{ screen: import('./api.js').BackgroundChoice[], popup: import('./api.js').BackgroundChoice[], button: import('./api.js').BackgroundChoice[] }} */
+let backgrounds = { screen: [], popup: [], button: [] };
 /** Écran « Quitter » : menu principal visible sous la fenêtre (sinon la fenêtre seule). */
 let showUnder = false;
 let backgroundsKey = '';
@@ -98,6 +110,7 @@ function renderScreen() {
   const screen = visiblePart(fullScreen);
   // Fenêtre par-dessus un écran (« Quitter », « Recherche ») : case « écran dessous ».
   byId('show-under-field').hidden = !fullScreen?.elements?.some((element) => element.under);
+  byId('status-screen').textContent = t(`screens.${screenId}`);
   const message = preview ? t('preview.noBackground') : t('preview.noTheme');
   canvas.setAttribute(
     'aria-label',
@@ -110,11 +123,20 @@ function renderScreen() {
         })
       : t('preview.canvasLabel'),
   );
-  renderBackgroundFile(fullScreen);
-  renderTypography(byId('typography'), screen?.elements ?? null, preview?.fontNames ?? []);
   renderTypography(byId('edit-typography'), screen?.elements ?? null, preview?.fontNames ?? []);
-  if (isEditing && preview) panel.update(preview, screen?.elements ?? [], screen, backgrounds);
-  drawPreview(canvas, screen, message)
+  if (preview) panel.update(preview, screen?.elements ?? [], screen, backgrounds);
+  shown = { screen, message };
+  drawCurrent();
+}
+
+/** Écran affiché et message s'il est vide (redessinés tels quels après un zoom). */
+/** @type {{ screen: import('./api.js').ScreenPreview | null, message: string } | null} */
+let shown = null;
+
+/** Dessine l'écran affiché à la taille actuelle du canvas (zoom). */
+function drawCurrent() {
+  if (!shown) return;
+  drawPreview(canvas, shown.screen, shown.message)
     .then((boxes) => {
       if (!boxes) return;
       hits = boxes;
@@ -123,58 +145,29 @@ function renderScreen() {
     .catch(console.error);
 }
 
-/**
- * Fichier de fond de l'écran (et nom de la texture dans le skin, en dessous).
- * @param {import('./api.js').ScreenPreview | null} screen
- */
-function renderBackgroundFile(screen) {
-  const target = byId('background-file');
-  // « Quitter » : la fenêtre d'abord, puis le fond de l'écran s'il est affiché dessous.
-  const shown = [
-    ...(screen?.dialog ? [screen.dialog] : []),
-    ...(screen?.texture && screen.url !== null
-      ? [{ texture: screen.texture, file: screen.file }]
-      : []),
-  ];
-  if (shown.length === 0) {
-    target.textContent = preview ? t('background.none') : '';
-    return;
-  }
-  target.replaceChildren(
-    ...shown.flatMap(({ texture, file }) => {
-      const name = document.createElement('span');
-      name.textContent = file ?? t('background.undefined');
-      const textureName = document.createElement('span');
-      textureName.className = 'background-texture';
-      textureName.textContent = texture;
-      return [name, textureName];
-    }),
-  );
-}
-
 /** @param {import('./themeSelectors.js').Selection} selection */
 async function loadPreview({ theme, skin, color, lang }) {
   const id = ++requestId;
   try {
-    const { data } =
-      isEditing && session.isDirty()
-        ? await getEditedPreview(theme, skin, color, lang, session.edits(), session.skinEdits())
-        : await getPreview(theme, skin, color, lang);
+    const { data } = session.isDirty()
+      ? await getEditedPreview(theme, skin, color, lang, session.edits(), session.skinEdits())
+      : await getPreview(theme, skin, color, lang);
     if (id !== requestId) return;
     preview = data;
-    if (isEditing) await loadBackgrounds();
+    await loadBackgrounds();
     if (id !== requestId) return;
     // Couleur du jeu sans effet : les couleurs propres au thème prennent la place des
     // couleurs standards (ColorDark…). Sinon, standards en haut, couleurs du thème en dessous.
     renderPalette(byId('palette'), data.usesSkinColor ? data.palette : data.themeColors);
     renderPalette(byId('theme-colors'), data.usesSkinColor ? data.themeColors : {});
     selectors.setColorUseful(data.usesSkinColor);
-    renderWarnings(byId('warnings'), data.warnings);
+    showWarnings(data.warnings);
   } catch (error) {
     if (id !== requestId) return;
     preview = null;
     showError(error);
   }
+  byId('current-theme').textContent = preview ? `${preview.theme} · ${preview.skin}` : '';
   renderScreen();
   updateEditButtons();
 }
@@ -185,14 +178,15 @@ async function loadBackgrounds() {
   const key = `${preview.theme}|${preview.skin}`;
   if (key === backgroundsKey) return;
   try {
-    const [screen, popup] = await Promise.all([
+    const [screen, popup, button] = await Promise.all([
       getBackgrounds(preview.theme, preview.skin, 'screen'),
       getBackgrounds(preview.theme, preview.skin, 'popup'),
+      getBackgrounds(preview.theme, preview.skin, 'button'),
     ]);
-    backgrounds = { screen: screen.data, popup: popup.data };
+    backgrounds = { screen: screen.data, popup: popup.data, button: button.data };
     backgroundsKey = key;
   } catch (error) {
-    backgrounds = { screen: [], popup: [] };
+    backgrounds = { screen: [], popup: [], button: [] };
     showError(error);
   }
 }
@@ -203,10 +197,19 @@ function schedulePreview() {
   previewTimer = setTimeout(() => loadPreview(selectors.current()), EDIT_PREVIEW_DELAY_MS);
 }
 
+/**
+ * Avertissements : liste (fenêtre) et compteur de la barre d'état.
+ * @param {import('./api.js').ThemeWarning[]} warnings
+ */
+function showWarnings(warnings) {
+  renderWarnings(byId('warnings'), warnings);
+  renderWarningCount(buttonById('status-warnings'), warnings.length);
+}
+
 /** @param {unknown} error */
 function showError(error) {
   const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
-  renderWarnings(byId('warnings'), [{ code, message: t(`errors.${code}`), params: {} }]);
+  showWarnings([{ code, message: t(`errors.${code}`), params: {} }]);
 }
 
 /** Polices du jeu (fonts.ini) : vraies polices dans l'aperçu, bouton d'import. */
@@ -215,8 +218,10 @@ async function loadGameFonts() {
     const { data } = await getFonts();
     setGameFonts(data.fonts);
     byId('font-import-open').hidden = !data.canImport;
+    buttonById('menu-font-import').disabled = !data.canImport;
   } catch {
     setGameFonts([]);
+    buttonById('menu-font-import').disabled = true;
   }
 }
 
@@ -278,7 +283,6 @@ async function loadThemes() {
     ]);
     clearImageCache();
     selectors.setThemes(data, gameLanguages);
-    selectors.setLocked(isEditing);
     byId('no-themes').hidden = data.length > 0;
   } catch (error) {
     showError(error);
@@ -302,8 +306,15 @@ function placeBox(element, box) {
 }
 
 function showSelection() {
-  const section = isEditing ? panel.selected() : null;
-  placeBox(selectionBox, section ? sectionBox(hits, section) : null);
+  const section = panel.selected();
+  // « Écran » : cadre autour de tout l'aperçu.
+  const box =
+    section === SCREEN_SELECTION
+      ? { x: 0, y: 0, w: USDX_WIDTH, h: USDX_HEIGHT }
+      : section
+        ? sectionBox(hits, section)
+        : null;
+  placeBox(selectionBox, box);
 }
 
 /**
@@ -311,11 +322,7 @@ function showSelection() {
  * @param {MouseEvent} event
  */
 function usdxPoint(event) {
-  const rect = canvas.getBoundingClientRect();
-  return {
-    x: ((event.clientX - rect.left) / rect.width) * USDX_WIDTH,
-    y: ((event.clientY - rect.top) / rect.height) * USDX_HEIGHT,
-  };
+  return usdxFromClient(event.clientX, event.clientY, canvas.getBoundingClientRect());
 }
 
 /** @param {string | null} section */
@@ -324,46 +331,189 @@ function selectText(section) {
   renderScreen();
 }
 
+/**
+ * Déplacement à la souris du bouton, de l'image fixe ou du texte sélectionné (cadre déplacé
+ * pendant le geste ; X et Y écrits au relâchement).
+ * Avec le magnétisme, `dx` / `dy` sont ceux qui posent l'élément sur la grille ; `isClick` :
+ * la souris a très peu bougé (en pixels écran, quel que soit le zoom) : simple clic.
+ * @type {{ section: string, start: { x: number, y: number },
+ *   origin: { kind: 'image' | 'text', x: number, y: number, baseX: number, baseY: number },
+ *   box: { x: number, y: number, w: number, h: number }, dx: number, dy: number,
+ *   client: { x: number, y: number }, isClick: boolean } | null}
+ */
+let drag = null;
+/** Le clic qui termine un déplacement ne doit pas changer la sélection. */
+let skipClick = false;
+
+/**
+ * Élément sélectionné déplaçable sous ce point de l'aperçu, ou null.
+ * @param {{ x: number, y: number }} point
+ */
+function draggableAt(point) {
+  const hit = hitAt(hits, point.x, point.y);
+  if (!hit || hit.section !== panel.selected()) return null;
+  const position = panel.position(hit.section);
+  return position ? { section: hit.section, ...position } : null;
+}
+
+canvas.addEventListener('mousedown', (event) => {
+  if (event.button !== 0) return;
+  skipClick = false;
+  const point = usdxPoint(event);
+  const element = draggableAt(point);
+  const box = element ? sectionBox(hits, element.section) : null;
+  if (!element || !box) return;
+  event.preventDefault();
+  drag = {
+    section: element.section,
+    start: point,
+    origin: element,
+    box,
+    dx: 0,
+    dy: 0,
+    client: { x: event.clientX, y: event.clientY },
+    isClick: true,
+  };
+});
+window.addEventListener('mousemove', (event) => {
+  if (!drag) return;
+  const point = usdxPoint(event);
+  const dx = Math.round(point.x - drag.start.x);
+  const dy = Math.round(point.y - drag.start.y);
+  drag.isClick = isClickMove(event.clientX - drag.client.x, event.clientY - drag.client.y);
+  // Grille magnétique (sauf Alt) : la position à l'écran tombe sur un multiple du pas.
+  const enabled = gridSettings.snap && !event.altKey;
+  const { origin } = drag;
+  const step = gridSettings.step;
+  drag.dx = snapDrag({ origin: origin.x, delta: dx, base: origin.baseX, step, enabled }) - origin.x;
+  drag.dy = snapDrag({ origin: origin.y, delta: dy, base: origin.baseY, step, enabled }) - origin.y;
+  placeBox(selectionBox, { ...drag.box, x: drag.box.x + drag.dx, y: drag.box.y + drag.dy });
+  placeBox(hoverBox, null);
+});
+window.addEventListener('mouseup', () => {
+  if (!drag) return;
+  const { section, origin, dx, dy, isClick } = drag;
+  drag = null;
+  // Petit glissement involontaire (ou retour sur la même case) : simple clic.
+  if (isClick || (dx === 0 && dy === 0)) {
+    showSelection();
+    return;
+  }
+  skipClick = true;
+  if (origin.kind === 'text') {
+    // Texte : comme les champs X / Y du groupe « Position ».
+    session.set(section, 'X', String(origin.x + dx));
+    session.set(section, 'Y', String(origin.y + dy));
+    updateEditButtons();
+    schedulePreview();
+  } else {
+    moveElement(section, origin.x + dx, origin.y + dy);
+  }
+});
+
 canvas.addEventListener('click', (event) => {
-  if (!isEditing) return;
+  if (skipClick) {
+    skipClick = false;
+    return;
+  }
   const { x, y } = usdxPoint(event);
-  selectText(hitAt(hits, x, y)?.section ?? null);
+  // Clic dans le vide de l'aperçu : l'écran (son fond).
+  selectText(hitAt(hits, x, y)?.section ?? SCREEN_SELECTION);
+});
+// Clic dans la zone grise autour de l'aperçu : plus rien de sélectionné.
+byId('stage').addEventListener('click', (event) => {
+  // Fin d'un glisser relâché hors de l'aperçu : le navigateur envoie le clic à la zone.
+  if (skipClick) {
+    skipClick = false;
+    return;
+  }
+  if (event.target === event.currentTarget) selectText(null);
 });
 canvas.addEventListener('mousemove', (event) => {
-  if (!isEditing) return;
-  const { x, y } = usdxPoint(event);
-  const hit = hitAt(hits, x, y);
+  const point = usdxPoint(event);
+  // Barre d'état : position de la souris en coordonnées du thème (800×600).
+  byId('status-pointer').textContent = `x ${Math.round(point.x)}  y ${Math.round(point.y)}`;
+  if (drag) return;
+  const hit = hitAt(hits, point.x, point.y);
   placeBox(
     hoverBox,
     hit && hit.section !== panel.selected() ? sectionBox(hits, hit.section) : null,
   );
-  canvas.style.cursor = hit ? 'pointer' : '';
+  canvas.style.cursor = draggableAt(point) ? 'move' : hit ? 'pointer' : '';
 });
-canvas.addEventListener('mouseleave', () => placeBox(hoverBox, null));
+canvas.addEventListener('mouseleave', () => {
+  placeBox(hoverBox, null);
+  byId('status-pointer').textContent = '';
+});
 
 // ---------- Mode édition : boutons ----------
 
+/** « Enregistrer » et « Enregistrer sous » s'allument dès la première modification. */
 function updateEditButtons() {
   const isDirty = session.isDirty();
   const canWrite = preview?.isWritable ?? false;
-  document.body.classList.toggle('is-editing', isEditing);
-  for (const button of [editButtons.save, editButtons.saveAs, editButtons.exit]) {
-    button.hidden = !isEditing;
-  }
-  editButtons.toggle.disabled = !preview;
   editButtons.save.disabled = isSaving || !isDirty || !canWrite;
   editButtons.saveAs.disabled = isSaving || !isDirty;
   // Thème du jeu : « Enregistrer » reste grisé, l'infobulle dit pourquoi.
-  editButtons.save.title = isEditing && !canWrite ? t('edit.readOnly') : '';
+  editButtons.save.title = preview && !canWrite ? t('edit.readOnly') : '';
   if (isDirty) {
     clearTimeout(statusTimer);
     setStatus(t('edit.unsaved'), true);
-  } else if (!isEditing) {
-    setStatus('', false);
   }
-  byId('reload-themes').toggleAttribute('disabled', isEditing);
-  // Un fond changé concerne ce skin : on ne change pas de skin avant d'enregistrer ou quitter.
-  selectors.setLocked(isEditing, isEditing && Object.keys(session.skinEdits()).length > 0);
+}
+
+/**
+ * Modifications non enregistrées : demande « Enregistrer / Abandonner / Annuler ».
+ * @returns {Promise<'save' | 'discard' | 'cancel'>}
+ */
+function askUnsaved() {
+  const canWrite = preview?.isWritable ?? false;
+  buttonById('unsaved-save').disabled = !canWrite;
+  byId('unsaved-read-only').hidden = canWrite;
+  return new Promise((resolve) => {
+    /** @type {'save' | 'discard' | 'cancel'} */
+    let choice = 'cancel';
+    const dialog = byId('unsaved-dialog');
+    /** @param {'save' | 'discard'} value */
+    const choose = (value) => () => {
+      choice = value;
+      unsavedDialog.hide();
+    };
+    const onSave = choose('save');
+    const onDiscard = choose('discard');
+    buttonById('unsaved-save').addEventListener('click', onSave);
+    buttonById('unsaved-discard').addEventListener('click', onDiscard);
+    // Fermeture (Annuler, Échap, clic à côté) : le choix fait, « annuler » par défaut.
+    dialog.addEventListener(
+      'hidden.bs.modal',
+      () => {
+        buttonById('unsaved-save').removeEventListener('click', onSave);
+        buttonById('unsaved-discard').removeEventListener('click', onDiscard);
+        resolve(choice);
+      },
+      { once: true },
+    );
+    unsavedDialog.show();
+  });
+}
+
+/**
+ * Avant de changer d'écran, de thème ou de skin, ou de relire les thèmes : s'il y a des
+ * modifications, on les enregistre ou on les abandonne d'abord.
+ * @returns {Promise<boolean>} false : on reste où l'on est.
+ */
+async function confirmLeave() {
+  if (!session.isDirty()) return true;
+  const choice = await askUnsaved();
+  if (choice === 'save') return save();
+  if (choice === 'cancel') return false;
+  // Abandon : l'aperçu contenait les modifications, on le redemande sans elles.
+  session.reset();
+  byId('font-apply-result').textContent = '';
+  setStatus('', false);
+  updateEditButtons();
+  await loadPreview(selectors.current());
+  return true;
 }
 
 /**
@@ -387,33 +537,136 @@ function flashStatus(text) {
   statusTimer = setTimeout(() => setStatus('', false), SAVED_MESSAGE_MS);
 }
 
-async function startEditing() {
-  isEditing = true;
-  session.reset();
-  panel.select(null);
-  panel.show(true);
-  updateEditButtons();
-  await loadBackgrounds();
-  renderScreen();
+/** Demandes « pinned-edit » l'une après l'autre (saisie rapide d'une taille). */
+let pinnedQueue = Promise.resolve();
+
+/**
+ * Change une clé d'une section sans toucher à celles qui en héritent : le serveur calcule les
+ * modifications, ajoutées à celles en attente.
+ * @param {string} section
+ * @param {string} key
+ * @param {string} value
+ * @returns {Promise<void>}
+ */
+function addPinnedEdit(section, key, value) {
+  const run = async () => {
+    if (!preview) return;
+    const { data } = await getPinnedEdit(preview.theme, session.edits(), section, key, value);
+    for (const [name, keys] of Object.entries(data)) {
+      for (const [entry, entryValue] of Object.entries(keys)) session.set(name, entry, entryValue);
+    }
+  };
+  const result = pinnedQueue.then(run);
+  pinnedQueue = result.catch(() => {});
+  return result;
 }
 
-/** Quitte le mode édition ; les modifications en attente sont abandonnées. */
-function stopEditing() {
-  const hadChanges = session.isDirty();
-  isEditing = false;
-  session.reset();
-  panel.select(null);
-  panel.show(false);
-  placeBox(hoverBox, null);
-  placeBox(selectionBox, null);
-  canvas.style.cursor = '';
-  updateEditButtons();
-  if (hadChanges) loadPreview(selectors.current());
-  else renderScreen();
+/**
+ * Réglage d'un bouton (affichage, couleurs, tailles, effet) : ce bouton seulement.
+ * @param {string} section
+ * @param {string} key
+ * @param {string} value
+ */
+async function setButtonValue(section, key, value) {
+  try {
+    await addPinnedEdit(section, key, value);
+    updateEditButtons();
+    schedulePreview();
+  } catch (error) {
+    showError(error);
+  }
 }
 
+/**
+ * Nouvelle position d'un bouton ou d'une image fixe (ce seul élément).
+ * @param {string} section
+ * @param {number} x
+ * @param {number} y
+ */
+async function moveElement(section, x, y) {
+  try {
+    await addPinnedEdit(section, 'X', String(x));
+    await addPinnedEdit(section, 'Y', String(y));
+    updateEditButtons();
+    schedulePreview();
+  } catch (error) {
+    showError(error);
+  }
+}
+
+/**
+ * Image d'un bouton : texture propre au bouton (« OptionsButtonGameImg ») dans le thème, et
+ * son fichier dans le skin. Les boutons qui héritaient de son image gardent la leur.
+ * @param {string} section
+ * @param {string} file
+ */
+async function setButtonImage(section, file) {
+  const texture = `${section}Img`;
+  try {
+    await addPinnedEdit(section, 'Tex', texture);
+    session.setBackground(texture, file);
+    updateEditButtons();
+    schedulePreview();
+  } catch (error) {
+    showError(error);
+  }
+}
+
+/**
+ * Textes d'un bouton masqués (`Text` vide) ou réaffichés.
+ * @param {{ section: string, value: string }[]} texts
+ */
+async function setButtonTexts(texts) {
+  try {
+    for (const { section, value } of texts) await addPinnedEdit(section, 'Text', value);
+    updateEditButtons();
+    schedulePreview();
+  } catch (error) {
+    showError(error);
+  }
+}
+
+/**
+ * « Police de tout le thème » : ajoute aux modifications en attente le changement de police
+ * de tous les textes (tous les écrans). Rien n'est écrit avant « Enregistrer ».
+ * @param {number} font
+ * @param {number | null} from  Seulement les textes de cette police (null : tous).
+ */
+async function applyFontToTheme(font, from) {
+  if (!preview) return;
+  const result = byId('font-apply-result');
+  const submit = buttonById('font-apply-submit');
+  submit.disabled = true;
+  result.textContent = '';
+  try {
+    const { data } = await getFontChange(preview.theme, session.edits(), font, from);
+    const sections = Object.entries(data.edits);
+    if (sections.length === 0) {
+      result.textContent = t('fontApply.none');
+      return;
+    }
+    for (const [section, keys] of sections) {
+      for (const [key, value] of Object.entries(keys)) session.set(section, key, value);
+    }
+    const name = preview.fontNames[font] ?? String(font);
+    result.textContent = [
+      t('fontApply.done', { texts: data.texts, name, sections: sections.length }),
+      data.copied > 0 ? t('fontApply.copied', { n: data.copied }) : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    updateEditButtons();
+    await loadPreview(selectors.current());
+  } catch (error) {
+    showError(error);
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+/** @returns {Promise<boolean>} true si tout est enregistré. */
 async function save() {
-  if (!preview || !session.isDirty()) return;
+  if (!preview || !session.isDirty()) return true;
   isSaving = true;
   updateEditButtons();
   try {
@@ -423,17 +676,33 @@ async function save() {
       version: preview.skinVersion,
     });
     session.reset();
+    byId('font-apply-result').textContent = '';
     // Les images gardées en mémoire portent les mêmes adresses qu'avant l'enregistrement :
     // on les oublie pour afficher les fonds enregistrés.
     clearImageCache();
     await loadPreview(selectors.current());
     flashStatus(t('edit.saved'));
+    return true;
   } catch (error) {
     showError(error);
+    return false;
   } finally {
     isSaving = false;
     updateEditButtons();
   }
+}
+
+/**
+ * Nom refusé par le serveur (Enregistrer sous, Nouveau) : message sous le champ.
+ * @param {HTMLInputElement} input
+ * @param {HTMLElement} errorBox
+ * @param {unknown} error
+ */
+function showNameError(input, errorBox, error) {
+  const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
+  errorBox.textContent = t(`errors.${code}`);
+  input.classList.add('is-invalid');
+  input.focus();
 }
 
 function openSaveAs() {
@@ -462,10 +731,7 @@ async function submitSaveAs(event) {
     await loadThemes();
     flashStatus(t('edit.created', { name }));
   } catch (error) {
-    const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
-    byId('save-as-error').textContent = t(`errors.${code}`);
-    saveAsName.classList.add('is-invalid');
-    saveAsName.focus();
+    showNameError(saveAsName, byId('save-as-error'), error);
   } finally {
     isSaving = false;
     buttonById('save-as-submit').disabled = false;
@@ -473,35 +739,34 @@ async function submitSaveAs(event) {
   }
 }
 
-editButtons.toggle.addEventListener('click', startEditing);
 editButtons.save.addEventListener('click', save);
 editButtons.saveAs.addEventListener('click', openSaveAs);
-editButtons.exit.addEventListener('click', () => {
-  if (session.isDirty()) exitDialog.show();
-  else stopEditing();
-});
-byId('exit-confirm').addEventListener('click', () => {
-  exitDialog.hide();
-  stopEditing();
-});
 byId('save-as-form').addEventListener('submit', (event) =>
   submitSaveAs(/** @type {SubmitEvent} */ (event)),
 );
 byId('save-as-dialog').addEventListener('shown.bs.modal', () => saveAsName.select());
 saveAsName.addEventListener('input', () => saveAsName.classList.remove('is-invalid'));
 document.addEventListener('keydown', (event) => {
-  if (
-    event.key === 'Escape' &&
-    isEditing &&
-    panel.selected() &&
-    !document.querySelector('.modal.show')
-  ) {
+  // Ctrl+S : Enregistrer (quand l'entrée du menu Fichier est active).
+  if (event.ctrlKey && event.key.toLowerCase() === 's') {
+    event.preventDefault();
+    // Pas pendant une fenêtre (ex. Ouvrir un thème : son choix n'est pas encore appliqué).
+    if (!editButtons.save.disabled && !document.querySelector('.modal.show')) save();
+    return;
+  }
+  // Ctrl+0 : aperçu ajusté à la zone centrale.
+  if (event.ctrlKey && event.key === '0') {
+    event.preventDefault();
+    viewport.fit();
+    return;
+  }
+  if (event.key === 'Escape' && panel.selected() && !document.querySelector('.modal.show')) {
     selectText(null);
   }
 });
 // Fermer l'onglet avec des modifications non enregistrées : le navigateur demande confirmation.
 window.addEventListener('beforeunload', (event) => {
-  if (isEditing && session.isDirty()) event.preventDefault();
+  if (session.isDirty()) event.preventDefault();
 });
 
 // ---------- Démarrage ----------
@@ -512,6 +777,7 @@ initAboutDialog(byId('about-dialog'));
 const panel = createEditPanel(
   {
     panel: byId('edit-panel'),
+    body: byId('edit-panel-body'),
     background: selectById('edit-background'),
     backgroundTexture: byId('edit-background-texture'),
     screenBackgroundField: byId('edit-screen-bg-field'),
@@ -520,17 +786,40 @@ const panel = createEditPanel(
     dialogHint: byId('edit-dialog-hint'),
     dialogTexture: byId('edit-dialog-texture'),
     element: selectById('edit-element'),
-    fields: /** @type {HTMLFieldSetElement} */ (byId('edit-text-fields')),
+    tabList: /** @type {HTMLElement} */ (document.querySelector('#edit-panel [role="tablist"]')),
+    blocks: [...document.querySelectorAll('#edit-panel [data-for]')].map(
+      (element) => /** @type {HTMLElement} */ (element),
+    ),
     size: /** @type {HTMLInputElement} */ (byId('edit-size')),
     x: /** @type {HTMLInputElement} */ (byId('edit-x')),
     y: /** @type {HTMLInputElement} */ (byId('edit-y')),
     positionHint: byId('edit-position-hint'),
+    parentButton: /** @type {HTMLButtonElement} */ (byId('edit-parent-button')),
     fonts: byId('edit-fonts'),
+    fontApply: /** @type {HTMLFormElement} */ (byId('font-apply-form')),
+    fontApplyFont: selectById('font-apply-font'),
+    fontApplyFrom: selectById('font-apply-from'),
     color: selectById('edit-color'),
     colorSwatch: byId('edit-color-swatch'),
     align: selectById('edit-align'),
     font: selectById('edit-font'),
     style: selectById('edit-style'),
+    buttonX: /** @type {HTMLInputElement} */ (byId('edit-button-x')),
+    buttonY: /** @type {HTMLInputElement} */ (byId('edit-button-y')),
+    buttonImage: selectById('edit-button-image'),
+    buttonType: selectById('edit-button-type'),
+    buttonColor: selectById('edit-button-color'),
+    buttonDColor: selectById('edit-button-dcolor'),
+    buttonW: /** @type {HTMLInputElement} */ (byId('edit-button-w')),
+    buttonH: /** @type {HTMLInputElement} */ (byId('edit-button-h')),
+    buttonSelectW: /** @type {HTMLInputElement} */ (byId('edit-button-select-w')),
+    buttonSelectH: /** @type {HTMLInputElement} */ (byId('edit-button-select-h')),
+    buttonShowText: /** @type {HTMLInputElement} */ (byId('edit-button-show-text')),
+    buttonFade: /** @type {HTMLInputElement} */ (byId('edit-button-fade')),
+    buttonHint: byId('edit-button-hint'),
+    buttonTextHint: byId('edit-button-text-hint'),
+    buttonTexts: byId('edit-button-texts'),
+    keepRatio: /** @type {HTMLInputElement} */ (byId('edit-keep-ratio')),
     colors: byId('edit-colors'),
     noColors: byId('edit-no-colors'),
   },
@@ -551,9 +840,67 @@ const panel = createEditPanel(
       updateEditButtons();
       schedulePreview();
     },
+    onFontApply: applyFontToTheme,
+    onButtonImage: setButtonImage,
+    onButtonChange: setButtonValue,
+    onButtonTexts: setButtonTexts,
   },
 );
-const activeScreen = initScreenTabs(byId('screen-tabs'), byId('preview-panel'), renderScreen);
+// Zoom : zone centrale et boutons de la barre d'état ; grille par-dessus l'aperçu.
+const viewport = createViewport({
+  stage: byId('stage'),
+  frame: byId('preview-frame'),
+  canvas,
+  gridCanvas: /** @type {HTMLCanvasElement} */ (byId('grid-canvas')),
+  gridSettings: () => gridSettings,
+  onRedraw: drawCurrent,
+});
+// Paramètres → Grille : chaque changement est appliqué et mémorisé tout de suite.
+const gridFields = {
+  show: /** @type {HTMLInputElement} */ (byId('grid-show')),
+  snap: /** @type {HTMLInputElement} */ (byId('grid-snap')),
+  step: /** @type {HTMLInputElement} */ (byId('grid-step')),
+  color: /** @type {HTMLInputElement} */ (byId('grid-color')),
+};
+byId('grid-dialog').addEventListener('show.bs.modal', () => {
+  gridFields.show.checked = gridSettings.show;
+  gridFields.snap.checked = gridSettings.snap;
+  gridFields.step.value = String(gridSettings.step);
+  gridFields.color.value = gridSettings.color;
+});
+byId('grid-form').addEventListener('submit', (event) => event.preventDefault());
+byId('grid-form').addEventListener('change', () => {
+  gridSettings = normalizeGridSettings({
+    show: gridFields.show.checked,
+    snap: gridFields.snap.checked,
+    step: Number(gridFields.step.value),
+    color: gridFields.color.value,
+  });
+  gridFields.step.value = String(gridSettings.step);
+  writeGridSettings(storage, gridSettings);
+  viewport.redrawGrid();
+});
+byId('zoom-in').addEventListener('click', () => viewport.zoomIn());
+byId('zoom-out').addEventListener('click', () => viewport.zoomOut());
+byId('zoom-fit').addEventListener('click', () => viewport.fit());
+viewport.onChange((zoom, isFit) => {
+  byId('zoom-level').textContent = `${Math.round(zoom * 100)} %`;
+  byId('zoom-fit').classList.toggle('active', isFit);
+  byId('zoom-fit').setAttribute('aria-pressed', String(isFit));
+});
+// Changer d'écran, de thème ou de skin, ou relire les thèmes : enregistrer ou abandonner
+// d'abord les modifications en attente (confirmLeave).
+const activeScreen = initScreenTabs(
+  byId('screen-tabs'),
+  byId('preview-panel'),
+  () => {
+    // Nouvel écran : rien de sélectionné.
+    panel.select(null);
+    renderScreen();
+  },
+  confirmLeave,
+  byId('screen-groups'),
+);
 const selectors = createThemeSelectors(
   {
     theme: selectById('theme-select'),
@@ -562,12 +909,86 @@ const selectors = createThemeSelectors(
     lang: selectById('game-language-select'),
   },
   loadPreview,
+  confirmLeave,
 );
-byId('reload-themes').addEventListener('click', loadThemes);
-byId('font-import-open').addEventListener('click', () => {
+byId('reload-themes').addEventListener('click', async () => {
+  if (await confirmLeave()) await loadThemes();
+});
+/** Fenêtre « Importer une police » (menu Fichier ou panneau Polices du jeu). */
+function openFontImport() {
   /** @type {HTMLFormElement} */ (byId('font-import-form')).reset();
   byId('font-import-error').textContent = '';
   fontImportDialog.show();
+}
+byId('font-import-open').addEventListener('click', openFontImport);
+byId('menu-font-import').addEventListener('click', openFontImport);
+// Menu Thème : panneau à droite.
+const themePanel = createThemePanel(byId('theme-panel'));
+byId('menu-colors').addEventListener('click', () => themePanel.open('colors'));
+byId('menu-fonts').addEventListener('click', () => themePanel.open('fonts'));
+byId('menu-font-apply').addEventListener('click', () => themePanel.open('fontApply'));
+// Fichier → Ouvrir un thème : la fenêtre se ferme d'abord, puis le choix est appliqué (la
+// question « modifications non enregistrées » ne s'ouvre jamais par-dessus une autre fenêtre).
+const openDialog = Modal.getOrCreateInstance(byId('open-dialog'));
+let applyOnClose = false;
+byId('menu-open').addEventListener('click', () => openDialog.show());
+byId('open-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  applyOnClose = true;
+  openDialog.hide();
+});
+byId('open-dialog').addEventListener('hidden.bs.modal', () => {
+  if (applyOnClose) selectors.applyThemeChoice().catch(showError);
+  else selectors.revertThemeChoice();
+  applyOnClose = false;
+});
+// Fichier → Nouveau : copie complète d'un thème existant. Les modifications en attente sont
+// réglées avant d'ouvrir la fenêtre ; une erreur de nom s'affiche dans la fenêtre.
+const newDialog = Modal.getOrCreateInstance(byId('new-dialog'));
+const newName = /** @type {HTMLInputElement} */ (byId('new-name'));
+const newSource = selectById('new-source');
+byId('menu-new').addEventListener('click', async () => {
+  if (!(await confirmLeave())) return;
+  const themes = selectors.usableThemes();
+  newSource.replaceChildren(
+    ...themes.map((entry) => {
+      const option = document.createElement('option');
+      option.value = entry.name;
+      option.textContent = entry.name;
+      return option;
+    }),
+  );
+  if (preview && themes.some((entry) => entry.name === preview?.theme)) {
+    newSource.value = preview.theme;
+  }
+  newName.value = newSource.value ? `${newSource.value}-copie` : '';
+  newName.classList.remove('is-invalid');
+  newDialog.show();
+});
+byId('new-dialog').addEventListener('shown.bs.modal', () => newName.select());
+newName.addEventListener('input', () => newName.classList.remove('is-invalid'));
+byId('new-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const source = selectors.usableThemes().find((entry) => entry.name === newSource.value);
+  if (!source || isSaving) return;
+  const name = newName.value.trim();
+  const submit = buttonById('new-submit');
+  isSaving = true;
+  submit.disabled = true;
+  try {
+    await saveThemeAs(source.name, name, {}, { skin: source.defaultSkin, edits: {} });
+    newDialog.hide();
+    // Le nouveau thème s'ouvre sur son skin par défaut.
+    selectors.rememberTheme(name, '');
+    await loadThemes();
+    flashStatus(t('edit.created', { name }));
+  } catch (error) {
+    showNameError(newName, byId('new-error'), error);
+  } finally {
+    isSaving = false;
+    submit.disabled = false;
+    updateEditButtons();
+  }
 });
 byId('font-import-form').addEventListener('submit', (event) =>
   submitFontImport(/** @type {SubmitEvent} */ (event)),
@@ -578,9 +999,10 @@ byId('show-under').addEventListener('change', (event) => {
 });
 onLanguageChange(() => {
   selectors.translate();
+  themePanel.translate();
   panel.reset();
   if (preview) selectors.setColorUseful(preview.usesSkinColor);
-  if (preview) renderWarnings(byId('warnings'), preview.warnings);
+  if (preview) showWarnings(preview.warnings);
   updateEditButtons();
   renderScreen();
 });

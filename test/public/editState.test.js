@@ -2,10 +2,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  availableTabs,
+  chooseTab,
   createEditSession,
   hexToIniColor,
   hitAt,
+  keepRatio,
+  kindOfSelection,
+  PROPERTY_TABS,
   rgbToHex,
+  SCREEN_SELECTION,
   sectionBox,
 } from '../../public/js/editState.js';
 
@@ -34,10 +40,39 @@ describe('editState', () => {
     assert.equal(session.isDirty(), true, 'un fond suffit');
   });
 
+  it('session : une section écrite avec une autre casse reste une seule entrée', () => {
+    const session = createEditSession();
+    session.set('MainText1', 'Size', '40');
+    session.set('maintext1', 'Font', '3');
+    assert.deepEqual(session.edits(), { MainText1: { Size: '40', Font: '3' } });
+  });
+
   it('couleurs : RVB ↔ #rrggbb ↔ « R G B »', () => {
     assert.equal(rgbToHex([255, 0, 16]), '#ff0010');
     assert.equal(hexToIniColor('#FF0010'), '255 0 16');
     assert.equal(hexToIniColor('red'), null);
+  });
+
+  it('onglets : ceux qui s’appliquent à chaque type d’élément', () => {
+    assert.deepEqual(PROPERTY_TABS, ['style', 'text', 'arrange']);
+    assert.deepEqual(availableTabs('screen'), ['style', 'text']);
+    assert.deepEqual(availableTabs('text'), ['text', 'arrange']);
+    assert.deepEqual(availableTabs('button'), ['style', 'text', 'arrange']);
+    assert.deepEqual(availableTabs('static'), ['style', 'arrange']);
+  });
+
+  it('chooseTab : onglet conservé s’il s’applique, sinon le premier qui s’applique', () => {
+    assert.equal(chooseTab('arrange', 'button'), 'arrange');
+    assert.equal(chooseTab('arrange', 'static'), 'arrange');
+    assert.equal(chooseTab('arrange', 'screen'), 'style');
+    assert.equal(chooseTab('style', 'text'), 'text');
+    assert.equal(chooseTab('text', 'static'), 'style');
+  });
+
+  it('keepRatio : proportions conservées, arrondi ; largeur nulle → hauteur inchangée', () => {
+    assert.equal(keepRatio(200, 100, 300), 150);
+    assert.equal(keepRatio(3, 1, 10), 3);
+    assert.equal(keepRatio(0, 40, 300), 40);
   });
 
   it('hitAt : texte le plus haut sous le point, avec une marge ; sectionBox englobe', () => {
@@ -52,5 +87,14 @@ describe('editState', () => {
     assert.equal(hitAt(hits, 300, 300), null);
     assert.deepEqual(sectionBox(hits, 'A'), { x: 0, y: 0, w: 100, h: 110 });
     assert.equal(sectionBox(hits, 'Z'), null);
+  });
+  it('sélection : rien, écran, image, texte', () => {
+    assert.equal(kindOfSelection(null, null), 'none');
+    assert.equal(kindOfSelection(SCREEN_SELECTION, null), 'screen');
+    assert.equal(kindOfSelection('MainButtonSolo', 'button'), 'button');
+    assert.equal(kindOfSelection('MainStatic1', 'static'), 'static');
+    assert.equal(kindOfSelection('MainText1', null), 'text');
+    assert.deepEqual(availableTabs('none'), []);
+    assert.equal(chooseTab('arrange', 'none'), 'arrange');
   });
 });

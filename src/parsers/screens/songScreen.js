@@ -38,8 +38,11 @@ const ROULETTE_POSITIONS = Object.freeze([-2, -1, 0, 1, 2]);
  */
 function coverButton(box, reflection, deselectReflectionSpacing) {
   return {
+    section: '',
     visible: true,
     texture: 'SongCover',
+    colorName: '',
+    dColorName: '',
     type: 'plain',
     ...box,
     selectW: box.w,

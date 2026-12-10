@@ -3,8 +3,12 @@
  * Thèmes : liste, aperçu (palette + fonds) et images des skins.
  * @module controllers/themesController
  */
+
+import { parseIni } from '../parsers/iniFile.js';
+import { pinnedEdit } from '../parsers/pinnedEdits.js';
 import { SKIN_COLOR_NAMES, skinColorIndex, textureFile } from '../parsers/skinFile.js';
-import { isValidEdits, isValidSkinEdits } from '../parsers/themeEdits.js';
+import { applyEdits, isValidEdits, isValidSkinEdits } from '../parsers/themeEdits.js';
+import { listTextFonts, planFontChange } from '../parsers/themeTextFonts.js';
 import { DEFAULT_GAME_LANGUAGE } from '../services/languageLibrary.js';
 import { buildPreview } from '../services/previewService.js';
 import { ThemeWriteError } from '../services/themeWriter.js';
@@ -37,6 +41,24 @@ function themeSummary(theme) {
     warnings: theme.warnings,
   };
 }
+
+/** Plus grand numéro de police accepté (même limite que la clé « Font » des modifications). */
+const MAX_FONT = 99;
+/** Clés modifiables sans toucher aux sections qui en héritent (pinned-edit). */
+const PINNED_KEYS = new Set([
+  'X',
+  'Y',
+  'Tex',
+  'Text',
+  'Type',
+  'Color',
+  'DColor',
+  'W',
+  'H',
+  'SelectW',
+  'SelectH',
+  'Fade',
+]);
 
 /** Textes affichés tels quels quand aucun fichier de langue n'est disponible. */
 const identity = (/** @type {string} */ id) => id;
@@ -88,6 +110,29 @@ export function createThemesController(library, languages, fonts, writer) {
    * @param {import('express').Request} req
    */
   const skinParamOf = (req) => (typeof req.body?.skin === 'string' ? req.body.skin : undefined);
+
+  /**
+   * Fichier du thème (avec les modifications en attente) et de son BaseTheme, ou null après
+   * avoir répondu 404.
+   * @param {import('express').Request} req
+   * @param {import('express').Response} res
+   * @param {import('../parsers/themeEdits.js').ThemeEdits} edits
+   */
+  async function editedFiles(req, res, edits) {
+    await library.ensureLoaded();
+    const theme = library.findTheme(String(req.params.theme));
+    if (!theme) {
+      sendError(res, 404, 'THEME_NOT_FOUND', 'Theme not found');
+      return null;
+    }
+    const base = theme.header.baseTheme ? library.findTheme(theme.header.baseTheme) : null;
+    const baseIni = base?.ini ?? null;
+    const themeIni =
+      Object.keys(edits).length === 0
+        ? theme.ini
+        : parseIni(applyEdits(theme.text, edits, baseIni));
+    return { themeIni, baseIni };
+  }
 
   return {
     /**
@@ -158,6 +203,51 @@ export function createThemesController(library, languages, fonts, writer) {
     },
 
     /**
+     * POST /api/themes/:theme/font-change { edits, font, from } — modifications qui passent
+     * tous les textes du thème (ou seulement ceux en police `from`) à la police `font`.
+     * Rien n'est écrit : l'éditeur ajoute ces modifications à celles en attente.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async fontChange(req, res) {
+      const { edits = {}, font, from = null } = req.body ?? {};
+      const isFontNumber = (/** @type {unknown} */ value) =>
+        Number.isInteger(value) && Number(value) >= 0 && Number(value) <= MAX_FONT;
+      if (!isValidEdits(edits) || !isFontNumber(font) || (from !== null && !isFontNumber(from))) {
+        sendError(res, 400, 'INVALID_REQUEST', 'Invalid font change');
+        return;
+      }
+      const files = await editedFiles(req, res, edits);
+      if (!files) return;
+      res.json({ data: planFontChange(listTextFonts(files.themeIni, files.baseIni), font, from) });
+    },
+
+    /**
+     * POST /api/themes/:theme/pinned-edit { edits, section, key, value } — change une clé
+     * d'un bouton ou d'une image fixe (image, couleurs, position, tailles…) ou le texte d'un
+     * bouton, pour cette section
+     * seulement : celles qui en héritaient gardent leur valeur. Rien n'est écrit : l'éditeur ajoute ces modifications aux siennes.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async pinnedEdit(req, res) {
+      const { edits = {}, section, key, value } = req.body ?? {};
+      if (
+        !isValidEdits(edits) ||
+        !PINNED_KEYS.has(key) ||
+        typeof section !== 'string' ||
+        typeof value !== 'string' ||
+        !isValidEdits({ [section]: { [key]: value } })
+      ) {
+        sendError(res, 400, 'INVALID_EDITS', 'Invalid edits');
+        return;
+      }
+      const files = await editedFiles(req, res, edits);
+      if (!files) return;
+      res.json({ data: pinnedEdit(files.themeIni, files.baseIni, section, key, value) });
+    },
+
+    /**
      * GET /api/themes/:theme/skins/:skin/backgrounds?kind=screen|popup — images de fond
      * proposées dans l'éditeur (écrans ou fenêtres).
      * @param {import('express').Request} req
@@ -166,7 +256,8 @@ export function createThemesController(library, languages, fonts, writer) {
     async backgrounds(req, res) {
       const found = await findThemeAndSkin(req, res, String(req.params.skin));
       if (!found) return;
-      const kind = req.query.kind === 'popup' ? 'popup' : 'screen';
+      const { kind: asked } = req.query;
+      const kind = asked === 'popup' || asked === 'button' ? asked : 'screen';
       res.json({ data: await library.listBackgrounds(found.skin, kind) });
     },
 

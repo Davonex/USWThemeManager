@@ -92,7 +92,7 @@ describe('API des thèmes', () => {
     const invalid = await request(app.baseUrl, '/api/themes/NouvelAn/preview', {
       method: 'POST',
       headers: { 'x-uswtm-request': '1' },
-      body: { edits: { MainText1: { Tex: 'Button' } } },
+      body: { edits: { MainText1: { Inherits: 'Button' } } },
     });
     assert.equal(invalid.status, 400);
     assert.equal(invalid.json.error.code, 'INVALID_EDITS');

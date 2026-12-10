@@ -91,10 +91,10 @@ export const getHealth = () => getJson('/health');
 
 /**
  * Élément à dessiner, en coordonnées USDX 800×600 (voir src/parsers/drawList.js).
- * @typedef {({ kind: 'image', url: string, texture: string,
+ * @typedef {({ kind: 'image', url: string | null, texture: string,
  *     type: 'plain' | 'transparent' | 'colorized', x: number, y: number, w: number, h: number,
  *     color: [number, number, number], alpha: number, crop: [number, number, number, number],
- *     reflection: { spacing: number } | null }
+ *     reflection: { spacing: number } | null, editable?: EditablePreview }
  *   | { kind: 'text', text: string, x: number, y: number, size: number, font: number,
  *     style: number, align: number, color: [number, number, number], alpha: number,
  *     reflection: { spacing: number } | null, section: string | null, colorName: string,
@@ -104,6 +104,28 @@ export const getHealth = () => getJson('/health');
  *   | { kind: 'lyric', x: number, y: number, w: number, h: number, size: number, font: number,
  *     style: number, parts: { text: string, color: [number, number, number] }[] }
  * ) & { under?: boolean }} ScenePrimitive  `under` : élément sous une fenêtre (masquable).
+ */
+
+/**
+ * Bouton (image principale) ou image fixe modifiable dans l'éditeur. Pour une image fixe, les
+ * réglages propres aux boutons valent 0 / vide.
+ * @typedef {object} EditablePreview
+ * @property {'button' | 'static'} kind
+ * @property {string} section
+ * @property {number} x
+ * @property {number} y
+ * @property {string} texture  Valeur de `Tex` (nom de texture du skin).
+ * @property {string | null} file  Fichier de l'image dans le skin.
+ * @property {'plain' | 'transparent' | 'colorized'} type
+ * @property {string} colorName
+ * @property {string} dColorName
+ * @property {number} w
+ * @property {number} h
+ * @property {number} selectW
+ * @property {number} selectH
+ * @property {boolean} fade
+ * @property {{ section: string, textId: string, restore: string }[]} texts  `textId` vide :
+ *   texte masqué ; `restore` : valeur à remettre pour le réafficher.
  */
 
 /**
@@ -188,7 +210,7 @@ export const getEditedPreview = (theme, skin, color, lang, edits, skinEdits) =>
  * Images de fond utilisables par un skin.
  * @param {string} theme
  * @param {string} skin
- * @param {'screen' | 'popup'} [kind]  Fonds d'écran, ou fonds de fenêtre.
+ * @param {'screen' | 'popup' | 'button'} [kind]  Fonds d'écran, de fenêtre, ou images de bouton.
  * @returns {Promise<{ data: BackgroundChoice[] }>}
  */
 export const getBackgrounds = (theme, skin, kind = 'screen') =>
@@ -227,6 +249,35 @@ export const saveThemeAs = (theme, name, edits, skinChange) =>
     edits,
     skin: skinChange.skin,
     skinEdits: skinChange.edits,
+  });
+
+/**
+ * Modifications qui passent les textes de tout le thème à la police `font` (rien n'est écrit).
+ * @param {string} theme
+ * @param {ThemeEdits} edits  Modifications en attente (déjà prises en compte).
+ * @param {number} font
+ * @param {number | null} from  Seulement les textes en police `from` (null : tous).
+ * @returns {Promise<{ data: { edits: ThemeEdits, texts: number, copied: number } }>}
+ */
+export const getFontChange = (theme, edits, font, from) =>
+  sendJson('POST', `/themes/${encodeURIComponent(theme)}/font-change`, { edits, font, from });
+
+/**
+ * Modifications qui changent une clé d'un bouton (image, couleurs, tailles…) ou le texte d'un
+ * bouton pour cette section seulement, sans toucher à celles qui en héritent (rien n'est écrit).
+ * @param {string} theme
+ * @param {ThemeEdits} edits  Modifications en attente (déjà prises en compte).
+ * @param {string} section
+ * @param {string} key
+ * @param {string} value
+ * @returns {Promise<{ data: ThemeEdits }>}
+ */
+export const getPinnedEdit = (theme, edits, section, key, value) =>
+  sendJson('POST', `/themes/${encodeURIComponent(theme)}/pinned-edit`, {
+    edits,
+    section,
+    key,
+    value,
   });
 
 /**

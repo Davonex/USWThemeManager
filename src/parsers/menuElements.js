@@ -28,6 +28,9 @@ const DEFAULT_REFLECTION_SPACING = 15;
 
 /**
  * @typedef {object} ThemeStatic
+ * @property {string} [section]  Section du thème (absente : image ajoutée ou modifiée par
+ *   l'aperçu, non modifiable dans l'éditeur).
+ * @property {string} [colorName]  Nom de couleur `Color` (vide si aucun ou inconnu).
  * @property {string} texture
  * @property {number} x
  * @property {number} y
@@ -54,6 +57,7 @@ const DEFAULT_REFLECTION_SPACING = 15;
  * @property {number} w  Largeur : au-delà, retour à la ligne entre les mots (0 = une ligne).
  * @property {number} h  Hauteur : si les lignes dépassent, la taille diminue (0 = libre).
  * @property {string} text   Déjà traduit.
+ * @property {string} [textId]  Valeur de `Text` dans le thème (identifiant de traduction).
  * @property {Rgb01} color
  * @property {boolean} reflection
  * @property {number} reflectionSpacing
@@ -61,6 +65,7 @@ const DEFAULT_REFLECTION_SPACING = 15;
 
 /**
  * @typedef {object} ThemeButton
+ * @property {string} section  Nom de la section du bouton.
  * @property {boolean} visible
  * @property {string} texture
  * @property {TextureType} type
@@ -72,6 +77,8 @@ const DEFAULT_REFLECTION_SPACING = 15;
  * @property {number} selectH
  * @property {Rgb01} color   Couleur sélectionné (Color).
  * @property {Rgb01} dColor  Couleur non sélectionné (DColor).
+ * @property {string} colorName   Nom de couleur `Color` (vide si aucun ou inconnu).
+ * @property {string} dColorName  Nom de couleur `DColor`.
  * @property {number} int
  * @property {number} dInt
  * @property {boolean} reflection
@@ -134,7 +141,10 @@ function componentColor(list, prefix, defaultValue) {
  */
 export function readStatic(context, name) {
   const list = context.resolver.sectionList(name);
+  const colorName = readInherited(list, 'Color');
   return {
+    section: name,
+    colorName: context.colors.has(colorName) ? colorName : '',
     texture: readInherited(list, 'Tex'),
     x: readInheritedInteger(list, 'X', 0),
     y: readInheritedInteger(list, 'Y', 0),
@@ -176,6 +186,7 @@ export function readText(context, name, overrideText) {
     w: readInheritedInteger(list, 'W', 0),
     h: readInheritedInteger(list, 'H', 0),
     text: overrideText ?? context.translate(readInherited(list, 'Text')),
+    textId: readInherited(list, 'Text'),
     color: namedColor(context, list, 'Color', componentColor(list, 'Col', 0)),
     reflection: readInheritedBoolean(list, 'Reflection', false),
     reflectionSpacing: readInheritedFloat(list, 'ReflectionSpacing', 0),
@@ -204,7 +215,10 @@ export function readButton(context, name) {
     if (textState.exists && textState.isEnabled) texts.push(readText(context, textName));
   }
   const fadeTexturePosition = readInheritedInteger(list, 'FadeTexPos', 0);
+  const colorName = readInherited(list, 'Color');
+  const dColorName = readInherited(list, 'DColor');
   return {
+    section: name,
     visible: state.exists && state.isEnabled && readInheritedBoolean(list, 'Visible', true),
     texture: readInherited(list, 'Tex'),
     type: textureType(readInherited(list, 'Type')),
@@ -216,6 +230,8 @@ export function readButton(context, name) {
     selectH: readInheritedInteger(list, 'SelectH', h),
     color: namedColor(context, list, 'Color', componentColor(list, 'Col', 1)),
     dColor: namedColor(context, list, 'DColor', componentColor(list, 'DCol', 1)),
+    colorName: context.colors.has(colorName) ? colorName : '',
+    dColorName: context.colors.has(dColorName) ? dColorName : '',
     int: readInheritedFloat(list, 'Int', 1),
     dInt: readInheritedFloat(list, 'DInt', 1),
     reflection: readInheritedBoolean(list, 'Reflection', false),

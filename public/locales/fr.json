@@ -19,7 +19,9 @@
     "sing": "Chant",
     "score": "Score",
     "quit": "Fenêtre de question",
-    "showUnder": "Afficher l'écran dessous"
+    "showUnder": "Afficher l'écran dessous",
+    "groupScreens": "Écrans",
+    "groupPopups": "Popups"
   },
   "preview": {
     "canvasLabel": "Aperçu du thème",
@@ -86,8 +88,19 @@
     "Black": "Noir"
   },
   "menu": {
-    "open": "Menu",
-    "about": "À propos"
+    "about": "À propos",
+    "bar": "Menu",
+    "file": "Fichier",
+    "theme": "Thème",
+    "settings": "Paramètres",
+    "new": "Nouveau…",
+    "openTheme": "Ouvrir un thème…",
+    "reload": "Relire les thèmes",
+    "fontImport": "Importer une police…",
+    "colors": "Couleurs…",
+    "fonts": "Polices du jeu…",
+    "fontApply": "Police de tout le thème…",
+    "grid": "Grille…"
   },
   "about": {
     "description": "Aperçu des thèmes d’UltraStar Deluxe.",
@@ -96,7 +109,6 @@
     "close": "Fermer"
   },
   "typography": {
-    "title": "Polices",
     "sizes": "Tailles : {sizes}",
     "unknownFont": "Police {index}",
     "drawnWithDefault": "Affichée en Noto Sans dans l’aperçu",
@@ -109,17 +121,14 @@
   },
   "edit": {
     "group": "Édition",
-    "start": "Éditer",
     "save": "Enregistrer",
     "saveAs": "Enregistrer sous…",
-    "exit": "Quitter",
     "unsaved": "Modifications non enregistrées",
     "saved": "Enregistré",
     "readOnly": "Thème du jeu (lecture seule) : utilisez « Enregistrer sous ».",
     "panelTitle": "Édition",
     "textTitle": "Texte",
     "element": "Élément",
-    "pickText": "Cliquez sur un texte de l’aperçu…",
     "size": "Taille",
     "color": "Couleur",
     "directColor": "Couleur RVB du thème",
@@ -138,10 +147,7 @@
     "saveAsHelp": "Le thème et ses skins sont copiés dans le dossier de travail.",
     "cancel": "Annuler",
     "create": "Créer",
-    "exitTitle": "Quitter sans enregistrer ?",
-    "exitMessage": "Vos modifications n’ont pas été enregistrées.",
-    "keepEditing": "Continuer l’édition",
-    "discard": "Quitter sans enregistrer",
+    "discard": "Abandonner les modifications",
     "created": "Thème « {name} » créé",
     "otherColors": "Autres couleurs ({n})",
     "backgroundTitle": "Fond",
@@ -152,18 +158,52 @@
       "question": "Aussi utilisé (avec ce skin) par les fenêtres d'erreur et de nouvel utilisateur. La Recherche et le menu des chansons ont leurs propres images.",
       "search": "Image propre à la fenêtre Recherche (avec ce skin), sauf si une autre fenêtre du thème utilise la même."
     },
-    "fontsTitle": "Polices du jeu",
     "groupCharacter": "Caractère",
     "groupPosition": "Position",
     "groupScreenFonts": "Polices de cet écran",
     "x": "X",
     "y": "Y",
-    "relativeHint": "Par rapport au coin du bouton."
-  },
-  "background": {
-    "title": "Fond",
-    "none": "Aucun fond",
-    "undefined": "(absent du skin)"
+    "relativeHint": "Par rapport au coin du bouton :",
+    "pickImage": "(image)",
+    "buttonPosition": "Position",
+    "themeColors": "Couleurs du thème",
+    "otherColorsGroup": "Autres couleurs",
+    "moreColors": "Autres couleurs…",
+    "buttonImage": "Image",
+    "buttonType": "Affichage",
+    "buttonTypes": {
+      "transparent": "Image × couleur",
+      "colorized": "Teinté",
+      "plain": "Opaque"
+    },
+    "buttonColor": "Couleur",
+    "buttonDColor": "Au repos",
+    "buttonW": "Largeur",
+    "buttonH": "Hauteur",
+    "buttonSize": "Taille",
+    "buttonSelectSize": "Agrandi",
+    "buttonSelectW": "Largeur agrandi",
+    "buttonSelectH": "Hauteur agrandi",
+    "buttonShowText": "Afficher le texte",
+    "buttonFade": "Effet de sélection (dégradé)",
+    "buttonNoImage": "(aucune image)",
+    "buttonHint": "Image du skin « {texture} ». Couleur White : couleurs d’origine de l’image. Ces réglages ne concernent que cet élément.",
+    "buttonNoRestore": "Le texte d’origine est inconnu : il ne peut pas être réaffiché ici.",
+    "pickButton": "(bouton)",
+    "screenElement": "Écran — fond et polices",
+    "fontColor": "Couleur de la police",
+    "buttonTexts": "Textes de ce bouton",
+    "groupSizePosition": "Taille / Position",
+    "keepRatio": "Conserver les proportions",
+    "dragHint": "On peut aussi faire glisser l’élément sélectionné dans l’aperçu.",
+    "tabs": {
+      "style": "Style",
+      "text": "Texte",
+      "arrange": "Organiser"
+    },
+    "unsavedTitle": "Enregistrer les modifications ?",
+    "unsavedMessage": "Vos modifications ne sont pas enregistrées. Les enregistrer avant de continuer, ou les abandonner ?",
+    "noElement": "(aucun)"
   },
   "fonts": {
     "importOpen": "Importer une police…",
@@ -175,5 +215,48 @@
     "import": "Importer",
     "missing": "Indique un nom et le fichier normal.",
     "imported": "Police « {name} » ajoutée (Font = {n})"
+  },
+  "fontApply": {
+    "font": "Nouvelle police",
+    "from": "Textes à changer",
+    "all": "Tous les textes",
+    "only": "Seulement ceux en {n} — {name}",
+    "submit": "Appliquer à tous les écrans",
+    "none": "Aucun texte à changer : ils utilisent déjà cette police.",
+    "done": "{texts} textes passent en « {name} » ({sections} sections du thème). Clique sur Enregistrer pour l'écrire.",
+    "copied": "{n} sections du thème de base seront recopiées dans ce thème."
+  },
+  "themePanel": {
+    "colors": "Couleurs",
+    "fonts": "Polices du jeu",
+    "fontApply": "Police de tout le thème"
+  },
+  "open": {
+    "title": "Ouvrir un thème",
+    "submit": "Ouvrir"
+  },
+  "newTheme": {
+    "title": "Nouveau thème",
+    "source": "À partir du thème",
+    "name": "Nom du nouveau thème",
+    "help": "Une copie complète du thème et de ses skins est créée dans le dossier de travail.",
+    "submit": "Créer"
+  },
+  "warningsDialog": {
+    "title": "Avertissements",
+    "count": "{n} avertissement(s) : voir la liste"
+  },
+  "zoom": {
+    "out": "Zoom arrière (Ctrl + molette)",
+    "in": "Zoom avant (Ctrl + molette)",
+    "fit": "Ajuster"
+  },
+  "grid": {
+    "title": "Grille",
+    "show": "Afficher la grille",
+    "snap": "Aimanter à la grille",
+    "step": "Taille de la grille (unités du thème, 800×600)",
+    "color": "Couleur",
+    "help": "Maintenir Alt pendant le glissement pour ignorer la grille."
   }
 }

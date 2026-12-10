@@ -62,6 +62,26 @@ describe('API d’enregistrement des thèmes', () => {
     assert.equal((await readdir(path.join(dirs.workDir, '..', 'backups'))).length, 1);
   });
 
+  it('POST /api/themes/:theme/font-change propose les modifications sans rien écrire', async () => {
+    const before = await readFile(path.join(dirs.workDir, 'NouvelAn.ini'), 'utf8');
+    const change = await request(app.baseUrl, '/api/themes/NouvelAn/font-change', {
+      method: 'POST',
+      headers,
+      body: { edits: {}, font: 2, from: null },
+    });
+    assert.equal(change.status, 200);
+    assert.ok(change.json.data.texts > 0);
+    for (const keys of Object.values(change.json.data.edits)) assert.deepEqual(keys, { Font: '2' });
+    assert.equal(await readFile(path.join(dirs.workDir, 'NouvelAn.ini'), 'utf8'), before);
+
+    const invalid = await request(app.baseUrl, '/api/themes/NouvelAn/font-change', {
+      method: 'POST',
+      headers,
+      body: { font: -1 },
+    });
+    assert.equal(invalid.status, 400);
+  });
+
   it('PUT : thème du jeu → 403 ; données invalides → 400 ; sans en-tête → 403', async () => {
     const readOnly = await request(app.baseUrl, '/api/themes/Modern', {
       method: 'PUT',
@@ -73,7 +93,7 @@ describe('API d’enregistrement des thèmes', () => {
     const invalid = await request(app.baseUrl, '/api/themes/NouvelAn', {
       method: 'PUT',
       headers,
-      body: { edits: { MainText1: { Tex: 'Button' } }, version: 1 },
+      body: { edits: { MainText1: { Inherits: 'Button' } }, version: 1 },
     });
     assert.equal(invalid.json.error.code, 'INVALID_EDITS');
     const noHeader = await request(app.baseUrl, '/api/themes/NouvelAn', {

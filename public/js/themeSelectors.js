@@ -1,6 +1,8 @@
 // @ts-check
 /**
  * Sélecteurs Thème / Skin / Couleur / Langue du jeu. Le choix est mémorisé dans le navigateur.
+ * Thème et skin sont dans la fenêtre « Ouvrir un thème » : rien n'est chargé avant
+ * `applyThemeChoice` (bouton Ouvrir). Teinte et langue du jeu s'appliquent tout de suite.
  * @module themeSelectors
  */
 import { getLanguage, t } from './i18n.js';
@@ -83,10 +85,15 @@ function ignoredLabel(entry) {
  * @param {HTMLSelectElement} elements.color
  * @param {HTMLSelectElement} elements.lang  Langue des textes du jeu dans l'aperçu.
  * @param {(selection: Selection) => void} onChange
+ * @param {() => Promise<boolean>} [beforeThemeChange]  Demandé par `applyThemeChoice` avant de
+ *   changer de thème ou de skin (les modifications en attente les concernent) : false = le
+ *   choix précédent revient.
  */
-export function createThemeSelectors({ theme, skin, color, lang }, onChange) {
+export function createThemeSelectors({ theme, skin, color, lang }, onChange, beforeThemeChange) {
   /** @type {ThemeSummary[]} */
   let themes = [];
+  /** Dernier choix transmis à `onChange` (rétabli si le changement est refusé). */
+  let shown = { theme: '', skin: '' };
 
   const current = () => ({
     theme: theme.value,
@@ -120,18 +127,26 @@ export function createThemeSelectors({ theme, skin, color, lang }, onChange) {
 
   function emit() {
     const selection = current();
+    shown = { theme: selection.theme, skin: selection.skin };
     storeSelection(selection);
     onChange(selection);
   }
 
-  theme.addEventListener('change', () => {
-    refreshSkins();
-    emit();
-  });
-  skin.addEventListener('change', () => {
-    refreshSkins(skin.value);
-    emit();
-  });
+  /**
+   * Pendant la question, les listes montrent le thème et le skin encore affichés (un
+   * enregistrement ou un abandon relit l'aperçu de ceux-là) ; le nouveau choix n'est appliqué
+   * qu'ensuite, par l'appelant.
+   * @returns {Promise<boolean>} false : changement refusé.
+   */
+  async function confirmChange() {
+    if (!beforeThemeChange) return true;
+    theme.value = shown.theme;
+    refreshSkins(shown.skin, false);
+    return beforeThemeChange();
+  }
+
+  // Fenêtre « Ouvrir un thème » : changer de thème ne fait que proposer ses skins.
+  theme.addEventListener('change', () => refreshSkins('', false));
   color.addEventListener('change', emit);
   lang.addEventListener('change', emit);
 
@@ -167,22 +182,13 @@ export function createThemeSelectors({ theme, skin, color, lang }, onChange) {
       if (themes.length > 0) emit();
     },
     /**
-     * Mode édition : le thème ne peut pas changer (les modifications en attente le concernent),
-     * ni le skin quand un de ses fonds a été changé.
-     * @param {boolean} locked
-     * @param {boolean} [skinLocked]
-     */
-    setLocked(locked, skinLocked = false) {
-      theme.disabled = locked || themes.length === 0;
-      if (skinLocked) skin.disabled = true;
-      else skin.disabled = themes.length === 0;
-    },
-    /**
-     * Thème à choisir au prochain `setThemes` (après « Enregistrer sous »).
+     * Thème à choisir au prochain `setThemes` (après « Enregistrer sous » ou « Nouveau »).
      * @param {string} name
+     * @param {string} [skinName]  Skin à ouvrir ('' : le skin par défaut du thème) ; par
+     *   défaut celui affiché (Enregistrer sous copie les skins sous le même nom).
      */
-    rememberTheme(name) {
-      storeSelection({ ...current(), theme: name });
+    rememberTheme(name, skinName = skin.value) {
+      storeSelection({ ...current(), theme: name, skin: skinName });
     },
     /** Retraduit les noms de teintes (changement de langue). */
     translate() {
@@ -198,5 +204,29 @@ export function createThemeSelectors({ theme, skin, color, lang }, onChange) {
       color.closest('.toolbar-field')?.classList.toggle('is-unused', !isUseful);
     },
     current,
+    /**
+     * Bouton « Ouvrir » : applique le thème et le skin choisis dans les listes, après la
+     * question sur les modifications en attente.
+     * @returns {Promise<boolean>} false : changement refusé, les listes reviennent au choix
+     *   affiché.
+     */
+    async applyThemeChoice() {
+      const wanted = { theme: theme.value, skin: skin.value };
+      if (wanted.theme === shown.theme && wanted.skin === shown.skin) return true;
+      if (!(await confirmChange())) return false;
+      theme.value = wanted.theme;
+      refreshSkins(wanted.skin);
+      emit();
+      return true;
+    },
+    /** « Annuler » : remet dans les listes le thème et le skin affichés. */
+    revertThemeChoice() {
+      theme.value = shown.theme;
+      refreshSkins(shown.skin, false);
+    },
+    /** @returns {ThemeSummary[]} Thèmes utilisables par USDX, dans l'ordre de la liste. */
+    usableThemes() {
+      return themes.filter((entry) => entry.isUsable);
+    },
   };
 }

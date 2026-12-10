@@ -15,10 +15,11 @@ modification. Complète [PLAN.md](PLAN.md) (le « pourquoi » et les étapes) et
  ────────────────────                              ───────────────────
  index.html                                        server.js ── démarrage
    └ main.js  (assemblage)                         app.js    ── Express : sécurité, /api, statiques
-       ├ themeSelectors.js  (barre de choix)          │
-       ├ screenTabs.js      (onglets)                 ▼
+       ├ themeSelectors.js  (thème, skin, teinte)     │
+       ├ screenTabs.js      (écrans / popups)         ▼
        ├ editState.js / editPanel.js (éditeur)     routes/api.js         URL → contrôleur
-       ├ previewCanvas.js                             ▼
+       ├ viewport.js / zoom.js / grid.js (zoom, grille) ▼
+       ├ previewCanvas.js                             │
        │   └ sceneRenderer.js ── texturePixels.js  controllers/themesController.js
        ├ previewInfo.js / typographyInfo.js           ▼   (valide, appelle, répond { data } / { error })
        └ api.js ═══════ fetch JSON ═══════════▶    services/
@@ -42,7 +43,8 @@ rectangle) déjà calculées en coordonnées 800×600, mises à l'échelle × 1,
 
 ## 2. Parcours d'un aperçu (de bout en bout)
 
-1. **Choix** dans la barre (`themeSelectors.js`) ou clic d'onglet (`screenTabs.js`) →
+1. **Choix** dans Fichier → Ouvrir un thème, la teinte ou la langue (`themeSelectors.js`),
+   ou clic sur un écran (`screenTabs.js`) →
    `main.js` appelle `api.getPreview(theme, skin, color, lang)`.
    En mode édition : `api.getEditedPreview(…, edits, skinEdits)` (POST).
 2. **Serveur** : `requestGuard` (Host + origine) → `themesController.preview`
@@ -158,41 +160,47 @@ dans `index.html`, ses clés dans `public/locales/*.json`, ses tests dans
 
 ## 5. Navigateur — fichier par fichier (`public/`)
 
-| Fichier                  | Rôle                                                                                                                    |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `index.html`             | Menu flottant, barre de sélection, onglets verticaux, canvas, panneau d'édition.                                        |
-| `css/app.css`            | Tous les styles (aucun style en ligne : CSP).                                                                           |
-| `js/main.js`             | **Assemblage** : chargement, aperçu, mode édition (Éditer / Enregistrer / Enregistrer sous / Quitter), délai de saisie. |
-| `js/api.js`              | **Tous les `fetch`**, `ApiError`, en-tête anti-CSRF.                                                                    |
-| `js/themeSelectors.js`   | Sélecteurs thème, skin, couleur (9 teintes), langue du jeu.                                                             |
-| `js/screenTabs.js`       | Onglets d'écrans (clavier compris).                                                                                     |
-| `js/previewCanvas.js`    | Constantes 800×600 → 1024×768, fond + appel du rendu.                                                                   |
-| `js/sceneRenderer.js`    | Dessin des primitives : images, reflets, textes (métriques Noto Sans, styles 0-3), zones cliquables (`HitBox`).         |
-| `js/texturePixels.js`    | Pur : types `plain`, `transparent`, `colorized` (teinte remplacée, comme `ColorizeImage`).                              |
-| `js/editState.js`        | Pur : modifications en attente, conversions couleur, texte cliqué (`hitAt`).                                            |
-| `js/editPanel.js`        | Panneau d'édition : Taille, Couleur, Alignement, Police, Style, Fond.                                                   |
-| `js/previewInfo.js`      | Palette et liste des avertissements.                                                                                    |
-| `js/typographyInfo.js`   | Résumé des polices utilisées par l'écran.                                                                               |
-| `js/appMenu.js`          | Menu : langue de l'interface, boîte « À propos ».                                                                       |
-| `js/i18n.js`             | i18n côté DOM (`t`, `data-i18n`, changement de langue).                                                                 |
-| `js/i18nCore.js`         | Pur : choix de la langue, recherche de clé, interpolation.                                                              |
-| `locales/en.json`        | Textes d'interface, **référence**.                                                                                      |
-| `locales/fr.json`        | Traduction française (même jeu de clés, vérifié par test).                                                              |
-| `fonts/NotoSans-*.woff2` | Police du jeu (latin), licence OFL.                                                                                     |
+| Fichier                  | Rôle                                                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `index.html`             | Menus Fichier / Thème / Paramètres, barre teinte + langue, écrans / popups, aperçu, panneau, barre d'état, fenêtres. |
+| `css/app.css`            | Tous les styles (aucun style en ligne : CSP).                                                                        |
+| `js/main.js`             | **Assemblage** : chargement, aperçu, menus, Nouveau / Ouvrir / Enregistrer (sous), glisser + grille, barre d'état.   |
+| `js/api.js`              | **Tous les `fetch`**, `ApiError`, en-tête anti-CSRF.                                                                 |
+| `js/themeSelectors.js`   | Thème et skin (fenêtre Ouvrir, appliqués par « Ouvrir »), teinte (9), langue du jeu.                                 |
+| `js/screenTabs.js`       | Écrans en deux groupes Écrans / Popups, un seul écran actif (clavier compris).                                       |
+| `js/themePanel.js`       | Panneau du menu Thème (offcanvas sans voile) : couleurs, polices du jeu, police de tout le thème.                    |
+| `js/zoom.js`             | Pur : paliers de zoom, Ajuster, défilement autour de la souris, souris → coordonnées du thème.                       |
+| `js/viewport.js`         | Zone centrale : taille du canvas selon le zoom et la densité d'écran, Ctrl + molette, grille à la même taille.       |
+| `js/grid.js`             | Grille : magnétisme (`snapDrag`, pur), lignes selon le zoom (`gridPlan`, pur), dessin sur son propre canvas.         |
+| `js/settings.js`         | Pur : réglages de la grille (`localStorage`), valeurs invalides → défauts.                                           |
+| `js/previewCanvas.js`    | Constantes 800×600 → 1024×768, fond + appel du rendu.                                                                |
+| `js/sceneRenderer.js`    | Dessin des primitives : images, reflets, textes (métriques Noto Sans, styles 0-3), zones cliquables (`HitBox`).      |
+| `js/texturePixels.js`    | Pur : types `plain`, `transparent`, `colorized` (teinte remplacée, comme `ColorizeImage`).                           |
+| `js/editState.js`        | Pur : modifications en attente, conversions couleur, texte cliqué (`hitAt`), onglets par type d'élément.             |
+| `js/editPanel.js`        | Panneau d'édition : réglages de l'élément sélectionné seul, onglets Style / Texte / Organiser (blocs `data-for`).    |
+| `js/tabs.js`             | Onglets ARIA génériques (clavier, onglets désactivés sautés) : écrans et panneau d'édition.                          |
+| `js/previewInfo.js`      | Palette, liste des avertissements et compteur de la barre d'état.                                                    |
+| `js/typographyInfo.js`   | Résumé des polices utilisées par l'écran.                                                                            |
+| `js/appMenu.js`          | Menu Paramètres : langue de l'interface, boîte « À propos ».                                                         |
+| `js/i18n.js`             | i18n côté DOM (`t`, `data-i18n`, changement de langue).                                                              |
+| `js/i18nCore.js`         | Pur : choix de la langue, recherche de clé, interpolation.                                                           |
+| `locales/en.json`        | Textes d'interface, **référence**.                                                                                   |
+| `locales/fr.json`        | Traduction française (même jeu de clés, vérifié par test).                                                           |
+| `fonts/NotoSans-*.woff2` | Police du jeu (latin), licence OFL.                                                                                  |
 
 ---
 
 ## 6. Tests (`test/`, miroir de `src/`)
 
-| Dossier             | Contenu                                                                                                             |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `test/parsers/`     | Un fichier par parser + `screens/screens.test.js` (tous les écrans).                                                |
-| `test/services/`    | `themeLibrary`, `previewService`, `themeWriter` (dossier temporaire `mkdtemp`).                                     |
-| `test/controllers/` | API par HTTP réel : `themesController`, `themeSave`.                                                                |
-| `test/middlewares/` | En-têtes de sécurité, garde des requêtes.                                                                           |
-| `test/public/`      | Modules purs du navigateur (i18nCore, texturePixels, editState, typographyInfo) + cohérence des fichiers de langue. |
-| `test/helpers/`     | Démarrage de l'app, client HTTP, dossiers de thèmes temporaires, contexte de thème.                                 |
-| `test/fixtures/`    | Extraits : `themes/Modern` (Blue), `themes/NouvelAn` (2026), `languages/English                                     | French.ini`. |
+| Dossier             | Contenu                                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `test/parsers/`     | Un fichier par parser + `screens/screens.test.js` (tous les écrans).                                                                      |
+| `test/services/`    | `themeLibrary`, `previewService`, `themeWriter` (dossier temporaire `mkdtemp`).                                                           |
+| `test/controllers/` | API par HTTP réel : `themesController`, `themeSave`.                                                                                      |
+| `test/middlewares/` | En-têtes de sécurité, garde des requêtes.                                                                                                 |
+| `test/public/`      | Modules purs du navigateur (i18nCore, texturePixels, editState, typographyInfo, zoom, grid, settings) + cohérence des fichiers de langue. |
+| `test/helpers/`     | Démarrage de l'app, client HTTP, dossiers de thèmes temporaires, contexte de thème.                                                       |
+| `test/fixtures/`    | Extraits : `themes/Modern` (Blue), `themes/NouvelAn` (2026), `languages/English.ini` et `French.ini`.                                     |
 
 ---
 

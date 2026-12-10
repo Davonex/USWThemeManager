@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Informations sous l'aperçu : palette de la teinte et avertissements du thème.
+ * Palette de la teinte (panneau Couleurs) et avertissements du thème (barre d'état).
  * @module previewInfo
  */
 import { t } from './i18n.js';
@@ -50,4 +50,16 @@ export function renderWarnings(list, warnings) {
     }),
   );
   list.hidden = warnings.length === 0;
+}
+
+/**
+ * Compteur d'avertissements de la barre d'état (masqué s'il n'y en a aucun).
+ * @param {HTMLButtonElement} button
+ * @param {number} count
+ */
+export function renderWarningCount(button, count) {
+  button.hidden = count === 0;
+  button.textContent = `⚠ ${count}`;
+  button.title = t('warningsDialog.count', { n: count });
+  button.setAttribute('aria-label', button.title);
 }
