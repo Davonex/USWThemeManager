@@ -52,7 +52,10 @@
     "INVALID_FONT_NAME": "Nom invalide : lettres, chiffres, espaces, - et _ (40 caractères maximum).",
     "INVALID_FONT_FILE": "Ce fichier n'est pas une police TrueType / OpenType (.ttf, .otf) ou dépasse 20 Mo.",
     "FONT_ALREADY_EXISTS": "Une police porte déjà ce nom.",
-    "FONT_NOT_FOUND": "Police introuvable."
+    "FONT_NOT_FOUND": "Police introuvable.",
+    "INVALID_NAME": "Nom refusé : lettres, chiffres, espaces, - et _ seulement (40 caractères au plus).",
+    "INVALID_COLORS": "Ces couleurs ne peuvent pas être enregistrées.",
+    "COLOR_SET_NOT_FOUND": "Ce jeu de couleurs n’existe plus."
   },
   "warnings": {
     "INHERITED_SECTION_NOT_FOUND": "La section [{section}] hérite de [{parent}], introuvable.",
@@ -247,7 +250,20 @@
     "apply": "Appliquer",
     "cancel": "Annuler",
     "draftTitle": "Appliquer les changements de couleurs ?",
-    "draftMessage": "Les couleurs ont été changées dans le panneau Couleurs sans être appliquées. Les appliquer, ou revenir aux couleurs d’avant ?"
+    "draftMessage": "Les couleurs ont été changées dans le panneau Couleurs sans être appliquées. Les appliquer, ou revenir aux couleurs d’avant ?",
+    "saveOpen": "Enregistrer comme jeu…",
+    "delete": "Supprimer",
+    "empty": "Ce thème ne change aucune couleur de son thème de base : rien à enregistrer.",
+    "saveTitle": "Enregistrer comme jeu de couleurs",
+    "name": "Nom du jeu de couleurs",
+    "exists": "Un jeu porte déjà ce nom : il sera remplacé.",
+    "saveHelp": "Enregistre les couleurs que ce thème change par rapport à son thème de base (modifications en cours comprises).",
+    "save": "Enregistrer",
+    "replace": "Remplacer",
+    "saved": "Jeu de couleurs « {name} » enregistré.",
+    "deleteTitle": "Supprimer le jeu de couleurs ?",
+    "deleteMessage": "Supprimer le jeu de couleurs « {name} » ? Une copie est gardée dans le dossier des sauvegardes.",
+    "deleted": "Jeu de couleurs « {name} » supprimé."
   },
   "open": {
     "title": "Ouvrir un thème",

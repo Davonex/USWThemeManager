@@ -87,6 +87,8 @@ const colorPanel = createColorPanel({
     schedulePreview();
   },
   onError: (error) => showError(error),
+  onNameError: (input, errorBox, error) => showNameError(input, errorBox, error),
+  onMessage: (text) => flashStatus(text),
 });
 /** Réglages de la grille (Paramètres → Grille), mémorisés dans le navigateur. */
 const storage = browserStorage();

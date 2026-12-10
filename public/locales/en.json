@@ -52,7 +52,10 @@
     "INVALID_FONT_NAME": "Invalid name: letters, digits, spaces, - and _ (40 characters max).",
     "INVALID_FONT_FILE": "This file is not a TrueType / OpenType font (.ttf, .otf) or is larger than 20 MB.",
     "FONT_ALREADY_EXISTS": "A font with this name already exists.",
-    "FONT_NOT_FOUND": "Font not found."
+    "FONT_NOT_FOUND": "Font not found.",
+    "INVALID_NAME": "Name not allowed: letters, digits, spaces, - and _ only (40 characters at most).",
+    "INVALID_COLORS": "These colors cannot be saved.",
+    "COLOR_SET_NOT_FOUND": "This color set no longer exists."
   },
   "warnings": {
     "INHERITED_SECTION_NOT_FOUND": "Section [{section}] inherits from [{parent}], which cannot be found.",
@@ -247,7 +250,20 @@
     "apply": "Apply",
     "cancel": "Cancel",
     "draftTitle": "Apply the color changes?",
-    "draftMessage": "The colors were changed in the Colors panel but not applied. Apply them, or go back to the colors you had before?"
+    "draftMessage": "The colors were changed in the Colors panel but not applied. Apply them, or go back to the colors you had before?",
+    "saveOpen": "Save as color set…",
+    "delete": "Delete",
+    "empty": "This theme changes no color of its base theme: nothing to save.",
+    "saveTitle": "Save as color set",
+    "name": "Name of the color set",
+    "exists": "A color set already has this name: it will be replaced.",
+    "saveHelp": "Saves the colors this theme changes compared with its base theme (changes in progress included).",
+    "save": "Save",
+    "replace": "Replace",
+    "saved": "Color set “{name}” saved.",
+    "deleteTitle": "Delete the color set?",
+    "deleteMessage": "Delete the color set “{name}”? A copy is kept in the backup folder.",
+    "deleted": "Color set “{name}” deleted."
   },
   "open": {
     "title": "Open a theme",

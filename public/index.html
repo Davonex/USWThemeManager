@@ -540,6 +540,15 @@
               This theme has no colors of its own.
             </p>
           </section>
+          <div class="color-set-actions">
+            <button id="color-set-save" type="button" class="btn btn-sm btn-save-as"
+              data-i18n="colorSets.saveOpen">Save as color set…</button>
+            <button id="color-set-delete" type="button" class="btn btn-sm btn-discard" disabled
+              data-i18n="colorSets.delete">Delete</button>
+          </div>
+          <p id="color-set-empty" class="edit-hint" hidden data-i18n="colorSets.empty">
+            This theme changes no color of its base theme: nothing to save.
+          </p>
           <div class="color-draft-actions">
             <button id="color-cancel" type="button" class="btn btn-sm btn-discard" disabled
               data-i18n="colorSets.cancel">Cancel</button>
@@ -799,6 +808,77 @@
     </div>
 
     <!-- Quitter l'édition avec des modifications non enregistrées -->
+    <!-- Enregistrer comme jeu de couleurs (bibliothèque COLOR_SETS_DIR) -->
+    <div
+      id="color-set-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="color-set-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <form id="color-set-form" class="modal-content" novalidate>
+          <div class="modal-header">
+            <h2 id="color-set-title" class="modal-title fs-5" data-i18n="colorSets.saveTitle">
+              Save as color set
+            </h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+              data-i18n-aria-label="about.close"></button>
+          </div>
+          <div class="modal-body">
+            <label class="form-label" for="color-set-name" data-i18n="colorSets.name">
+              Name of the color set
+            </label>
+            <input id="color-set-name" class="form-control" type="text" maxlength="40"
+              autocomplete="off" required
+              aria-describedby="color-set-help color-set-exists color-set-error" />
+            <div id="color-set-error" class="invalid-feedback" role="alert"></div>
+            <p id="color-set-exists" class="form-text text-warning mb-0" hidden
+              data-i18n="colorSets.exists">A color set already has this name: it will be replaced.</p>
+            <p id="color-set-help" class="form-text mb-0" data-i18n="colorSets.saveHelp">
+              Saves the colors this theme changes compared with its base theme.
+            </p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-exit" data-bs-dismiss="modal"
+              data-i18n="edit.cancel">Cancel</button>
+            <button id="color-set-submit" type="submit" class="btn btn-sm btn-save"
+              data-i18n="colorSets.save">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Supprimer un jeu de couleurs de la bibliothèque -->
+    <div
+      id="color-delete-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="color-delete-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 id="color-delete-title" class="modal-title fs-5" data-i18n="colorSets.deleteTitle">
+              Delete the color set?
+            </h2>
+          </div>
+          <div class="modal-body">
+            <p id="color-delete-message" class="mb-0"></p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-exit" data-bs-dismiss="modal"
+              data-i18n="edit.cancel">Cancel</button>
+            <button id="color-delete-confirm" type="button" class="btn btn-sm btn-discard"
+              data-i18n="colorSets.delete">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Brouillon de couleurs non appliqué (panneau Couleurs) : toujours une des deux réponses -->
     <div
       id="color-draft-dialog"

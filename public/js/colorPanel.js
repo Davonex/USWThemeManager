@@ -9,7 +9,7 @@
  * « Appliquer ») ; « Annuler » remet l'instantané, sans toucher aux autres modifications.
  * @module colorPanel
  */
-import { getColorSets, getThemeColors } from './api.js';
+import { deleteColorSet, getColorSets, getThemeColors, saveColorSet } from './api.js';
 import { colorChanges, toColorEdits } from './colorSets.js';
 import { t } from './i18n.js';
 
@@ -42,8 +42,19 @@ function swatch([r, g, b]) {
  * @param {() => string[]} options.themes  Thèmes utilisables (sources possibles).
  * @param {() => void} options.onColorsChange  Couleurs changées : aperçu à redemander.
  * @param {(error: unknown) => void} options.onError
+ * @param {(input: HTMLInputElement, errorBox: HTMLElement, error: unknown) => void} options.onNameError
+ *   Nom refusé par le serveur : message sous le champ.
+ * @param {(text: string) => void} options.onMessage  Message bref dans la barre des menus.
  */
-export function createColorPanel({ session, preview, themes, onColorsChange, onError }) {
+export function createColorPanel({
+  session,
+  preview,
+  themes,
+  onColorsChange,
+  onError,
+  onNameError,
+  onMessage,
+}) {
   const { Modal } = /** @type {any} */ (window).bootstrap;
   const byId = (/** @type {string} */ id) =>
     /** @type {HTMLElement} */ (document.getElementById(id));
@@ -55,8 +66,19 @@ export function createColorPanel({ session, preview, themes, onColorsChange, onE
     apply: /** @type {HTMLButtonElement} */ (byId('color-apply')),
     cancel: /** @type {HTMLButtonElement} */ (byId('color-cancel')),
     draftDialog: byId('color-draft-dialog'),
+    saveSet: /** @type {HTMLButtonElement} */ (byId('color-set-save')),
+    deleteSet: /** @type {HTMLButtonElement} */ (byId('color-set-delete')),
+    empty: byId('color-set-empty'),
+    setName: /** @type {HTMLInputElement} */ (byId('color-set-name')),
+    setError: byId('color-set-error'),
+    setExists: byId('color-set-exists'),
+    setSubmit: /** @type {HTMLButtonElement} */ (byId('color-set-submit')),
+    deleteMessage: byId('color-delete-message'),
+    deleteConfirm: /** @type {HTMLButtonElement} */ (byId('color-delete-confirm')),
   };
   const draftDialog = Modal.getOrCreateInstance(el.draftDialog);
+  const setDialog = Modal.getOrCreateInstance(byId('color-set-dialog'));
+  const deleteDialog = Modal.getOrCreateInstance(byId('color-delete-dialog'));
 
   /** Section Colors de la session à l'ouverture du panneau (ou au dernier « Appliquer »). */
   let snapshot = session.section('Colors');
@@ -70,10 +92,47 @@ export function createColorPanel({ session, preview, themes, onColorsChange, onE
 
   const hasDraft = () => !sameSection(session.section('Colors'), snapshot);
 
+  /** Jeu de la bibliothèque choisi dans « Partir de… », ou null. */
+  const chosenSet = () =>
+    el.source.value.startsWith(SET_PREFIX) ? el.source.value.slice(SET_PREFIX.length) : null;
+
   function refresh() {
     const draft = hasDraft();
     el.apply.disabled = !draft;
     el.cancel.disabled = !draft;
+    // Jeu enregistrable : la signature de couleurs du thème (brouillon compris) n'est pas vide.
+    const shown = preview();
+    const isEmpty = !shown || Object.keys(shown.themeColors).length === 0;
+    el.saveSet.disabled = isEmpty;
+    el.empty.hidden = !shown || !isEmpty;
+    el.deleteSet.disabled = chosenSet() === null;
+  }
+
+  /**
+   * Relit la bibliothèque ; `wanted` est choisi dans « Partir de… » s'il existe encore.
+   * @param {string} wanted  Valeur de la liste (ex. « set:Or et nuit »), '' : aucune.
+   */
+  async function loadLibrary(wanted) {
+    try {
+      library = (await getColorSets()).data.sets;
+    } catch (error) {
+      library = [];
+      onError(error);
+    }
+    fillSources();
+    if ([...el.source.options].some((option) => option.value === wanted)) {
+      el.source.value = wanted;
+    }
+    refresh();
+    await onSourceChange();
+  }
+
+  /** Nom saisi déjà pris (casse ignorée, comme les noms de fichiers Windows) ? */
+  function updateExists() {
+    const name = el.setName.value.trim().toLowerCase();
+    const exists = library.some((set) => set.name.toLowerCase() === name);
+    el.setExists.hidden = !exists;
+    el.setSubmit.textContent = t(exists ? 'colorSets.replace' : 'colorSets.save');
   }
 
   /** @param {import('./colorSets.js').ColorChange[] | null} changes  null : aucune source. */
@@ -198,6 +257,7 @@ export function createColorPanel({ session, preview, themes, onColorsChange, onE
   }
 
   el.source.addEventListener('change', () => {
+    refresh();
     onSourceChange();
   });
   el.take.addEventListener('click', () => {
@@ -212,19 +272,65 @@ export function createColorPanel({ session, preview, themes, onColorsChange, onE
   el.apply.addEventListener('click', commit);
   el.cancel.addEventListener('click', revert);
 
+  // Enregistrer comme jeu : la signature de couleurs du thème, brouillon compris.
+  el.saveSet.addEventListener('click', () => {
+    const shown = preview();
+    if (!shown) return;
+    el.setName.value = chosenSet() ?? shown.theme;
+    el.setName.classList.remove('is-invalid');
+    updateExists();
+    setDialog.show();
+  });
+  byId('color-set-dialog').addEventListener('shown.bs.modal', () => el.setName.select());
+  el.setName.addEventListener('input', () => {
+    el.setName.classList.remove('is-invalid');
+    updateExists();
+  });
+  byId('color-set-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const shown = preview();
+    if (!shown || el.setSubmit.disabled) return;
+    const name = el.setName.value.trim();
+    el.setSubmit.disabled = true;
+    try {
+      await saveColorSet(name, shown.themeColors);
+      setDialog.hide();
+      onMessage(t('colorSets.saved', { name }));
+      await loadLibrary(`${SET_PREFIX}${name}`);
+    } catch (error) {
+      onNameError(el.setName, el.setError, error);
+    } finally {
+      el.setSubmit.disabled = false;
+    }
+  });
+
+  // Supprimer le jeu choisi dans « Partir de… » (copie gardée dans BACKUP_DIR).
+  el.deleteSet.addEventListener('click', () => {
+    const name = chosenSet();
+    if (!name) return;
+    el.deleteMessage.textContent = t('colorSets.deleteMessage', { name });
+    deleteDialog.show();
+  });
+  el.deleteConfirm.addEventListener('click', async () => {
+    const name = chosenSet();
+    deleteDialog.hide();
+    if (!name) return;
+    try {
+      await deleteColorSet(name);
+      onMessage(t('colorSets.deleted', { name }));
+    } catch (error) {
+      onError(error);
+    }
+    await loadLibrary('');
+  });
+
   return {
     /** Ouverture du bloc Couleurs : instantané des couleurs, sources relues. */
     async begin() {
       snapshot = session.section('Colors');
+      fillSources();
       refresh();
-      fillSources();
-      try {
-        library = (await getColorSets()).data.sets;
-      } catch (error) {
-        library = [];
-        onError(error);
-      }
-      fillSources();
+      await loadLibrary('');
     },
     /** Modifications oubliées (enregistrées ou abandonnées) : plus de brouillon. */
     forget() {

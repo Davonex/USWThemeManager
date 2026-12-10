@@ -1036,3 +1036,10 @@ html {
   padding-block: 0.75rem;
   background: var(--bs-offcanvas-bg, inherit);
 }
+
+.color-set-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+}
