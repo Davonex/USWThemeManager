@@ -297,6 +297,24 @@ export const getFonts = () => getJson('/fonts');
 export const importFont = (name, regular, bold) =>
   sendJson('POST', '/fonts', { name, regular, ...(bold ? { bold } : {}) });
 
+/**
+ * Importe une image (PNG ou JPEG, en base64) comme fond d'un écran : copiée dans le dossier
+ * du skin. `value` est le nom du fichier créé.
+ * @param {string} theme
+ * @param {string} skin
+ * @param {string} screen
+ * @param {string} name  Nom choisi, sans préfixe ni extension.
+ * @param {string} data  Fichier image en base64.
+ * @returns {Promise<{ data: { value: string, width: number, height: number,
+ *   warnings: ('NOT_4_3' | 'TOO_SMALL')[] } }>}
+ */
+export const importBackground = (theme, skin, screen, name, data) =>
+  sendJson(
+    'POST',
+    `/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/backgrounds`,
+    { screen, name, data },
+  );
+
 /** @typedef {Record<string, [number, number, number]>} ColorSet  Nom de couleur → R V B. */
 /**
  * @typedef {object} ColorSetList

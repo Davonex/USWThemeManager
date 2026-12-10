@@ -52,6 +52,10 @@
     "INVALID_FONT_NAME": "Nom invalide : lettres, chiffres, espaces, - et _ (40 caractères maximum).",
     "INVALID_FONT_FILE": "Ce fichier n'est pas une police TrueType / OpenType (.ttf, .otf) ou dépasse 20 Mo.",
     "FONT_ALREADY_EXISTS": "Une police porte déjà ce nom.",
+    "INVALID_IMAGE": "Ce fichier n'est pas une image PNG ou JPEG valide.",
+    "IMAGE_TOO_LARGE": "Cette image est trop volumineuse (20 Mo au plus).",
+    "INVALID_FILE_NAME": "Nom de fichier invalide : lettres, chiffres, espaces, - et _ seulement (40 caractères au plus).",
+    "BACKGROUND_EXISTS": "Une image porte déjà ce nom dans le dossier du skin.",
     "FONT_NOT_FOUND": "Police introuvable.",
     "INVALID_NAME": "Nom refusé : lettres, chiffres, espaces, - et _ seulement (40 caractères au plus).",
     "INVALID_COLORS": "Ces couleurs ne peuvent pas être enregistrées.",
@@ -211,6 +215,22 @@
     "unsavedTitle": "Enregistrer les modifications ?",
     "unsavedMessage": "Vos modifications ne sont pas enregistrées. Les enregistrer avant de continuer, ou les abandonner ?",
     "noElement": "(aucun)"
+  },
+  "backgroundImport": {
+    "open": "Importer une image…",
+    "readOnly": "Ce thème est dans le dossier du jeu : utilisez d'abord « Enregistrer sous ».",
+    "title": "Importer une image de fond",
+    "file": "Fichier image (.png, .jpg)",
+    "name": "Nom",
+    "finalName": "Fichier enregistré dans le dossier du skin",
+    "help": "L'image est copiée dans le dossier du skin, puis utilisée comme fond de cet écran. Idéal : format 4:3, au moins 800×600.",
+    "submit": "Importer",
+    "missing": "Choisissez un fichier image et saisissez un nom.",
+    "done": "Image « {file} » importée. Cliquez sur Enregistrer pour écrire la modification.",
+    "warnings": {
+      "NOT_4_3": "L'image fait {width}×{height} : pas en 4:3, elle sera déformée.",
+      "TOO_SMALL": "L'image fait {width}×{height} : plus petite que 800×600, elle peut paraître floue."
+    }
   },
   "fonts": {
     "importOpen": "Importer une police…",

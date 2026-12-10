@@ -52,6 +52,10 @@
     "INVALID_FONT_NAME": "Invalid name: letters, digits, spaces, - and _ (40 characters max).",
     "INVALID_FONT_FILE": "This file is not a TrueType / OpenType font (.ttf, .otf) or is larger than 20 MB.",
     "FONT_ALREADY_EXISTS": "A font with this name already exists.",
+    "INVALID_IMAGE": "This file is not a valid PNG or JPEG image.",
+    "IMAGE_TOO_LARGE": "This image is too large (20 MB at most).",
+    "INVALID_FILE_NAME": "Invalid file name: letters, digits, spaces, - and _ only (40 characters at most).",
+    "BACKGROUND_EXISTS": "An image with this name already exists in the skin folder.",
     "FONT_NOT_FOUND": "Font not found.",
     "INVALID_NAME": "Name not allowed: letters, digits, spaces, - and _ only (40 characters at most).",
     "INVALID_COLORS": "These colors cannot be saved.",
@@ -211,6 +215,22 @@
     "unsavedTitle": "Save your changes?",
     "unsavedMessage": "Your changes have not been saved. Save them before leaving, or discard them?",
     "noElement": "(none)"
+  },
+  "backgroundImport": {
+    "open": "Import an image…",
+    "readOnly": "This theme is in the game folder: use “Save as” first.",
+    "title": "Import a background image",
+    "file": "Image file (.png, .jpg)",
+    "name": "Name",
+    "finalName": "File saved in the skin folder",
+    "help": "The image is copied into the skin folder, then used as this screen's background. Best size: 4:3, at least 800×600.",
+    "submit": "Import",
+    "missing": "Choose an image file and enter a name.",
+    "done": "Image “{file}” imported. Click Save to write the change.",
+    "warnings": {
+      "NOT_4_3": "The image is {width}×{height}: not 4:3, it will be stretched.",
+      "TOO_SMALL": "The image is {width}×{height}: smaller than 800×600, it may look blurry."
+    }
   },
   "fonts": {
     "importOpen": "Import a font…",

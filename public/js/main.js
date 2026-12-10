@@ -13,11 +13,13 @@ import {
   getPinnedEdit,
   getPreview,
   getThemes,
+  importBackground,
   importFont,
   saveTheme,
   saveThemeAs,
 } from './api.js';
 import { initAboutDialog, initLanguageItems } from './appMenu.js';
+import { backgroundPrefix, suggestBackgroundName } from './backgroundName.js';
 import { createColorPanel } from './colorPanel.js';
 import { createEditPanel } from './editPanel.js';
 import { createEditSession, hitAt, SCREEN_SELECTION, sectionBox } from './editState.js';
@@ -139,6 +141,7 @@ function renderScreen() {
   );
   renderTypography(byId('edit-typography'), screen?.elements ?? null, preview?.fontNames ?? []);
   if (preview) panel.update(preview, screen?.elements ?? [], screen, backgrounds);
+  updateBackgroundImport(fullScreen);
   shown = { screen, message };
   drawCurrent();
 }
@@ -280,6 +283,75 @@ async function submitFontImport(event) {
     await loadGameFonts();
     await loadPreview(selectors.current());
     flashStatus(t('fonts.imported', { name, n: data.index }));
+  } catch (error) {
+    const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
+    errorBox.textContent = t(`errors.${code}`);
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+// ---------- Import d'une image de fond ----------
+
+const backgroundImportDialog = Modal.getOrCreateInstance(byId('background-import-dialog'));
+const backgroundImportFile = /** @type {HTMLInputElement} */ (byId('background-import-file'));
+const backgroundImportName = /** @type {HTMLInputElement} */ (byId('background-import-name'));
+
+/**
+ * Bouton « Importer une image » : caché si l'écran n'a pas de fond, grisé pour un thème du jeu.
+ * @param {import('./api.js').ScreenPreview | null} screen
+ */
+function updateBackgroundImport(screen) {
+  const button = buttonById('edit-background-import');
+  const canWrite = preview?.isWritable ?? false;
+  button.hidden = !screen?.texture;
+  button.disabled = !canWrite;
+  button.title = preview && !canWrite ? t('backgroundImport.readOnly') : '';
+}
+
+/** Nom final affiché : `[préfixe]nom.ext`, l'extension suivant le type du fichier choisi. */
+function showBackgroundFinalName() {
+  const file = backgroundImportFile.files?.[0];
+  const extension = file?.type === 'image/png' ? 'png' : 'jpg';
+  const name = backgroundImportName.value.trim();
+  byId('background-import-final').textContent = name
+    ? `[${backgroundPrefix(activeScreen())}]${name}.${extension}`
+    : '';
+}
+
+/** @param {SubmitEvent} event */
+async function submitBackgroundImport(event) {
+  event.preventDefault();
+  const file = backgroundImportFile.files?.[0];
+  const name = backgroundImportName.value.trim();
+  const errorBox = byId('background-import-error');
+  errorBox.textContent = '';
+  const texture = preview?.screens[activeScreen()]?.texture;
+  if (!preview || !texture) return;
+  if (!file || !name) {
+    errorBox.textContent = t('backgroundImport.missing');
+    return;
+  }
+  const submit = buttonById('background-import-submit');
+  submit.disabled = true;
+  try {
+    const { data } = await importBackground(
+      preview.theme,
+      preview.skin,
+      activeScreen(),
+      name,
+      await readBase64(file),
+    );
+    backgroundImportDialog.hide();
+    backgroundsKey = '';
+    await loadBackgrounds();
+    session.setBackground(texture, data.value);
+    updateEditButtons();
+    schedulePreview();
+    const warnings = data.warnings.map((code) =>
+      t(`backgroundImport.warnings.${code}`, { width: data.width, height: data.height }),
+    );
+    flashStatus([t('backgroundImport.done', { file: data.value }), ...warnings].join(' '));
   } catch (error) {
     const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
     errorBox.textContent = t(`errors.${code}`);
@@ -1036,6 +1108,21 @@ byId('new-form').addEventListener('submit', async (event) => {
     updateEditButtons();
   }
 });
+byId('edit-background-import').addEventListener('click', () => {
+  /** @type {HTMLFormElement} */ (byId('background-import-form')).reset();
+  byId('background-import-error').textContent = '';
+  showBackgroundFinalName();
+  backgroundImportDialog.show();
+});
+backgroundImportFile.addEventListener('change', () => {
+  const file = backgroundImportFile.files?.[0];
+  if (file) backgroundImportName.value = suggestBackgroundName(file.name);
+  showBackgroundFinalName();
+});
+backgroundImportName.addEventListener('input', showBackgroundFinalName);
+byId('background-import-form').addEventListener('submit', (event) =>
+  submitBackgroundImport(/** @type {SubmitEvent} */ (event)),
+);
 byId('font-import-form').addEventListener('submit', (event) =>
   submitFontImport(/** @type {SubmitEvent} */ (event)),
 );

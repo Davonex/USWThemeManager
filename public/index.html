@@ -306,6 +306,9 @@
                   <span id="edit-background-texture" class="edit-texture-name"></span>
                 </label>
                 <select id="edit-background" class="form-select form-select-sm"></select>
+                <button id="edit-background-import" type="button"
+                  class="btn btn-sm btn-outline-secondary mt-2"
+                  data-i18n="backgroundImport.open">Import an image…</button>
               </div>
               <div id="edit-dialog-field" class="edit-fields" hidden>
                 <label class="form-label" for="edit-dialog">
@@ -803,6 +806,51 @@
               data-i18n="edit.cancel">Cancel</button>
             <button id="font-import-submit" type="submit" class="btn btn-sm btn-save"
               data-i18n="fonts.import">Import</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Importer une image (.png, .jpg) comme fond de l'écran affiché -->
+    <div
+      id="background-import-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="background-import-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <form id="background-import-form" class="modal-content" novalidate>
+          <div class="modal-header">
+            <h2 id="background-import-title" class="modal-title fs-5"
+              data-i18n="backgroundImport.title">Import a background image</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+              data-i18n-aria-label="about.close"></button>
+          </div>
+          <div class="modal-body">
+            <label class="form-label" for="background-import-file"
+              data-i18n="backgroundImport.file">Image file (.png, .jpg)</label>
+            <input id="background-import-file" class="form-control" type="file"
+              accept=".png,.jpg,.jpeg" required />
+            <label class="form-label mt-3" for="background-import-name"
+              data-i18n="backgroundImport.name">Name</label>
+            <input id="background-import-name" class="form-control" type="text" maxlength="40"
+              autocomplete="off" required />
+            <p class="form-text mb-0">
+              <span data-i18n="backgroundImport.finalName">File saved in the skin folder</span> :
+              <code id="background-import-final"></code>
+            </p>
+            <div id="background-import-error" class="invalid-feedback d-block" role="alert"></div>
+            <p class="form-text mb-0" data-i18n="backgroundImport.help">
+              The image is copied into the skin folder.
+            </p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-exit" data-bs-dismiss="modal"
+              data-i18n="edit.cancel">Cancel</button>
+            <button id="background-import-submit" type="submit" class="btn btn-sm btn-save"
+              data-i18n="backgroundImport.submit">Import</button>
           </div>
         </form>
       </div>
