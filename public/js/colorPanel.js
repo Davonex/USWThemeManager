@@ -12,6 +12,7 @@
 import { deleteColorSet, getColorSets, getThemeColors, saveColorSet } from './api.js';
 import { colorChanges, toColorEdits } from './colorSets.js';
 import { t } from './i18n.js';
+import { renderWarnings } from './previewInfo.js';
 
 /** Préfixes des valeurs de la liste « Partir de… ». */
 const SET_PREFIX = 'set:';
@@ -61,6 +62,7 @@ export function createColorPanel({
   const el = {
     source: /** @type {HTMLSelectElement} */ (byId('color-source')),
     changes: byId('color-changes'),
+    warnings: byId('color-warnings'),
     noChange: byId('color-no-change'),
     take: /** @type {HTMLButtonElement} */ (byId('color-take')),
     apply: /** @type {HTMLButtonElement} */ (byId('color-apply')),
@@ -84,6 +86,9 @@ export function createColorPanel({
   let snapshot = session.section('Colors');
   /** @type {{ name: string, colors: import('./api.js').ColorSet }[]} */
   let library = [];
+  /** Avertissements de la bibliothèque (fichiers illisibles, lignes ignorées). */
+  /** @type {import('./api.js').ThemeWarning[]} */
+  let libraryWarnings = [];
   /** Différences du jeu choisi, prêtes à être reprises. */
   /** @type {import('./colorSets.js').ColorChange[]} */
   let pending = [];
@@ -114,9 +119,10 @@ export function createColorPanel({
    */
   async function loadLibrary(wanted) {
     try {
-      library = (await getColorSets()).data.sets;
+      ({ sets: library, warnings: libraryWarnings } = (await getColorSets()).data);
     } catch (error) {
       library = [];
+      libraryWarnings = [];
       onError(error);
     }
     fillSources();
@@ -197,22 +203,45 @@ export function createColorPanel({
     showChanges(null);
   }
 
+  /**
+   * Avertissements de la source choisie (lignes ignorées d'un jeu, couleurs invalides d'un
+   * thème), sous la liste « Partir de… ».
+   * @param {import('./api.js').ThemeWarning[]} warnings
+   */
+  function showSourceWarnings(warnings) {
+    el.warnings.hidden = warnings.length === 0;
+    renderWarnings(el.warnings, warnings);
+  }
+
   async function onSourceChange() {
     const value = el.source.value;
     const id = ++sourceRequest;
     const shown = preview();
     if (!value || !shown) {
       showChanges(null);
+      showSourceWarnings([]);
       return;
     }
     try {
-      const colors = value.startsWith(SET_PREFIX)
-        ? (library.find((set) => `${SET_PREFIX}${set.name}` === value)?.colors ?? {})
-        : (await getThemeColors(value.slice(THEME_PREFIX.length))).data.colors;
+      /** @type {{ colors: import('./api.js').ColorSet, warnings: import('./api.js').ThemeWarning[] }} */
+      let source;
+      if (value.startsWith(SET_PREFIX)) {
+        const name = value.slice(SET_PREFIX.length);
+        source = {
+          colors: library.find((set) => set.name === name)?.colors ?? {},
+          warnings: libraryWarnings.filter((warning) => warning.params.colorSet === name),
+        };
+      } else {
+        source = (await getThemeColors(value.slice(THEME_PREFIX.length))).data;
+      }
       if (id !== sourceRequest) return;
-      showChanges(colorChanges(shown.editableColors, colors));
+      showChanges(colorChanges(shown.editableColors, source.colors));
+      showSourceWarnings(source.warnings);
     } catch (error) {
-      if (id === sourceRequest) showChanges(null);
+      if (id === sourceRequest) {
+        showChanges(null);
+        showSourceWarnings([]);
+      }
       onError(error);
     }
   }

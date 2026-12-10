@@ -1043,3 +1043,8 @@ html {
   gap: 0.5rem;
   margin-block-start: 0.75rem;
 }
+
+.color-warnings {
+  margin: 0;
+  font-size: var(--text-small);
+}

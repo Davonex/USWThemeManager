@@ -586,14 +586,18 @@ export function createEditPanel(el, callbacks) {
     const others = names.filter((name) => !ownNames.includes(name));
     el.noColors.hidden = names.length > 0;
     const signature = `${own.join(',')}|${others.join(',')}`;
-    if (signature !== colorNames) {
+    // Pendant un réglage (sélecteur de couleur actif), les lignes ne bougent pas : une couleur
+    // héritée qui change de valeur rejoint le haut de la liste au prochain aperçu.
+    if (signature !== colorNames && !el.colors.contains(document.activeElement)) {
       colorNames = signature;
+      const wasOpen = el.colors.querySelector('details')?.open ?? false;
       const children = own.map(colorRow);
       if (others.length > 0) {
         const more = document.createElement('details');
         more.className = 'edit-more-colors';
-        // Pas de couleur propre : les autres sont les seules, on les montre.
-        more.open = own.length === 0;
+        // Pas de couleur propre : les autres sont les seules, on les montre ; sinon le bloc
+        // reste comme l'utilisateur l'a laissé.
+        more.open = own.length === 0 || wasOpen;
         const summary = document.createElement('summary');
         summary.textContent = t('edit.otherColors', { n: others.length });
         more.append(summary, ...others.map(colorRow));

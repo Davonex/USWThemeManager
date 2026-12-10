@@ -60,6 +60,21 @@ describe('loadConfig', () => {
       'pc',
     ]);
   });
+  it('COLOR_SETS_DIR dans USDX_DIR ou THEMES_DIR : refusé au démarrage', () => {
+    const themes = path.resolve('travail-themes');
+    const usdx = path.resolve('jeu-usdx');
+    assert.throws(
+      () => loadConfig({ THEMES_DIR: themes, COLOR_SETS_DIR: themes }),
+      /COLOR_SETS_DIR/,
+    );
+    assert.throws(
+      () => loadConfig({ USDX_DIR: usdx, COLOR_SETS_DIR: path.join(usdx, 'jeux') }),
+      /COLOR_SETS_DIR/,
+    );
+    assert.doesNotThrow(() =>
+      loadConfig({ THEMES_DIR: themes, COLOR_SETS_DIR: path.resolve('jeux') }),
+    );
+  });
 });
 
 describe('isLoopbackHost', () => {

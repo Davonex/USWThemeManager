@@ -724,7 +724,9 @@ function showNameError(input, errorBox, error) {
   input.focus();
 }
 
-function openSaveAs() {
+async function openSaveAs() {
+  // Brouillon de couleurs non appliqué : la question vient avant la fenêtre.
+  await colorPanel.settle();
   if (!preview) return;
   saveAsName.value = `${preview.theme}-copie`;
   saveAsName.classList.remove('is-invalid');
@@ -744,6 +746,7 @@ async function submitSaveAs(event) {
       edits: session.skinEdits(),
     });
     session.reset();
+    colorPanel.forget();
     saveAsDialog.hide();
     // Le nouveau thème devient le thème affiché et édité.
     selectors.rememberTheme(name);
@@ -777,6 +780,11 @@ document.addEventListener('keydown', (event) => {
   if (event.ctrlKey && event.key === '0') {
     event.preventDefault();
     viewport.fit();
+    return;
+  }
+  // Échap dans une fenêtre : il ne ferme que la fenêtre (Bootstrap l'a déjà masquée, la
+  // classe `show` n'est plus là pour le savoir).
+  if (event.key === 'Escape' && event.target instanceof Element && event.target.closest('.modal')) {
     return;
   }
   // Échap avec le panneau Thème ouvert le ferme (Bootstrap le fait déjà quand le focus est

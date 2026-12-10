@@ -126,6 +126,16 @@ export function loadConfig(env = process.env) {
   const themesDir = optionalDir(env.THEMES_DIR);
   const inUsdx = (/** @type {string} */ name) => (usdxDir ? path.join(usdxDir, name) : null);
   const fontsDir = findFontsDir(env, usdxDir);
+  const colorSetsDir = path.resolve(PROJECT_ROOT, env.COLOR_SETS_DIR?.trim() || 'color-sets');
+  // La bibliothèque écrit et supprime des fichiers : jamais dans le jeu ni dans les thèmes.
+  for (const [name, dir] of [
+    ['USDX_DIR', usdxDir],
+    ['THEMES_DIR', themesDir],
+  ]) {
+    if (dir && isInside(colorSetsDir, dir)) {
+      throw new Error(`COLOR_SETS_DIR must not be inside ${name}: ${colorSetsDir}`);
+    }
+  }
 
   return Object.freeze({
     port,
@@ -134,7 +144,7 @@ export function loadConfig(env = process.env) {
     themeDirs: themeSearchDirs(themesDir, usdxDir),
     themesDir,
     backupDir: path.resolve(PROJECT_ROOT, env.BACKUP_DIR?.trim() || 'backups'),
-    colorSetsDir: path.resolve(PROJECT_ROOT, env.COLOR_SETS_DIR?.trim() || 'color-sets'),
+    colorSetsDir,
     fontsDir,
     // Le dossier du jeu reste en lecture seule : import seulement ailleurs (%APPDATA%…).
     fontsWritable: fontsDir !== null && !(usdxDir && isInside(fontsDir, usdxDir)),
