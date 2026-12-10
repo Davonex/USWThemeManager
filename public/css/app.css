@@ -995,3 +995,44 @@ html {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Panneau Couleurs : partir d'un jeu, différences, Appliquer / Annuler ---------- */
+
+.color-source {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.color-changes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.color-change {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.color-change .palette-note {
+  width: 1.75rem;
+}
+
+.color-change-arrow {
+  color: var(--coulisse);
+}
+
+.color-draft-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+  background: var(--bs-offcanvas-bg, inherit);
+}

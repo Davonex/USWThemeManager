@@ -235,6 +235,20 @@
     "fonts": "Polices du jeu",
     "fontApply": "Police de tout le thème"
   },
+  "colorSets": {
+    "source": "Partir de…",
+    "choose": "Choisir un jeu de couleurs ou un thème…",
+    "library": "Jeux de couleurs",
+    "themes": "Thèmes",
+    "noChange": "Aucune différence avec les couleurs du thème.",
+    "newColor": "(nouvelle)",
+    "take": "Reprendre ces couleurs",
+    "tint": "Teinte du skin",
+    "apply": "Appliquer",
+    "cancel": "Annuler",
+    "draftTitle": "Appliquer les changements de couleurs ?",
+    "draftMessage": "Les couleurs ont été changées dans le panneau Couleurs sans être appliquées. Les appliquer, ou revenir aux couleurs d’avant ?"
+  },
   "open": {
     "title": "Ouvrir un thème",
     "submit": "Ouvrir"

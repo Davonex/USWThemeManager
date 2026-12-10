@@ -235,6 +235,20 @@
     "fonts": "Game fonts",
     "fontApply": "Font for the whole theme"
   },
+  "colorSets": {
+    "source": "Start from…",
+    "choose": "Choose a color set or a theme…",
+    "library": "Color sets",
+    "themes": "Themes",
+    "noChange": "No difference with the theme colors.",
+    "newColor": "(new)",
+    "take": "Take these colors",
+    "tint": "Skin tint",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "draftTitle": "Apply the color changes?",
+    "draftMessage": "The colors were changed in the Colors panel but not applied. Apply them, or go back to the colors you had before?"
+  },
   "open": {
     "title": "Open a theme",
     "submit": "Open"

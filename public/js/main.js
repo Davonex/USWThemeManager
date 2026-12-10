@@ -18,6 +18,7 @@ import {
   saveThemeAs,
 } from './api.js';
 import { initAboutDialog, initLanguageItems } from './appMenu.js';
+import { createColorPanel } from './colorPanel.js';
 import { createEditPanel } from './editPanel.js';
 import { createEditSession, hitAt, SCREEN_SELECTION, sectionBox } from './editState.js';
 import { setGameFonts } from './fontRegistry.js';
@@ -76,6 +77,17 @@ let previewTimer;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let statusTimer;
 const session = createEditSession();
+// Panneau Thème → Couleurs : partir d'un jeu de couleurs, brouillon Appliquer / Annuler.
+const colorPanel = createColorPanel({
+  session,
+  preview: () => preview,
+  themes: () => selectors.usableThemes().map((entry) => entry.name),
+  onColorsChange() {
+    updateEditButtons();
+    schedulePreview();
+  },
+  onError: (error) => showError(error),
+});
 /** Réglages de la grille (Paramètres → Grille), mémorisés dans le navigateur. */
 const storage = browserStorage();
 let gridSettings = readGridSettings(storage);
@@ -156,10 +168,11 @@ async function loadPreview({ theme, skin, color, lang }) {
     preview = data;
     await loadBackgrounds();
     if (id !== requestId) return;
-    // Couleur du jeu sans effet : les couleurs propres au thème prennent la place des
-    // couleurs standards (ColorDark…). Sinon, standards en haut, couleurs du thème en dessous.
-    renderPalette(byId('palette'), data.usesSkinColor ? data.palette : data.themeColors);
-    renderPalette(byId('theme-colors'), data.usesSkinColor ? data.themeColors : {});
+    // Palette de la teinte (ColorDark…) seulement si le thème l'utilise ; les couleurs du
+    // thème ne sont montrées qu'une fois, dans l'éditeur du panneau Couleurs.
+    byId('tint-section').hidden = !data.usesSkinColor;
+    renderPalette(byId('palette'), data.usesSkinColor ? data.palette : {});
+    colorPanel.refresh();
     selectors.setColorUseful(data.usesSkinColor);
     showWarnings(data.warnings);
   } catch (error) {
@@ -503,12 +516,14 @@ function askUnsaved() {
  * @returns {Promise<boolean>} false : on reste où l'on est.
  */
 async function confirmLeave() {
+  await colorPanel.settle();
   if (!session.isDirty()) return true;
   const choice = await askUnsaved();
   if (choice === 'save') return save();
   if (choice === 'cancel') return false;
   // Abandon : l'aperçu contenait les modifications, on le redemande sans elles.
   session.reset();
+  colorPanel.forget();
   byId('font-apply-result').textContent = '';
   setStatus('', false);
   updateEditButtons();
@@ -666,6 +681,7 @@ async function applyFontToTheme(font, from) {
 
 /** @returns {Promise<boolean>} true si tout est enregistré. */
 async function save() {
+  await colorPanel.settle();
   if (!preview || !session.isDirty()) return true;
   isSaving = true;
   updateEditButtons();
@@ -676,6 +692,7 @@ async function save() {
       version: preview.skinVersion,
     });
     session.reset();
+    colorPanel.forget();
     byId('font-apply-result').textContent = '';
     // Les images gardées en mémoire portent les mêmes adresses qu'avant l'enregistrement :
     // on les oublie pour afficher les fonds enregistrés.
@@ -760,7 +777,18 @@ document.addEventListener('keydown', (event) => {
     viewport.fit();
     return;
   }
-  if (event.key === 'Escape' && panel.selected() && !document.querySelector('.modal.show')) {
+  // Échap avec le panneau Thème ouvert le ferme (Bootstrap le fait déjà quand le focus est
+  // dedans) sans désélectionner l'élément.
+  if (event.key === 'Escape' && themePanel.isOpen() && !document.querySelector('.modal.show')) {
+    if (!byId('theme-panel').contains(document.activeElement)) themePanel.close();
+    return;
+  }
+  if (
+    event.key === 'Escape' &&
+    panel.selected() &&
+    !document.querySelector('.modal.show') &&
+    !themePanel.isOpen()
+  ) {
     selectText(null);
   }
 });
@@ -832,6 +860,7 @@ const panel = createEditPanel(
     },
     onColorChange(name, value) {
       session.set('Colors', name, value);
+      colorPanel.refresh();
       updateEditButtons();
       schedulePreview();
     },
@@ -923,7 +952,14 @@ function openFontImport() {
 byId('font-import-open').addEventListener('click', openFontImport);
 byId('menu-font-import').addEventListener('click', openFontImport);
 // Menu Thème : panneau à droite.
-const themePanel = createThemePanel(byId('theme-panel'));
+const themePanel = createThemePanel(byId('theme-panel'), {
+  onOpen(name) {
+    if (name === 'colors') colorPanel.begin();
+  },
+  async beforeLeave(name) {
+    if (name === 'colors') await colorPanel.settle();
+  },
+});
 byId('menu-colors').addEventListener('click', () => themePanel.open('colors'));
 byId('menu-fonts').addEventListener('click', () => themePanel.open('fonts'));
 byId('menu-font-apply').addEventListener('click', () => themePanel.open('fontApply'));
@@ -1000,6 +1036,7 @@ byId('show-under').addEventListener('change', (event) => {
 onLanguageChange(() => {
   selectors.translate();
   themePanel.translate();
+  colorPanel.translate();
   panel.reset();
   if (preview) selectors.setColorUseful(preview.usesSkinColor);
   if (preview) showWarnings(preview.warnings);
