@@ -34,6 +34,7 @@ export function createApiRouter({ library, languages, fonts, writer, colorSets }
   router.post('/themes/:theme/font-change', themes.fontChange);
   router.post('/themes/:theme/pinned-edit', themes.pinnedEdit);
   router.get('/themes/:theme/skins/:skin/backgrounds', themes.backgrounds);
+  router.post('/themes/:theme/skins/:skin/backgrounds', themes.importBackground);
   router.get('/themes/:theme/skins/:skin/textures/:texture', themes.texture);
   const fontRoutes = createFontsController(fonts);
   router.get('/color-sets', sets.list);

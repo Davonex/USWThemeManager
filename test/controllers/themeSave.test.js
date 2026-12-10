@@ -173,3 +173,99 @@ describe('API d’enregistrement des thèmes', () => {
     assert.match(text, /MainBG\s*= \.\.\/Modern\/\[bg-main\]blue\.jpg/);
   });
 });
+
+describe('API d’import d’une image de fond', () => {
+  /** @type {Awaited<ReturnType<typeof createThemeDirs>>} */
+  let dirs;
+  /** @type {Awaited<ReturnType<typeof startApp>>} */
+  let app;
+
+  before(async () => {
+    dirs = await createThemeDirs();
+    app = await startApp({
+      USDX_DIR: dirs.usdxDir,
+      THEMES_DIR: dirs.workDir,
+      BACKUP_DIR: path.join(dirs.workDir, '..', 'backups'),
+    });
+  });
+  after(async () => {
+    await app.close();
+    await dirs.cleanup();
+  });
+
+  /** PNG minimal : signature + bloc IHDR (taille seule), en base64. */
+  const pngBase64 = (/** @type {number} */ width, /** @type {number} */ height) => {
+    const bytes = new Uint8Array(8 + 4 + 4 + 8 + 5);
+    bytes.set([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    ]);
+    const view = new DataView(bytes.buffer);
+    view.setUint32(16, width);
+    view.setUint32(20, height);
+    return Buffer.from(bytes).toString('base64');
+  };
+
+  /**
+   * @param {string} skin
+   * @param {unknown} body
+   */
+  const post = (skin, body) =>
+    request(app.baseUrl, `/api/themes/NouvelAn/skins/${skin}/backgrounds`, {
+      method: 'POST',
+      headers,
+      body,
+    });
+
+  it('importe une image, qui apparaît ensuite dans la liste des fonds', async () => {
+    const result = await post('2026', {
+      screen: 'loading',
+      name: 'Neige',
+      data: pngBase64(1024, 768),
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.json.data.value, '[bg-load]Neige.png');
+    assert.equal(result.json.data.width, 1024);
+    assert.equal(result.text.includes(dirs.workDir), false, 'aucun chemin du disque');
+
+    const list = await request(
+      app.baseUrl,
+      '/api/themes/NouvelAn/skins/2026/backgrounds?kind=screen',
+    );
+    assert.equal(list.status, 200);
+    assert.ok(JSON.stringify(list.json.data).includes('[bg-load]Neige.png'));
+  });
+
+  it('refuse un thème du jeu (403)', async () => {
+    const result = await request(app.baseUrl, '/api/themes/Modern/skins/Blue/backgrounds', {
+      method: 'POST',
+      headers,
+      body: { screen: 'loading', name: 'Neige', data: pngBase64(1024, 768) },
+    });
+    assert.equal(result.status, 403);
+    assert.equal(result.json.error.code, 'THEME_READ_ONLY');
+  });
+
+  it('refuse un écran inconnu, un nom absent ou des données illisibles (400)', async () => {
+    const data = pngBase64(1024, 768);
+    for (const body of [
+      { screen: 'xxx', name: 'a', data },
+      { screen: 'loading', name: 5, data },
+      { screen: 'loading', name: 'a', data: 'pas du base64 !' },
+      { screen: 'loading', name: 'a' },
+    ]) {
+      const result = await post('2026', body);
+      assert.equal(result.status, 400);
+      assert.equal(result.json.error.code, 'INVALID_REQUEST');
+    }
+  });
+
+  it('refuse un corps de plus de 30 Mo (413 en JSON)', async () => {
+    const result = await post('2026', {
+      screen: 'loading',
+      name: 'Gros',
+      data: 'A'.repeat(31 * 1024 * 1024),
+    });
+    assert.equal(result.status, 413);
+    assert.ok(result.json.error);
+  });
+});

@@ -61,6 +61,8 @@ export function createApp(config, deps = {}) {
   app.use(createHostGuard(allowedHostnames(config)));
   // Import de polices : fichiers en base64 (2 × 20 Mo au plus) ; ailleurs 100 ko suffisent.
   app.use('/api/fonts', express.json({ limit: '60mb' }));
+  // Import d'une image de fond : base64 (20 Mo au plus une fois décodé, soit ~27 Mo).
+  app.use('/api/themes/:theme/skins/:skin/backgrounds', express.json({ limit: '30mb' }));
   app.use(express.json({ limit: '100kb' }));
 
   // 2. API
