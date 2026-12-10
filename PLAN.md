@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | mesure de l'écart, réglages                     |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests).
+**Avancement** : étapes 0 à 6 terminées (120 tests) ; voir aussi § 8 bis à 8 quinquies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -207,10 +207,12 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
 
 ## 8 quater. Disposition du mode édition
 
-- À gauche (commun à tout le thème) : palette de la teinte, couleurs du thème ([Colors]),
-  polices du jeu (fonts.ini, numéro = valeur de « Font = »), avertissements.
-- À droite : réglages de l'**élément sélectionné, et de lui seul** (liste « Élément » ou
-  clic dans l'aperçu ; clic dans le vide = l'**Écran**), en trois onglets comme draw.io
+- Commun à tout le thème : menu **Thème** (panneau à droite, voir § 8 quinquies) : palette de
+  la teinte, couleurs du thème ([Colors]), polices du jeu (fonts.ini, numéro = valeur de
+  « Font = »), police de tout le thème. Avertissements : barre d'état.
+- À droite : réglages de l'**élément sélectionné, et de lui seul** (liste « Élément » de la
+  barre d'état ou clic dans l'aperçu ; clic dans le vide de l'aperçu = l'**Écran** ; clic
+  autour de l'aperçu ou Échap = rien, panneau vide), en trois onglets comme draw.io
   (`public/js/tabs.js`, choix des onglets dans `editState.js`) :
 
   | Élément    | Style                                          | Texte                                                   | Organiser                                                    |
@@ -234,10 +236,10 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   Regular / Bold / Outline / BoldHighRes relatifs au dossier, épaisseur de contour.
 - L'aperçu charge les vrais fichiers TTF/OTF (`GET /api/fonts/:index/:style`, FontFace) et
   utilise leurs métriques (ascendante + descendante) pour la taille.
-- Bouton « Importer une police… » (mode édition, panneau gauche) : copie le TTF dans
+- « Importer une police… » (menu Fichier, ou panneau Thème → Polices du jeu) : copie le TTF dans
   `<FONTS_DIR>/<Nom>/`, ajoute la section **à la fin** de `fonts.ini` (les numéros existants
   ne bougent pas), sauvegarde dans `BACKUP_DIR`. Interdit si FONTS_DIR est dans USDX_DIR.
-- « Police de tout le thème » (mode édition, panneau gauche) : USDX n'a pas de police
+- « Police de tout le thème » (menu Thème) : USDX n'a pas de police
   globale, chaque texte lit sa clé `Font` (0 par défaut) via `Inherits`. L'outil liste les
   sections de texte (Text/Font/Size/Style sans Tex), et écrit la nouvelle police là où elle
   est définie (section qui porte `Font`, sinon bout de la chaîne d'héritage) : le moins de
@@ -267,6 +269,26 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
 - Texte masqué : `Text =` vide dans `[<Bouton>Text1]`. Pas `Texts = 0` : dans l'écran
   Options, un bouton sans texte reçoit la description du jeu (AddButtonChecked). Réafficher
   remet la valeur du thème enregistré ou de son BaseTheme.
+
+## 8 quinquies. Disposition de l'interface « à la draw.io » (190 tests)
+
+Conception : `docs/superpowers/specs/2026-12-10-interface-drawio-design.md`.
+
+- **Menus** : Fichier (Nouveau… = copie complète d'un thème ; Ouvrir un thème… ; Enregistrer
+  Ctrl+S ; Enregistrer sous… ; Relire les thèmes ; Importer une police…), Thème (Couleurs,
+  Polices du jeu, Police de tout le thème : panneau offcanvas à droite **sans voile**,
+  l'aperçu suit les réglages), Paramètres (langue de l'interface, Grille…, À propos).
+- Barre fine sous les menus : teinte et langue des textes du jeu.
+- **Gauche** : les écrans seulement, en deux onglets Écrans / Popups (case « Afficher
+  l'écran dessous » sous les popups).
+- **Centre** : aperçu zoomable (`zoom.js`, `viewport.js`) : 100 % = 1024×768, paliers 25 à
+  400 %, Ajuster au démarrage, Ctrl + molette (point sous la souris fixe), Ctrl + 0. Le canvas
+  est redessiné à sa taille réelle (net en zoom avant).
+- **Grille** (`grid.js`, `settings.js`) : en coordonnées du thème, pas 10 par défaut (2 à
+  100), ligne renforcée toutes les 5 cases, magnétique par défaut au glisser (Alt = sans),
+  réglages mémorisés dans le navigateur. Dessinée sur un canvas à part.
+- **Barre d'état** : liste « Élément », écran affiché, position de la souris (800×600),
+  nombre d'avertissements (liste en fenêtre), zoom.
 
 ## 9. Limites connues
 
