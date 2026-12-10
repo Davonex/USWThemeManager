@@ -32,6 +32,29 @@ export const SCREEN_SECTIONS = Object.freeze({
  * @property {number} alpha
  */
 
+/** Préfixe du nom de fichier d'un fond importé, par écran (convention du dossier du skin). */
+export const BACKGROUND_PREFIXES = Object.freeze({
+  loading: 'bg-load',
+  main: 'bg-main',
+  quit: 'bg-main',
+  options: 'bg-options',
+  song: 'bg-song',
+  search: 'bg-song',
+  sing: 'bg-sing',
+  score: 'bg-score',
+});
+
+/**
+ * Nom de fichier d'un fond importé : `[préfixe]nom.ext`, l'extension suivant le contenu.
+ * @param {ScreenId} screen
+ * @param {string} name
+ * @param {'png' | 'jpeg'} format
+ * @returns {string}
+ */
+export function backgroundFileName(screen, name, format) {
+  return `[${BACKGROUND_PREFIXES[screen]}]${name}.${format === 'png' ? 'png' : 'jpg'}`;
+}
+
 /**
  * @param {string} value
  * @returns {value is ScreenId}
