@@ -13,55 +13,66 @@
       Textes : anglais par défaut dans le HTML, remplacés au chargement selon la langue.
       Toute chaîne visible doit avoir un attribut data-i18n* (voir public/js/i18n.js).
     -->
-    <header>
     <h1 class="visually-hidden" data-i18n="app.title">USWThemeManager</h1>
 
-    <!-- Menu flottant en haut à gauche : À propos + langue (public/js/appMenu.js) -->
-    <div class="app-menu dropdown">
-      <button
-        id="app-menu-button"
-        type="button"
-        class="btn app-menu-button"
-        data-bs-toggle="dropdown"
-        aria-expanded="false"
-        title="Menu"
-        aria-label="Menu"
-        data-i18n-title="menu.open"
-        data-i18n-aria-label="menu.open"
-      >
-        <span class="navbar-toggler-icon" aria-hidden="true"></span>
-      </button>
-      <ul class="dropdown-menu">
-        <li>
-          <button
-            type="button"
-            class="dropdown-item"
-            data-bs-toggle="modal"
-            data-bs-target="#about-dialog"
-            data-i18n="menu.about"
-          >
-            About
-          </button>
-        </li>
-        <li><hr class="dropdown-divider" /></li>
-        <li><h2 class="dropdown-header" data-i18n="nav.language">Language</h2></li>
-        <!-- Une entrée par langue, ajoutée par appMenu.js -->
-        <li id="language-items" class="language-items"></li>
-      </ul>
-    </div>
+    <!-- Barre de menus : Fichier | Thème | Paramètres (câblée dans public/js/main.js) -->
+    <nav id="menubar" class="menubar" aria-label="Menu" data-i18n-aria-label="menu.bar">
+      <div class="dropdown">
+        <button type="button" class="menubar-item" data-bs-toggle="dropdown"
+          aria-expanded="false" data-i18n="menu.file">File</button>
+        <ul class="dropdown-menu">
+          <li><button id="menu-new" type="button" class="dropdown-item"
+            data-i18n="menu.new">New…</button></li>
+          <li><button id="menu-open" type="button" class="dropdown-item"
+            data-i18n="menu.openTheme">Open a theme…</button></li>
+          <li><hr class="dropdown-divider" /></li>
+          <li><button id="edit-save" type="button" class="dropdown-item menu-shortcut" disabled
+            data-shortcut="Ctrl+S"><span data-i18n="edit.save">Save</span></button></li>
+          <li><button id="edit-save-as" type="button" class="dropdown-item" disabled
+            data-i18n="edit.saveAs">Save as…</button></li>
+          <li><hr class="dropdown-divider" /></li>
+          <li><button id="reload-themes" type="button" class="dropdown-item"
+            data-i18n="menu.reload">Reload themes</button></li>
+          <li><button id="menu-font-import" type="button" class="dropdown-item" disabled
+            data-i18n="menu.fontImport">Import a font…</button></li>
+        </ul>
+      </div>
+      <div class="dropdown">
+        <button type="button" class="menubar-item" data-bs-toggle="dropdown"
+          aria-expanded="false" data-i18n="menu.theme">Theme</button>
+        <ul class="dropdown-menu">
+          <li><button id="menu-colors" type="button" class="dropdown-item"
+            data-i18n="menu.colors">Colors…</button></li>
+          <li><button id="menu-fonts" type="button" class="dropdown-item"
+            data-i18n="menu.fonts">Game fonts…</button></li>
+          <li><button id="menu-font-apply" type="button" class="dropdown-item"
+            data-i18n="menu.fontApply">Font for the whole theme…</button></li>
+        </ul>
+      </div>
+      <div class="dropdown">
+        <button type="button" class="menubar-item" data-bs-toggle="dropdown"
+          aria-expanded="false" data-i18n="menu.settings">Settings</button>
+        <ul class="dropdown-menu">
+          <li><h2 class="dropdown-header" data-i18n="nav.language">Language</h2></li>
+          <!-- Une entrée par langue, ajoutée par appMenu.js -->
+          <li id="language-items" class="language-items"></li>
+          <li><hr class="dropdown-divider" /></li>
+          <li><button id="menu-grid" type="button" class="dropdown-item" disabled
+            data-i18n="menu.grid">Grid…</button></li>
+          <li><hr class="dropdown-divider" /></li>
+          <li><button type="button" class="dropdown-item" data-bs-toggle="modal"
+            data-bs-target="#about-dialog" data-i18n="menu.about">About</button></li>
+        </ul>
+      </div>
+      <!-- Thème ouvert et état des modifications -->
+      <div class="menubar-info">
+        <span id="current-theme" class="current-theme"></span>
+        <span id="edit-status" class="edit-status" role="status" aria-live="polite"></span>
+      </div>
+    </nav>
 
-    <!-- Choix du thème, sur une ligne (public/js/themeSelectors.js) -->
-    <div id="theme-toolbar" class="app-toolbar d-flex flex-wrap gap-2 align-items-center">
-      <div class="input-group input-group-sm toolbar-field toolbar-field-theme">
-        <label class="input-group-text" for="theme-select" data-i18n="selectors.theme"
-          >Theme</label
-        >
-        <select id="theme-select" class="form-select" disabled></select>
-      </div>
-      <div class="input-group input-group-sm toolbar-field">
-        <label class="input-group-text" for="skin-select" data-i18n="selectors.skin">Skin</label>
-        <select id="skin-select" class="form-select" disabled></select>
-      </div>
+    <!-- Réglages changés souvent pour comparer : teinte et langue des textes du jeu -->
+    <div id="toolbar" class="app-toolbar">
       <div class="input-group input-group-sm toolbar-field">
         <label class="input-group-text" for="color-select" data-i18n="selectors.color"
           >Color</label
@@ -77,41 +88,11 @@
         >
         <select id="game-language-select" class="form-select" disabled></select>
       </div>
-      <button
-        id="reload-themes"
-        type="button"
-        class="btn btn-sm reload-button"
-        title="Reload themes"
-        aria-label="Reload themes"
-        data-i18n-title="selectors.reload"
-        data-i18n-aria-label="selectors.reload"
-      >
-        <svg class="reload-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-          <path
-            d="M8 3a5 5 0 1 0 4.55 2.93.75.75 0 1 1 1.36-.63A6.5 6.5 0 1 1 8 1.5V0l3 2.25L8 4.5Z"
-          />
-        </svg>
-      </button>
-
-      <!-- Enregistrement (public/js/main.js) : actifs dès la première modification -->
-      <div class="edit-actions">
-        <span id="edit-status" class="edit-status" role="status" aria-live="polite"></span>
-        <button id="edit-save" type="button" class="btn btn-sm btn-save" disabled
-          data-i18n="edit.save">Save</button>
-        <button id="edit-save-as" type="button" class="btn btn-sm btn-save-as" disabled
-          data-i18n="edit.saveAs">Save as…</button>
-      </div>
     </div>
-
-    <div id="no-themes" class="warning-item mx-3 mb-2" hidden data-i18n="selectors.noThemes">
-      No theme found: check USDX_DIR and THEMES_DIR in the .env file.
-    </div>
-
-    </header>
 
     <main class="app-main">
-      <!-- Colonne de gauche : onglets verticaux, palette, avertissements -->
-      <aside class="app-side">
+      <!-- Colonne de gauche : les écrans seulement -->
+      <aside id="side" class="app-side">
         <div
           id="screen-tabs"
           class="screen-tabs"
@@ -227,42 +208,6 @@
           <input id="show-under" class="form-check-input" type="checkbox" />
           <span class="form-check-label" data-i18n="screens.showUnder">Show the screen underneath</span>
         </label>
-        <!-- Palette de la teinte et avertissements (public/js/previewInfo.js) -->
-        <div id="palette" class="palette"></div>
-        <div id="theme-colors" class="palette" hidden></div>
-        <!-- Réglages communs à tout le thème (couleurs, polices du jeu) -->
-        <section class="edit-section" aria-labelledby="edit-colors-title">
-          <h2 id="edit-colors-title" class="side-title" data-i18n="edit.colorsTitle">
-            Theme colors
-          </h2>
-          <div id="edit-colors" class="edit-colors"></div>
-          <p id="edit-no-colors" class="edit-hint" hidden data-i18n="edit.noColors">
-            This theme has no colors of its own.
-          </p>
-        </section>
-        <section class="edit-section" aria-labelledby="edit-fonts-title">
-          <h2 id="edit-fonts-title" class="side-title" data-i18n="edit.fontsTitle">
-            Game fonts
-          </h2>
-          <ol id="edit-fonts" class="edit-font-list" start="0"></ol>
-          <button id="font-import-open" type="button" class="btn btn-sm btn-save-as" hidden
-            data-i18n="fonts.importOpen">Import a font…</button>
-          <form id="font-apply-form" class="font-apply" novalidate>
-            <h3 class="edit-section-title" data-i18n="fontApply.title">Font for the whole theme</h3>
-            <label class="form-label" for="font-apply-font" data-i18n="fontApply.font">
-              New font
-            </label>
-            <select id="font-apply-font" class="form-select form-select-sm"></select>
-            <label class="form-label" for="font-apply-from" data-i18n="fontApply.from">
-              Texts to change
-            </label>
-            <select id="font-apply-from" class="form-select form-select-sm"></select>
-            <button id="font-apply-submit" type="submit" class="btn btn-sm btn-save-as"
-              data-i18n="fontApply.submit">Apply to all screens</button>
-            <p id="font-apply-result" class="edit-hint" role="status"></p>
-          </form>
-        </section>
-        <ul id="warnings" class="warnings" aria-live="polite" hidden></ul>
       </aside>
 
       <!-- Aperçu 1024×768 (écran virtuel USDX 800×600 × 1,28), aussi grand que possible -->
@@ -272,6 +217,10 @@
         role="tabpanel"
         aria-labelledby="tab-loading"
       >
+        <div id="no-themes" class="warning-item no-themes" hidden data-i18n="selectors.noThemes">
+          No theme found: check USDX_DIR and THEMES_DIR in the .env file.
+        </div>
+        <div id="stage" class="stage">
         <div id="preview-frame" class="preview-frame">
           <canvas
             id="preview-canvas"
@@ -284,6 +233,7 @@
           <!-- Édition : texte survolé et texte sélectionné -->
           <div id="hover-box" class="edit-box edit-box-hover" hidden></div>
           <div id="selection-box" class="edit-box edit-box-selected" hidden></div>
+        </div>
         </div>
       </section>
 
@@ -485,6 +435,168 @@
         </div>
       </aside>
     </main>
+
+    <!-- Barre d'état (public/js/main.js) -->
+    <footer id="statusbar" class="statusbar"></footer>
+
+    <!-- Menu Thème : panneau à droite, sans voile (l'aperçu reste visible et suit les réglages) -->
+    <div
+      id="theme-panel"
+      class="offcanvas offcanvas-end theme-panel"
+      tabindex="-1"
+      data-bs-backdrop="false"
+      data-bs-scroll="true"
+      role="dialog"
+      aria-labelledby="theme-panel-title"
+    >
+      <div class="offcanvas-header">
+        <h2 id="theme-panel-title" class="offcanvas-title side-title" data-i18n="themePanel.colors">
+          Colors
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"
+          data-i18n-aria-label="about.close"></button>
+      </div>
+      <div class="offcanvas-body">
+        <!-- Couleurs : palette de la teinte (public/js/previewInfo.js), couleurs du thème -->
+        <div data-theme-panel="colors" class="theme-panel-block">
+          <div id="palette" class="palette"></div>
+          <div id="theme-colors" class="palette" hidden></div>
+          <section class="edit-section" aria-labelledby="edit-colors-title">
+            <h3 id="edit-colors-title" class="side-title" data-i18n="edit.colorsTitle">
+              Theme colors
+            </h3>
+            <div id="edit-colors" class="edit-colors"></div>
+            <p id="edit-no-colors" class="edit-hint" hidden data-i18n="edit.noColors">
+              This theme has no colors of its own.
+            </p>
+          </section>
+        </div>
+        <!-- Polices du jeu (fonts.ini) -->
+        <div data-theme-panel="fonts" class="theme-panel-block" hidden>
+          <ol id="edit-fonts" class="edit-font-list" start="0"></ol>
+          <button id="font-import-open" type="button" class="btn btn-sm btn-save-as" hidden
+            data-i18n="fonts.importOpen">Import a font…</button>
+        </div>
+        <!-- Police de tout le thème -->
+        <div data-theme-panel="fontApply" class="theme-panel-block" hidden>
+          <form id="font-apply-form" class="font-apply" novalidate>
+            <label class="form-label" for="font-apply-font" data-i18n="fontApply.font">
+              New font
+            </label>
+            <select id="font-apply-font" class="form-select form-select-sm"></select>
+            <label class="form-label" for="font-apply-from" data-i18n="fontApply.from">
+              Texts to change
+            </label>
+            <select id="font-apply-from" class="form-select form-select-sm"></select>
+            <button id="font-apply-submit" type="submit" class="btn btn-sm btn-save-as"
+              data-i18n="fontApply.submit">Apply to all screens</button>
+            <p id="font-apply-result" class="edit-hint" role="status"></p>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fichier → Ouvrir un thème : rien n'est chargé avant « Ouvrir » -->
+    <div
+      id="open-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="open-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <form id="open-form" class="modal-content" novalidate>
+          <div class="modal-header">
+            <h2 id="open-title" class="modal-title fs-5" data-i18n="open.title">Open a theme</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+              data-i18n-aria-label="about.close"></button>
+          </div>
+          <div class="modal-body">
+            <label class="form-label" for="theme-select" data-i18n="selectors.theme">Theme</label>
+            <select id="theme-select" class="form-select" disabled></select>
+            <label class="form-label mt-3" for="skin-select" data-i18n="selectors.skin">
+              Skin
+            </label>
+            <select id="skin-select" class="form-select" disabled></select>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-exit" data-bs-dismiss="modal"
+              data-i18n="edit.cancel">Cancel</button>
+            <button id="open-submit" type="submit" class="btn btn-sm btn-save"
+              data-i18n="open.submit">Open</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Fichier → Nouveau : copie complète d'un thème existant -->
+    <div
+      id="new-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="new-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <form id="new-form" class="modal-content" novalidate>
+          <div class="modal-header">
+            <h2 id="new-title" class="modal-title fs-5" data-i18n="newTheme.title">
+              New theme
+            </h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+              data-i18n-aria-label="about.close"></button>
+          </div>
+          <div class="modal-body">
+            <label class="form-label" for="new-source" data-i18n="newTheme.source">
+              Start from the theme
+            </label>
+            <select id="new-source" class="form-select"></select>
+            <label class="form-label mt-3" for="new-name" data-i18n="newTheme.name">
+              Name of the new theme
+            </label>
+            <input id="new-name" class="form-control" type="text" maxlength="40"
+              autocomplete="off" required aria-describedby="new-help new-error" />
+            <div id="new-error" class="invalid-feedback" role="alert"></div>
+            <p id="new-help" class="form-text mb-0" data-i18n="newTheme.help">
+              A full copy of the theme and its skins is created in the working folder.
+            </p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-exit" data-bs-dismiss="modal"
+              data-i18n="edit.cancel">Cancel</button>
+            <button id="new-submit" type="submit" class="btn btn-sm btn-save"
+              data-i18n="newTheme.submit">Create</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Avertissements du thème (ouverts depuis la barre d'état) -->
+    <div
+      id="warnings-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="warnings-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 id="warnings-title" class="modal-title fs-5" data-i18n="warningsDialog.title">
+              Warnings
+            </h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+              data-i18n-aria-label="about.close"></button>
+          </div>
+          <div class="modal-body">
+            <ul id="warnings" class="warnings" aria-live="polite" hidden></ul>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Enregistrer sous : nom du nouveau thème -->
     <div

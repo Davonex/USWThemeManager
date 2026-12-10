@@ -86,8 +86,19 @@
     "Black": "Black"
   },
   "menu": {
-    "open": "Menu",
-    "about": "About"
+    "about": "About",
+    "bar": "Menu",
+    "file": "File",
+    "theme": "Theme",
+    "settings": "Settings",
+    "new": "New…",
+    "openTheme": "Open a theme…",
+    "reload": "Reload themes",
+    "fontImport": "Import a font…",
+    "colors": "Colors…",
+    "fonts": "Game fonts…",
+    "fontApply": "Font for the whole theme…",
+    "grid": "Grid…"
   },
   "about": {
     "description": "Preview of UltraStar Deluxe themes.",
@@ -145,7 +156,6 @@
       "question": "Also used (with this skin) by the error and new-user windows. Search and the song menu have their own images.",
       "search": "Only used by the Search window (with this skin), unless another window of the theme uses the same one."
     },
-    "fontsTitle": "Game fonts",
     "groupCharacter": "Character",
     "groupPosition": "Position",
     "groupScreenFonts": "Fonts on this screen",
@@ -204,7 +214,6 @@
     "imported": "Font “{name}” added (Font = {n})"
   },
   "fontApply": {
-    "title": "Font for the whole theme",
     "font": "New font",
     "from": "Texts to change",
     "all": "All texts",
@@ -213,5 +222,24 @@
     "none": "Nothing to change: the texts already use this font.",
     "done": "{texts} texts switch to “{name}” ({sections} theme sections). Click Save to write it.",
     "copied": "{n} sections of the base theme will be copied into this theme."
+  },
+  "themePanel": {
+    "colors": "Colors",
+    "fonts": "Game fonts",
+    "fontApply": "Font for the whole theme"
+  },
+  "open": {
+    "title": "Open a theme",
+    "submit": "Open"
+  },
+  "newTheme": {
+    "title": "New theme",
+    "source": "Start from the theme",
+    "name": "Name of the new theme",
+    "help": "A full copy of the theme and its skins is created in the working folder.",
+    "submit": "Create"
+  },
+  "warningsDialog": {
+    "title": "Warnings"
   }
 }

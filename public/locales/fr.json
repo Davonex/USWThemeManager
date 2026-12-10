@@ -86,8 +86,19 @@
     "Black": "Noir"
   },
   "menu": {
-    "open": "Menu",
-    "about": "À propos"
+    "about": "À propos",
+    "bar": "Menu",
+    "file": "Fichier",
+    "theme": "Thème",
+    "settings": "Paramètres",
+    "new": "Nouveau…",
+    "openTheme": "Ouvrir un thème…",
+    "reload": "Relire les thèmes",
+    "fontImport": "Importer une police…",
+    "colors": "Couleurs…",
+    "fonts": "Polices du jeu…",
+    "fontApply": "Police de tout le thème…",
+    "grid": "Grille…"
   },
   "about": {
     "description": "Aperçu des thèmes d’UltraStar Deluxe.",
@@ -145,7 +156,6 @@
       "question": "Aussi utilisé (avec ce skin) par les fenêtres d'erreur et de nouvel utilisateur. La Recherche et le menu des chansons ont leurs propres images.",
       "search": "Image propre à la fenêtre Recherche (avec ce skin), sauf si une autre fenêtre du thème utilise la même."
     },
-    "fontsTitle": "Polices du jeu",
     "groupCharacter": "Caractère",
     "groupPosition": "Position",
     "groupScreenFonts": "Polices de cet écran",
@@ -204,7 +214,6 @@
     "imported": "Police « {name} » ajoutée (Font = {n})"
   },
   "fontApply": {
-    "title": "Police de tout le thème",
     "font": "Nouvelle police",
     "from": "Textes à changer",
     "all": "Tous les textes",
@@ -213,5 +222,24 @@
     "none": "Aucun texte à changer : ils utilisent déjà cette police.",
     "done": "{texts} textes passent en « {name} » ({sections} sections du thème). Clique sur Enregistrer pour l'écrire.",
     "copied": "{n} sections du thème de base seront recopiées dans ce thème."
+  },
+  "themePanel": {
+    "colors": "Couleurs",
+    "fonts": "Polices du jeu",
+    "fontApply": "Police de tout le thème"
+  },
+  "open": {
+    "title": "Ouvrir un thème",
+    "submit": "Ouvrir"
+  },
+  "newTheme": {
+    "title": "Nouveau thème",
+    "source": "À partir du thème",
+    "name": "Nom du nouveau thème",
+    "help": "Une copie complète du thème et de ses skins est créée dans le dossier de travail.",
+    "submit": "Créer"
+  },
+  "warningsDialog": {
+    "title": "Avertissements"
   }
 }

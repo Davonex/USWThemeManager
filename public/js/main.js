@@ -25,6 +25,7 @@ import { initI18n, onLanguageChange, t } from './i18n.js';
 import { clearImageCache, drawPreview, USDX_HEIGHT, USDX_WIDTH } from './previewCanvas.js';
 import { renderPalette, renderWarnings } from './previewInfo.js';
 import { initScreenTabs } from './screenTabs.js';
+import { createThemePanel } from './themePanel.js';
 import { createThemeSelectors } from './themeSelectors.js';
 import { renderTypography } from './typographyInfo.js';
 
@@ -142,6 +143,7 @@ async function loadPreview({ theme, skin, color, lang }) {
     preview = null;
     showError(error);
   }
+  byId('current-theme').textContent = preview ? `${preview.theme} · ${preview.skin}` : '';
   renderScreen();
   updateEditButtons();
 }
@@ -183,8 +185,10 @@ async function loadGameFonts() {
     const { data } = await getFonts();
     setGameFonts(data.fonts);
     byId('font-import-open').hidden = !data.canImport;
+    buttonById('menu-font-import').disabled = !data.canImport;
   } catch {
     setGameFonts([]);
+    buttonById('menu-font-import').disabled = true;
   }
 }
 
@@ -662,6 +666,12 @@ byId('save-as-form').addEventListener('submit', (event) =>
 byId('save-as-dialog').addEventListener('shown.bs.modal', () => saveAsName.select());
 saveAsName.addEventListener('input', () => saveAsName.classList.remove('is-invalid'));
 document.addEventListener('keydown', (event) => {
+  // Ctrl+S : Enregistrer (quand l'entrée du menu Fichier est active).
+  if (event.ctrlKey && event.key.toLowerCase() === 's') {
+    event.preventDefault();
+    if (!editButtons.save.disabled) save();
+    return;
+  }
   if (event.key === 'Escape' && panel.selected() && !document.querySelector('.modal.show')) {
     selectText(null);
   }
@@ -768,11 +778,22 @@ const selectors = createThemeSelectors(
 byId('reload-themes').addEventListener('click', async () => {
   if (await confirmLeave()) await loadThemes();
 });
-byId('font-import-open').addEventListener('click', () => {
+/** Fenêtre « Importer une police » (menu Fichier ou panneau Polices du jeu). */
+function openFontImport() {
   /** @type {HTMLFormElement} */ (byId('font-import-form')).reset();
   byId('font-import-error').textContent = '';
   fontImportDialog.show();
-});
+}
+byId('font-import-open').addEventListener('click', openFontImport);
+byId('menu-font-import').addEventListener('click', openFontImport);
+// Menu Thème : panneau à droite.
+const themePanel = createThemePanel(byId('theme-panel'));
+byId('menu-colors').addEventListener('click', () => themePanel.open('colors'));
+byId('menu-fonts').addEventListener('click', () => themePanel.open('fonts'));
+byId('menu-font-apply').addEventListener('click', () => themePanel.open('fontApply'));
+// Fichier → Ouvrir un thème (choix appliqué à la tâche suivante du plan).
+const openDialog = Modal.getOrCreateInstance(byId('open-dialog'));
+byId('menu-open').addEventListener('click', () => openDialog.show());
 byId('font-import-form').addEventListener('submit', (event) =>
   submitFontImport(/** @type {SubmitEvent} */ (event)),
 );
@@ -782,6 +803,7 @@ byId('show-under').addEventListener('change', (event) => {
 });
 onLanguageChange(() => {
   selectors.translate();
+  themePanel.translate();
   panel.reset();
   if (preview) selectors.setColorUseful(preview.usesSkinColor);
   if (preview) renderWarnings(byId('warnings'), preview.warnings);
