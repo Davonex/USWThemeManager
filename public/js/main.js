@@ -297,6 +297,9 @@ const backgroundImportDialog = Modal.getOrCreateInstance(byId('background-import
 const backgroundImportFile = /** @type {HTMLInputElement} */ (byId('background-import-file'));
 const backgroundImportName = /** @type {HTMLInputElement} */ (byId('background-import-name'));
 
+/** Écran (thème|skin|écran) auquel se rapporte la note affichée sous le bouton. */
+let importNoteKey = '';
+
 /**
  * Bouton « Importer une image » : caché si l'écran n'a pas de fond, grisé pour un thème du jeu.
  * @param {import('./api.js').ScreenPreview | null} screen
@@ -305,6 +308,12 @@ function updateBackgroundImport(screen) {
   const button = buttonById('edit-background-import');
   const canWrite = preview?.isWritable ?? false;
   button.hidden = !screen?.texture;
+  // Note du dernier import : gardée tant que l'écran, le thème et le skin ne changent pas.
+  const key = `${preview?.theme}|${preview?.skin}|${activeScreen()}`;
+  if (button.hidden || key !== importNoteKey) {
+    byId('edit-background-import-note').textContent = '';
+    importNoteKey = '';
+  }
   button.disabled = !canWrite;
   button.title = preview && !canWrite ? t('backgroundImport.readOnly') : '';
 }
@@ -351,7 +360,11 @@ async function submitBackgroundImport(event) {
     const warnings = data.warnings.map((code) =>
       t(`backgroundImport.warnings.${code}`, { width: data.width, height: data.height }),
     );
-    flashStatus([t('backgroundImport.done', { file: data.value }), ...warnings].join(' '));
+    importNoteKey = `${preview.theme}|${preview.skin}|${activeScreen()}`;
+    byId('edit-background-import-note').textContent = [
+      t('backgroundImport.done', { file: data.value }),
+      ...warnings,
+    ].join(' ');
   } catch (error) {
     const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
     errorBox.textContent = t(`errors.${code}`);
@@ -1111,6 +1124,8 @@ byId('new-form').addEventListener('submit', async (event) => {
 byId('edit-background-import').addEventListener('click', () => {
   /** @type {HTMLFormElement} */ (byId('background-import-form')).reset();
   byId('background-import-error').textContent = '';
+  byId('edit-background-import-note').textContent = '';
+  importNoteKey = '';
   showBackgroundFinalName();
   backgroundImportDialog.show();
 });

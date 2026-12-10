@@ -218,15 +218,15 @@
   },
   "backgroundImport": {
     "open": "Importer une image…",
-    "readOnly": "Ce thème est dans le dossier du jeu : utilisez d'abord « Enregistrer sous ».",
+    "readOnly": "Ce thème est dans le dossier du jeu : utilise d'abord « Enregistrer sous ».",
     "title": "Importer une image de fond",
     "file": "Fichier image (.png, .jpg)",
     "name": "Nom",
     "finalName": "Fichier enregistré dans le dossier du skin",
     "help": "L'image est copiée dans le dossier du skin, puis utilisée comme fond de cet écran. Idéal : format 4:3, au moins 800×600.",
     "submit": "Importer",
-    "missing": "Choisissez un fichier image et saisissez un nom.",
-    "done": "Image « {file} » importée. Cliquez sur Enregistrer pour écrire la modification.",
+    "missing": "Choisis un fichier image et saisis un nom.",
+    "done": "Image « {file} » importée. Clique sur Enregistrer pour écrire la modification.",
     "warnings": {
       "NOT_4_3": "L'image fait {width}×{height} : pas en 4:3, elle sera déformée.",
       "TOO_SMALL": "L'image fait {width}×{height} : plus petite que 800×600, elle peut paraître floue."
