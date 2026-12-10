@@ -8,20 +8,14 @@
  * - encodage, fins de ligne et lignes non modifiées conservés (applyEdits).
  * @module services/themeWriter
  */
-import { randomBytes } from 'node:crypto';
-import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
 import { decodeText, EncodingError, encodeText } from '../parsers/textEncoding.js';
 import { applyEdits } from '../parsers/themeEdits.js';
+import { backupStamp, isSafeFileName, writeAtomic } from '../utils/fileWrite.js';
 import { resolveInside } from '../utils/safePath.js';
 
-/**
- * Nom d'un nouveau thème : lettres, chiffres, espace, tiret, souligné (nom de fichier sûr
- * sous Windows : pas d'espace final, pas de nom réservé comme CON ou COM1).
- */
-const THEME_NAME_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9 _-]{0,38}[A-Za-z0-9_-])?$/;
-const WINDOWS_RESERVED = /^(?:CON|PRN|AUX|NUL|COM\d|LPT\d)$/i;
 const PARENT_PREFIX = /^\.\.[\\/]/;
 
 /** Erreur d'enregistrement portant un code d'API et un statut HTTP. */
@@ -36,33 +30,6 @@ export class ThemeWriteError extends Error {
     this.name = 'ThemeWriteError';
     this.code = code;
     this.status = status;
-  }
-}
-
-/**
- * Horodatage des dossiers de sauvegarde (ex. « 2026-12-03_09-41-07 »).
- * @param {Date} date
- */
-const timestamp = (date) =>
-  date
-    .toISOString()
-    .replace('T', '_')
-    .replace(/:/g, '-')
-    .replace(/\.\d+Z$/, '');
-
-/**
- * Écrit un fichier de façon atomique : fichier temporaire dans le même dossier, puis renommage.
- * @param {string} file
- * @param {Uint8Array} bytes
- */
-async function writeAtomic(file, bytes) {
-  const temporary = `${file}.${randomBytes(6).toString('hex')}.tmp`;
-  try {
-    await writeFile(temporary, bytes, { flag: 'wx' });
-    await rename(temporary, file);
-  } catch (error) {
-    await rm(temporary, { force: true });
-    throw error;
   }
 }
 
@@ -129,7 +96,7 @@ export function createThemeWriter({ library, themesDir, backupDir, now = () => n
    * @param {string} [subfolder]
    */
   async function backup(file, subfolder = '') {
-    const folder = path.join(backupDir, timestamp(now()), subfolder);
+    const folder = path.join(backupDir, backupStamp(now()), subfolder);
     await mkdir(folder, { recursive: true });
     await copyFile(file, path.join(folder, path.basename(file)));
   }
@@ -177,7 +144,7 @@ export function createThemeWriter({ library, themesDir, backupDir, now = () => n
 
     async saveAs(theme, edits, name, skinChange = null) {
       if (!themesDir) throw new ThemeWriteError('EDITING_DISABLED', 403, 'THEMES_DIR is not set');
-      if (!THEME_NAME_PATTERN.test(name) || WINDOWS_RESERVED.test(name)) {
+      if (!isSafeFileName(name)) {
         throw new ThemeWriteError('INVALID_THEME_NAME', 400, 'Invalid theme name');
       }
       const themeFile = resolveInside(themesDir, `${name}.ini`);

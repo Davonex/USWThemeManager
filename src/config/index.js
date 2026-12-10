@@ -33,6 +33,8 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
  *   l'éditeur peut écrire. null = édition impossible (lecture seule).
  * @property {string} backupDir  Sauvegardes datées avant chaque enregistrement (BACKUP_DIR,
  *   défaut : dossier « backups » du projet).
+ * @property {string} colorSetsDir  Bibliothèque des jeux de couleurs (COLOR_SETS_DIR, défaut :
+ *   dossier « color-sets » du projet).
  * @property {string | null} fontsDir  Dossier du fonts.ini utilisé, comme le jeu : FONTS_DIR,
  *   sinon %APPDATA%\ultrastardx\fonts s'il contient un fonts.ini, sinon USDX_DIR\fonts.
  * @property {boolean} fontsWritable  Import de polices possible : dossier hors du jeu.
@@ -132,6 +134,7 @@ export function loadConfig(env = process.env) {
     themeDirs: themeSearchDirs(themesDir, usdxDir),
     themesDir,
     backupDir: path.resolve(PROJECT_ROOT, env.BACKUP_DIR?.trim() || 'backups'),
+    colorSetsDir: path.resolve(PROJECT_ROOT, env.COLOR_SETS_DIR?.trim() || 'color-sets'),
     fontsDir,
     // Le dossier du jeu reste en lecture seule : import seulement ailleurs (%APPDATA%…).
     fontsWritable: fontsDir !== null && !(usdxDir && isInside(fontsDir, usdxDir)),

@@ -66,7 +66,8 @@
     "VIDEO_TEXTURE": "La texture « {texture} » est une vidéo ({file}) : non affichée dans l’aperçu.",
     "INVALID_COLOR_NAME": "Nom de couleur « {color} » invalide (lettres, chiffres et _ seulement) : ignoré.",
     "COMPUTED_COLOR": "La couleur {color} est calculée par le jeu : ignorée dans un jeu de couleurs.",
-    "MISSING_COLORS_SECTION": "Pas de section [Colors] : jeu de couleurs vide."
+    "MISSING_COLORS_SECTION": "Pas de section [Colors] : jeu de couleurs vide.",
+    "UNREADABLE_COLOR_SET": "Le jeu de couleurs {colorSet} n’a pas pu être lu."
   },
   "selectors": {
     "theme": "Thème",

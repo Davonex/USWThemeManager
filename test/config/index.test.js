@@ -69,4 +69,11 @@ describe('isLoopbackHost', () => {
     }
     assert.equal(isLoopbackHost('0.0.0.0'), false);
   });
+  it('COLOR_SETS_DIR : dossier color-sets de l’outil par défaut', () => {
+    const config = loadConfig({});
+    assert.equal(path.basename(config.colorSetsDir), 'color-sets');
+    assert.ok(path.isAbsolute(config.colorSetsDir));
+    const custom = path.resolve('jeux');
+    assert.equal(loadConfig({ COLOR_SETS_DIR: ` ${custom} ` }).colorSetsDir, custom);
+  });
 });

@@ -66,7 +66,8 @@
     "VIDEO_TEXTURE": "Texture “{texture}” is a video ({file}): not shown in the preview.",
     "INVALID_COLOR_NAME": "Color name “{color}” is not valid (letters, digits and _ only): ignored.",
     "COMPUTED_COLOR": "Color {color} is computed by the game: ignored in a color set.",
-    "MISSING_COLORS_SECTION": "No [Colors] section: empty color set."
+    "MISSING_COLORS_SECTION": "No [Colors] section: empty color set.",
+    "UNREADABLE_COLOR_SET": "Color set {colorSet} could not be read."
   },
   "selectors": {
     "theme": "Theme",
