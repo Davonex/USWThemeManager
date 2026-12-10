@@ -81,6 +81,10 @@ navigateur par la clé `errors.<CODE>`).
 | `POST /api/themes/:theme/preview`                                    | `preview` (+ `edits`, `skinEdits`) | idem                                                     |
 | `PUT  /api/themes/:theme`                                            | `save`                             | themeWriter                                              |
 | `POST /api/themes/:theme/copies`                                     | `saveAs` (« Enregistrer sous »)    | themeWriter                                              |
+| `GET  /api/themes/:theme/colors`                                     | `colors` (signature de couleurs)   | themeLibrary, parsers/colorSet                           |
+| `GET  /api/color-sets`                                               | `colorSetsController.list`         | colorSets                                                |
+| `PUT  /api/color-sets/:name`                                         | `colorSetsController.save`         | colorSets (COLOR_SETS_DIR, BACKUP_DIR)                   |
+| `DELETE /api/color-sets/:name`                                       | `colorSetsController.remove`       | colorSets                                                |
 | `GET  /api/themes/:theme/skins/:skin/backgrounds?kind=screen\|popup` | `backgrounds`                      | themeLibrary.listBackgrounds                             |
 | `GET  /api/themes/:theme/skins/:skin/textures/:texture[?file=]`      | `texture`                          | themeLibrary.locateTexture                               |
 
@@ -92,22 +96,24 @@ Statiques : `/` → `public/`, `/vendor/bootstrap` → `node_modules/bootstrap/d
 
 ### Démarrage, configuration, sécurité
 
-| Fichier                              | Rôle                                                                                                                                                          |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/server.js`                      | Lit la config, crée l'app, écoute.                                                                                                                            |
-| `src/app.js`                         | `createApp(config, deps)` : instancie les services, middlewares, `/api`, statiques, erreurs.                                                                  |
-| `src/config/index.js`                | **Seul lecteur de `process.env`**. PORT, HOST (local obligatoire), USDX_DIR, THEMES_DIR, BACKUP_DIR, ALLOWED_HOSTS → `themeDirs`, `fontsDir`, `languagesDir`. |
-| `src/middlewares/securityHeaders.js` | En-têtes dont la **CSP stricte**.                                                                                                                             |
-| `src/middlewares/requestGuard.js`    | Host autorisé (anti DNS rebinding) ; `/api` appelée par la page seulement (anti CSRF, en-tête `x-uswtm-request`).                                             |
-| `src/utils/safePath.js`              | `resolveInside(racine, chemin)` : refuse toute sortie du dossier autorisé.                                                                                    |
+| Fichier                              | Rôle                                                                                                                                                                                          |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/server.js`                      | Lit la config, crée l'app, écoute.                                                                                                                                                            |
+| `src/app.js`                         | `createApp(config, deps)` : instancie les services, middlewares, `/api`, statiques, erreurs.                                                                                                  |
+| `src/config/index.js`                | **Seul lecteur de `process.env`**. PORT, HOST (local obligatoire), USDX_DIR, THEMES_DIR, BACKUP_DIR, COLOR_SETS_DIR, ALLOWED_HOSTS → `themeDirs`, `fontsDir`, `languagesDir`, `colorSetsDir`. |
+| `src/middlewares/securityHeaders.js` | En-têtes dont la **CSP stricte**.                                                                                                                                                             |
+| `src/middlewares/requestGuard.js`    | Host autorisé (anti DNS rebinding) ; `/api` appelée par la page seulement (anti CSRF, en-tête `x-uswtm-request`).                                                                             |
+| `src/utils/safePath.js`              | `resolveInside(racine, chemin)` : refuse toute sortie du dossier autorisé.                                                                                                                    |
+| `src/utils/fileWrite.js`             | `isSafeFileName` (noms de thème / jeu de couleurs), `writeAtomic`, `backupStamp` (dossiers datés de BACKUP_DIR).                                                                              |
 
 ### Contrôleurs et routes
 
-| Fichier                               | Rôle                                                          |
-| ------------------------------------- | ------------------------------------------------------------- |
-| `src/routes/api.js`                   | Table URL → méthode du contrôleur (aucune logique).           |
-| `src/controllers/themesController.js` | Validation des paramètres, 404 thème / skin, appels services. |
-| `src/controllers/healthController.js` | Version de l'application (menu « À propos »).                 |
+| Fichier                                  | Rôle                                                                |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| `src/routes/api.js`                      | Table URL → méthode du contrôleur (aucune logique).                 |
+| `src/controllers/themesController.js`    | Validation des paramètres, 404 thème / skin, appels services.       |
+| `src/controllers/healthController.js`    | Version de l'application (menu « À propos »).                       |
+| `src/controllers/colorSetsController.js` | Bibliothèque des jeux de couleurs : lister, enregistrer, supprimer. |
 
 ### Services (accès disque)
 
@@ -118,6 +124,7 @@ Statiques : `/` → `public/`, `/vendor/bootstrap` → `node_modules/bootstrap/d
 | `services/gameFonts.js`       | `fonts/fonts.ini` → noms des polices (index = valeur `Font`).                                                                                                                                                                |
 | `services/previewService.js`  | `buildPreview` : assemble palette, fonds et scènes de tous les écrans, URLs des textures, avertissements.                                                                                                                    |
 | `services/themeWriter.js`     | `save` / `saveAs` : THEMES_DIR uniquement, sauvegarde datée (BACKUP_DIR), écriture atomique, conflit 409, copie des skins.                                                                                                   |
+| `services/colorSets.js`       | Bibliothèque des jeux de couleurs : un `<Nom>.ini` par jeu dans COLOR_SETS_DIR ; noms vérifiés, écriture atomique, copie dans BACKUP_DIR avant remplacement ou suppression.                                                  |
 
 ### Parsers (fonctions pures, logique USDX)
 
@@ -129,7 +136,8 @@ Statiques : `/` → `public/`, `/vendor/bootstrap` → `node_modules/bootstrap/d
 | `parsers/themeHeader.js`      | `[Theme]`                      | Name, BaseTheme, Creator, US_Version (`USD 110`), DefaultSkin.                                                           |
 | `parsers/skinFile.js`         | `USkins.pas`                   | `[Skin]` + `[Textures]`, 9 teintes (`SKIN_COLOR_NAMES`).                                                                 |
 | `parsers/sectionResolver.js`  | `TTheme.GetSectionList`        | Thème → BaseTheme, `Inherits` (10 niveaux), `Enabled`.                                                                   |
-| `parsers/colorTable.js`       | `LoadColors`, `GetSystemColor` | Couleurs nommées, teinte, couleurs joueurs P1…P6.                                                                        |
+| `parsers/colorTable.js`       | `LoadColors`, `GetSystemColor` | Couleurs nommées, teinte, couleurs joueurs P1…P6 ; `COMPUTED_COLOR_NAMES`.                                               |
+| `parsers/colorSet.js`         | `[Colors]`                     | Signature de couleurs d'un thème (ce qu'il change par rapport à sa base) ; lecture / écriture d'un fichier de jeu.       |
 | `parsers/languageFile.js`     | `ULanguage.pas`                | Clés `SING_…` → textes.                                                                                                  |
 | `parsers/fontsFile.js`        | `fonts.ini`                    | Liste des polices.                                                                                                       |
 | `parsers/themeWarning.js`     | —                              | Format commun des avertissements `{ code, message, params }`.                                                            |
@@ -160,47 +168,49 @@ dans `index.html`, ses clés dans `public/locales/*.json`, ses tests dans
 
 ## 5. Navigateur — fichier par fichier (`public/`)
 
-| Fichier                  | Rôle                                                                                                                 |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `index.html`             | Menus Fichier / Thème / Paramètres, barre teinte + langue, écrans / popups, aperçu, panneau, barre d'état, fenêtres. |
-| `css/app.css`            | Tous les styles (aucun style en ligne : CSP).                                                                        |
-| `js/main.js`             | **Assemblage** : chargement, aperçu, menus, Nouveau / Ouvrir / Enregistrer (sous), glisser + grille, barre d'état.   |
-| `js/api.js`              | **Tous les `fetch`**, `ApiError`, en-tête anti-CSRF.                                                                 |
-| `js/themeSelectors.js`   | Thème et skin (fenêtre Ouvrir, appliqués par « Ouvrir »), teinte (9), langue du jeu.                                 |
-| `js/screenTabs.js`       | Écrans en deux groupes Écrans / Popups, un seul écran actif (clavier compris).                                       |
-| `js/themePanel.js`       | Panneau du menu Thème (offcanvas sans voile) : couleurs, polices du jeu, police de tout le thème.                    |
-| `js/zoom.js`             | Pur : paliers de zoom, Ajuster, défilement autour de la souris, souris → coordonnées du thème.                       |
-| `js/viewport.js`         | Zone centrale : taille du canvas selon le zoom et la densité d'écran, Ctrl + molette, grille à la même taille.       |
-| `js/grid.js`             | Grille : magnétisme (`snapDrag`, pur), lignes selon le zoom (`gridPlan`, pur), dessin sur son propre canvas.         |
-| `js/settings.js`         | Pur : réglages de la grille (`localStorage`), valeurs invalides → défauts.                                           |
-| `js/previewCanvas.js`    | Constantes 800×600 → 1024×768, fond + appel du rendu.                                                                |
-| `js/sceneRenderer.js`    | Dessin des primitives : images, reflets, textes (métriques Noto Sans, styles 0-3), zones cliquables (`HitBox`).      |
-| `js/texturePixels.js`    | Pur : types `plain`, `transparent`, `colorized` (teinte remplacée, comme `ColorizeImage`).                           |
-| `js/editState.js`        | Pur : modifications en attente, conversions couleur, texte cliqué (`hitAt`), onglets par type d'élément.             |
-| `js/editPanel.js`        | Panneau d'édition : réglages de l'élément sélectionné seul, onglets Style / Texte / Organiser (blocs `data-for`).    |
-| `js/tabs.js`             | Onglets ARIA génériques (clavier, onglets désactivés sautés) : écrans et panneau d'édition.                          |
-| `js/previewInfo.js`      | Palette, liste des avertissements et compteur de la barre d'état.                                                    |
-| `js/typographyInfo.js`   | Résumé des polices utilisées par l'écran.                                                                            |
-| `js/appMenu.js`          | Menu Paramètres : langue de l'interface, boîte « À propos ».                                                         |
-| `js/i18n.js`             | i18n côté DOM (`t`, `data-i18n`, changement de langue).                                                              |
-| `js/i18nCore.js`         | Pur : choix de la langue, recherche de clé, interpolation.                                                           |
-| `locales/en.json`        | Textes d'interface, **référence**.                                                                                   |
-| `locales/fr.json`        | Traduction française (même jeu de clés, vérifié par test).                                                           |
-| `fonts/NotoSans-*.woff2` | Police du jeu (latin), licence OFL.                                                                                  |
+| Fichier                  | Rôle                                                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`             | Menus Fichier / Thème / Paramètres, barre teinte + langue, écrans / popups, aperçu, panneau, barre d'état, fenêtres.          |
+| `css/app.css`            | Tous les styles (aucun style en ligne : CSP).                                                                                 |
+| `js/main.js`             | **Assemblage** : chargement, aperçu, menus, Nouveau / Ouvrir / Enregistrer (sous), glisser + grille, barre d'état.            |
+| `js/api.js`              | **Tous les `fetch`**, `ApiError`, en-tête anti-CSRF.                                                                          |
+| `js/themeSelectors.js`   | Thème et skin (fenêtre Ouvrir, appliqués par « Ouvrir »), teinte (9), langue du jeu.                                          |
+| `js/screenTabs.js`       | Écrans en deux groupes Écrans / Popups, un seul écran actif (clavier compris).                                                |
+| `js/themePanel.js`       | Panneau du menu Thème (offcanvas sans voile) : couleurs, polices du jeu, police de tout le thème.                             |
+| `js/colorPanel.js`       | Panneau Couleurs : « Partir de… » (jeu ou thème, différences), brouillon Appliquer / Annuler, enregistrer / supprimer un jeu. |
+| `js/colorSets.js`        | Pur : différences par nom entre les couleurs du thème et un jeu (`colorChanges`, `toColorEdits`).                             |
+| `js/zoom.js`             | Pur : paliers de zoom, Ajuster, défilement autour de la souris, souris → coordonnées du thème.                                |
+| `js/viewport.js`         | Zone centrale : taille du canvas selon le zoom et la densité d'écran, Ctrl + molette, grille à la même taille.                |
+| `js/grid.js`             | Grille : magnétisme (`snapDrag`, pur), lignes selon le zoom (`gridPlan`, pur), dessin sur son propre canvas.                  |
+| `js/settings.js`         | Pur : réglages de la grille (`localStorage`), valeurs invalides → défauts.                                                    |
+| `js/previewCanvas.js`    | Constantes 800×600 → 1024×768, fond + appel du rendu.                                                                         |
+| `js/sceneRenderer.js`    | Dessin des primitives : images, reflets, textes (métriques Noto Sans, styles 0-3), zones cliquables (`HitBox`).               |
+| `js/texturePixels.js`    | Pur : types `plain`, `transparent`, `colorized` (teinte remplacée, comme `ColorizeImage`).                                    |
+| `js/editState.js`        | Pur : modifications en attente, conversions couleur, texte cliqué (`hitAt`), onglets par type d'élément.                      |
+| `js/editPanel.js`        | Panneau d'édition : réglages de l'élément sélectionné seul, onglets Style / Texte / Organiser (blocs `data-for`).             |
+| `js/tabs.js`             | Onglets ARIA génériques (clavier, onglets désactivés sautés) : écrans et panneau d'édition.                                   |
+| `js/previewInfo.js`      | Palette, liste des avertissements et compteur de la barre d'état.                                                             |
+| `js/typographyInfo.js`   | Résumé des polices utilisées par l'écran.                                                                                     |
+| `js/appMenu.js`          | Menu Paramètres : langue de l'interface, boîte « À propos ».                                                                  |
+| `js/i18n.js`             | i18n côté DOM (`t`, `data-i18n`, changement de langue).                                                                       |
+| `js/i18nCore.js`         | Pur : choix de la langue, recherche de clé, interpolation.                                                                    |
+| `locales/en.json`        | Textes d'interface, **référence**.                                                                                            |
+| `locales/fr.json`        | Traduction française (même jeu de clés, vérifié par test).                                                                    |
+| `fonts/NotoSans-*.woff2` | Police du jeu (latin), licence OFL.                                                                                           |
 
 ---
 
 ## 6. Tests (`test/`, miroir de `src/`)
 
-| Dossier             | Contenu                                                                                                                                   |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `test/parsers/`     | Un fichier par parser + `screens/screens.test.js` (tous les écrans).                                                                      |
-| `test/services/`    | `themeLibrary`, `previewService`, `themeWriter` (dossier temporaire `mkdtemp`).                                                           |
-| `test/controllers/` | API par HTTP réel : `themesController`, `themeSave`.                                                                                      |
-| `test/middlewares/` | En-têtes de sécurité, garde des requêtes.                                                                                                 |
-| `test/public/`      | Modules purs du navigateur (i18nCore, texturePixels, editState, typographyInfo, zoom, grid, settings) + cohérence des fichiers de langue. |
-| `test/helpers/`     | Démarrage de l'app, client HTTP, dossiers de thèmes temporaires, contexte de thème.                                                       |
-| `test/fixtures/`    | Extraits : `themes/Modern` (Blue), `themes/NouvelAn` (2026), `languages/English.ini` et `French.ini`.                                     |
+| Dossier             | Contenu                                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test/parsers/`     | Un fichier par parser + `screens/screens.test.js` (tous les écrans).                                                                                 |
+| `test/services/`    | `themeLibrary`, `previewService`, `themeWriter`, `colorSets` (dossier temporaire `mkdtemp`).                                                         |
+| `test/controllers/` | API par HTTP réel : `themesController`, `themeSave`, `colorSets`.                                                                                    |
+| `test/middlewares/` | En-têtes de sécurité, garde des requêtes.                                                                                                            |
+| `test/public/`      | Modules purs du navigateur (i18nCore, texturePixels, editState, typographyInfo, zoom, grid, settings, colorSets) + cohérence des fichiers de langue. |
+| `test/helpers/`     | Démarrage de l'app, client HTTP, dossiers de thèmes temporaires, contexte de thème.                                                                  |
+| `test/fixtures/`    | Extraits : `themes/Modern` (Blue), `themes/NouvelAn` (2026), `languages/English.ini` et `French.ini`.                                                |
 
 ---
 
@@ -221,7 +231,8 @@ dans `index.html`, ses clés dans `public/locales/*.json`, ses tests dans
 
 ## 8. Garde-fous à connaître
 
-- **Écriture** : uniquement `themeWriter.js`, uniquement dans THEMES_DIR (+ BACKUP_DIR).
+- **Écriture** : `themeWriter.js` uniquement dans THEMES_DIR (+ BACKUP_DIR) ; `colorSets.js`
+  uniquement dans COLOR_SETS_DIR (+ BACKUP_DIR) ; polices : `gameFonts.js` (FONTS_DIR).
   Le jeu (USDX_DIR) n'est jamais modifié ; un thème du jeu s'édite via « Enregistrer sous ».
 - **Chemins** reçus du navigateur : `resolveInside` avant tout accès disque ; `?file=` d'une
   texture validé par les mêmes règles que l'enregistrement (`isValidSkinEdits`).

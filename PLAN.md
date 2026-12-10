@@ -290,6 +290,25 @@ Conception : `docs/superpowers/specs/2026-12-10-interface-drawio-design.md`.
 - **Barre d'état** : liste « Élément », écran affiché, position de la souris (800×600),
   nombre d'avertissements (liste en fenêtre), zoom.
 
+## 8 sexies. Jeux de couleurs (214 tests)
+
+Conception : `docs/superpowers/specs/2026-12-10-jeux-de-couleurs-design.md`.
+
+- **Signature de couleurs** d'un thème = ce qu'il change par rapport à son thème de base
+  (noms absents de la base + valeurs différentes) ; sans base : toutes ses couleurs.
+  Rappel USDX : la section `[Colors]` d'un thème est utilisée **seule** (sinon celle de la
+  base), d'où la copie complète des couleurs de Modern dans un thème dérivé.
+- **Bibliothèque** : un fichier `<Nom>.ini` (`[Colors]`, format USDX) par jeu dans
+  `COLOR_SETS_DIR` (défaut : `color-sets/` de l'outil, ignoré par git) ; copie dans
+  BACKUP_DIR avant de remplacer ou supprimer.
+- **Panneau Couleurs** : palette de la teinte seulement si le thème l'utilise ; couleurs du
+  thème une seule fois (signature d'abord, autres repliées) ; « Partir de… » un jeu ou un
+  autre thème → différences **par nom** (modifiées, nouvelles), « Reprendre ces couleurs » ;
+  « Enregistrer comme jeu… », « Supprimer ».
+- **Brouillon** : les couleurs changées dans le panneau se valident (Appliquer → modifications
+  en attente, écrites par Enregistrer) ou s'annulent ; fermer le panneau, changer de thème ou
+  enregistrer avec un brouillon non appliqué pose d'abord la question.
+
 ## 9. Limites connues
 
 - Rendu des polices proche mais pas identique (moteur FreeType du jeu vs navigateur).
