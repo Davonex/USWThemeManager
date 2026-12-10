@@ -70,10 +70,10 @@ de place à l'aperçu. La grille magnétique et le zoom rendent le placement pr�
 
 Choix techniques à l'intérieur de l'approche 1 (validés) :
 
-| Sujet  | Retenu                                                          | Écarté et pourquoi                                       |
-| ------ | --------------------------------------------------------------- | -------------------------------------------------------- |
-| Zoom   | redessiner le canvas à la taille zoomée (`drawScene` a un facteur d'échelle) | agrandir le canvas en CSS : flou au-delà de 100 % |
-| Grille | second `<canvas>` transparent superposé, dessiné à part          | dessiner dans l'aperçu : salirait l'image de l'aperçu     |
+| Sujet  | Retenu                                                                       | Écarté et pourquoi                                    |
+| ------ | ---------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Zoom   | redessiner le canvas à la taille zoomée (`drawScene` a un facteur d'échelle) | agrandir le canvas en CSS : flou au-delà de 100 %     |
+| Grille | second `<canvas>` transparent superposé, dessiné à part                      | dessiner dans l'aperçu : salirait l'image de l'aperçu |
 
 ## 5. Disposition
 
@@ -99,11 +99,11 @@ zone centrale défilent si besoin.
 
 ### 5.1 Barre de menus (menus déroulants Bootstrap)
 
-| Menu       | Entrées                                                                                               |
-| ---------- | ----------------------------------------------------------------------------------------------------- |
+| Menu       | Entrées                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- |
 | Fichier    | Nouveau… · Ouvrir un thème… · Enregistrer (Ctrl+S) · Enregistrer sous… · Relire les thèmes · Importer une police… |
-| Thème      | Couleurs… · Polices du jeu… · Police de tout le thème…                                               |
-| Paramètres | Langue de l'interface (en / fr) · Grille… · À propos                                                  |
+| Thème      | Couleurs… · Polices du jeu… · Police de tout le thème…                                                            |
+| Paramètres | Langue de l'interface (en / fr) · Grille… · À propos                                                              |
 
 - À droite de la barre de menus : nom du **thème · skin** ouverts et l'état
   (« modifié », « enregistré », messages actuels de `edit-status`).
@@ -214,12 +214,12 @@ De gauche à droite :
 - Réglages (Paramètres → Grille…), mémorisés dans le navigateur (`localStorage`, comme la
   langue et le thème choisi) :
 
-  | Réglage         | Défaut                       |
-  | --------------- | ---------------------------- |
-  | Afficher        | oui                          |
-  | Magnétique      | oui                          |
-  | Pas             | 10 (bornes : 2 à 100)         |
-  | Couleur         | gris clair semi-transparent  |
+  | Réglage    | Défaut                      |
+  | ---------- | --------------------------- |
+  | Afficher   | oui                         |
+  | Magnétique | oui                         |
+  | Pas        | 10 (bornes : 2 à 100)       |
+  | Couleur    | gris clair semi-transparent |
 
   Ligne renforcée toutes les 5 cases (comme draw.io) : choix du développeur, non réglable.
 - Dessinée sur un second canvas transparent posé exactement sur l'aperçu, insensible aux
