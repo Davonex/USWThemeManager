@@ -23,7 +23,7 @@ import { createEditSession, hitAt, SCREEN_SELECTION, sectionBox } from './editSt
 import { setGameFonts } from './fontRegistry.js';
 import { initI18n, onLanguageChange, t } from './i18n.js';
 import { clearImageCache, drawPreview, USDX_HEIGHT, USDX_WIDTH } from './previewCanvas.js';
-import { renderPalette, renderWarnings } from './previewInfo.js';
+import { renderPalette, renderWarningCount, renderWarnings } from './previewInfo.js';
 import { initScreenTabs } from './screenTabs.js';
 import { createThemePanel } from './themePanel.js';
 import { createThemeSelectors } from './themeSelectors.js';
@@ -98,6 +98,7 @@ function renderScreen() {
   const screen = visiblePart(fullScreen);
   // Fenêtre par-dessus un écran (« Quitter », « Recherche ») : case « écran dessous ».
   byId('show-under-field').hidden = !fullScreen?.elements?.some((element) => element.under);
+  byId('status-screen').textContent = t(`screens.${screenId}`);
   const message = preview ? t('preview.noBackground') : t('preview.noTheme');
   canvas.setAttribute(
     'aria-label',
@@ -137,7 +138,7 @@ async function loadPreview({ theme, skin, color, lang }) {
     renderPalette(byId('palette'), data.usesSkinColor ? data.palette : data.themeColors);
     renderPalette(byId('theme-colors'), data.usesSkinColor ? data.themeColors : {});
     selectors.setColorUseful(data.usesSkinColor);
-    renderWarnings(byId('warnings'), data.warnings);
+    showWarnings(data.warnings);
   } catch (error) {
     if (id !== requestId) return;
     preview = null;
@@ -173,10 +174,19 @@ function schedulePreview() {
   previewTimer = setTimeout(() => loadPreview(selectors.current()), EDIT_PREVIEW_DELAY_MS);
 }
 
+/**
+ * Avertissements : liste (fenêtre) et compteur de la barre d'état.
+ * @param {import('./api.js').ThemeWarning[]} warnings
+ */
+function showWarnings(warnings) {
+  renderWarnings(byId('warnings'), warnings);
+  renderWarningCount(buttonById('status-warnings'), warnings.length);
+}
+
 /** @param {unknown} error */
 function showError(error) {
   const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
-  renderWarnings(byId('warnings'), [{ code, message: t(`errors.${code}`), params: {} }]);
+  showWarnings([{ code, message: t(`errors.${code}`), params: {} }]);
 }
 
 /** Polices du jeu (fonts.ini) : vraies polices dans l'aperçu, bouton d'import. */
@@ -376,8 +386,10 @@ byId('stage').addEventListener('click', (event) => {
   if (event.target === event.currentTarget) selectText(null);
 });
 canvas.addEventListener('mousemove', (event) => {
-  if (drag) return;
   const point = usdxPoint(event);
+  // Barre d'état : position de la souris en coordonnées du thème (800×600).
+  byId('status-pointer').textContent = `x ${Math.round(point.x)}  y ${Math.round(point.y)}`;
+  if (drag) return;
   const hit = hitAt(hits, point.x, point.y);
   placeBox(
     hoverBox,
@@ -385,7 +397,10 @@ canvas.addEventListener('mousemove', (event) => {
   );
   canvas.style.cursor = draggableAt(point) ? 'move' : hit ? 'pointer' : '';
 });
-canvas.addEventListener('mouseleave', () => placeBox(hoverBox, null));
+canvas.addEventListener('mouseleave', () => {
+  placeBox(hoverBox, null);
+  byId('status-pointer').textContent = '';
+});
 
 // ---------- Mode édition : boutons ----------
 
@@ -893,7 +908,7 @@ onLanguageChange(() => {
   themePanel.translate();
   panel.reset();
   if (preview) selectors.setColorUseful(preview.usesSkinColor);
-  if (preview) renderWarnings(byId('warnings'), preview.warnings);
+  if (preview) showWarnings(preview.warnings);
   updateEditButtons();
   renderScreen();
 });

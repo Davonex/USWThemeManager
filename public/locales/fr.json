@@ -243,6 +243,7 @@
     "submit": "Créer"
   },
   "warningsDialog": {
-    "title": "Avertissements"
+    "title": "Avertissements",
+    "count": "{n} avertissement(s) : voir la liste"
   }
 }

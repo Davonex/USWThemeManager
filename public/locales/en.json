@@ -243,6 +243,7 @@
     "submit": "Create"
   },
   "warningsDialog": {
-    "title": "Warnings"
+    "title": "Warnings",
+    "count": "{n} warning(s): show the list"
   }
 }

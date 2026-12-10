@@ -278,11 +278,6 @@
         <div id="edit-panel-body" class="edit-panel-body" hidden>
         <h2 id="edit-panel-title" class="side-title" data-i18n="edit.panelTitle">Editing</h2>
 
-        <div class="prop-element">
-          <label class="form-label" for="edit-element" data-i18n="edit.element">Element</label>
-          <select id="edit-element" class="form-select form-select-sm"></select>
-        </div>
-
         <!-- Onglets (public/js/tabs.js) : un onglet sans réglage pour l'élément est grisé -->
         <div class="prop-tabs" role="tablist" aria-labelledby="edit-panel-title">
           <button id="edit-tab-style" type="button" class="prop-tab active" role="tab"
@@ -472,7 +467,24 @@
     </main>
 
     <!-- Barre d'état (public/js/main.js) -->
-    <footer id="statusbar" class="statusbar"></footer>
+    <footer id="statusbar" class="statusbar">
+      <!-- Liste des éléments de l'écran : choisir sans cliquer dans l'aperçu -->
+      <div class="status-element">
+        <label for="edit-element" data-i18n="edit.element">Element</label>
+        <select id="edit-element" class="form-select form-select-sm"></select>
+      </div>
+      <span id="status-screen" class="status-item"></span>
+      <span id="status-pointer" class="status-item status-pointer"></span>
+      <button
+        id="status-warnings"
+        type="button"
+        class="status-warnings"
+        data-bs-toggle="modal"
+        data-bs-target="#warnings-dialog"
+        hidden
+      ></button>
+      <div id="status-zoom" class="status-zoom"></div>
+    </footer>
 
     <!-- Menu Thème : panneau à droite, sans voile (l'aperçu reste visible et suit les réglages) -->
     <div
