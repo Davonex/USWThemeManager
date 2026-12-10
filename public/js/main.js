@@ -621,6 +621,19 @@ async function save() {
   }
 }
 
+/**
+ * Nom refusé par le serveur (Enregistrer sous, Nouveau) : message sous le champ.
+ * @param {HTMLInputElement} input
+ * @param {HTMLElement} errorBox
+ * @param {unknown} error
+ */
+function showNameError(input, errorBox, error) {
+  const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
+  errorBox.textContent = t(`errors.${code}`);
+  input.classList.add('is-invalid');
+  input.focus();
+}
+
 function openSaveAs() {
   if (!preview) return;
   saveAsName.value = `${preview.theme}-copie`;
@@ -647,10 +660,7 @@ async function submitSaveAs(event) {
     await loadThemes();
     flashStatus(t('edit.created', { name }));
   } catch (error) {
-    const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
-    byId('save-as-error').textContent = t(`errors.${code}`);
-    saveAsName.classList.add('is-invalid');
-    saveAsName.focus();
+    showNameError(saveAsName, byId('save-as-error'), error);
   } finally {
     isSaving = false;
     buttonById('save-as-submit').disabled = false;
@@ -791,9 +801,68 @@ const themePanel = createThemePanel(byId('theme-panel'));
 byId('menu-colors').addEventListener('click', () => themePanel.open('colors'));
 byId('menu-fonts').addEventListener('click', () => themePanel.open('fonts'));
 byId('menu-font-apply').addEventListener('click', () => themePanel.open('fontApply'));
-// Fichier → Ouvrir un thème (choix appliqué à la tâche suivante du plan).
+// Fichier → Ouvrir un thème : la fenêtre se ferme d'abord, puis le choix est appliqué (la
+// question « modifications non enregistrées » ne s'ouvre jamais par-dessus une autre fenêtre).
 const openDialog = Modal.getOrCreateInstance(byId('open-dialog'));
+let applyOnClose = false;
 byId('menu-open').addEventListener('click', () => openDialog.show());
+byId('open-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  applyOnClose = true;
+  openDialog.hide();
+});
+byId('open-dialog').addEventListener('hidden.bs.modal', () => {
+  if (applyOnClose) selectors.applyThemeChoice().catch(showError);
+  else selectors.revertThemeChoice();
+  applyOnClose = false;
+});
+// Fichier → Nouveau : copie complète d'un thème existant. Les modifications en attente sont
+// réglées avant d'ouvrir la fenêtre ; une erreur de nom s'affiche dans la fenêtre.
+const newDialog = Modal.getOrCreateInstance(byId('new-dialog'));
+const newName = /** @type {HTMLInputElement} */ (byId('new-name'));
+const newSource = selectById('new-source');
+byId('menu-new').addEventListener('click', async () => {
+  if (!(await confirmLeave())) return;
+  const themes = selectors.usableThemes();
+  newSource.replaceChildren(
+    ...themes.map((entry) => {
+      const option = document.createElement('option');
+      option.value = entry.name;
+      option.textContent = entry.name;
+      return option;
+    }),
+  );
+  if (preview && themes.some((entry) => entry.name === preview?.theme)) {
+    newSource.value = preview.theme;
+  }
+  newName.value = newSource.value ? `${newSource.value}-copie` : '';
+  newName.classList.remove('is-invalid');
+  newDialog.show();
+});
+byId('new-dialog').addEventListener('shown.bs.modal', () => newName.select());
+newName.addEventListener('input', () => newName.classList.remove('is-invalid'));
+byId('new-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const source = selectors.usableThemes().find((entry) => entry.name === newSource.value);
+  if (!source || isSaving) return;
+  const name = newName.value.trim();
+  const submit = buttonById('new-submit');
+  isSaving = true;
+  submit.disabled = true;
+  try {
+    await saveThemeAs(source.name, name, {}, { skin: source.defaultSkin, edits: {} });
+    newDialog.hide();
+    selectors.rememberTheme(name);
+    await loadThemes();
+    flashStatus(t('edit.created', { name }));
+  } catch (error) {
+    showNameError(newName, byId('new-error'), error);
+  } finally {
+    isSaving = false;
+    submit.disabled = false;
+    updateEditButtons();
+  }
+});
 byId('font-import-form').addEventListener('submit', (event) =>
   submitFontImport(/** @type {SubmitEvent} */ (event)),
 );
