@@ -296,3 +296,37 @@ export const getFonts = () => getJson('/fonts');
  */
 export const importFont = (name, regular, bold) =>
   sendJson('POST', '/fonts', { name, regular, ...(bold ? { bold } : {}) });
+
+/** @typedef {Record<string, [number, number, number]>} ColorSet  Nom de couleur → R V B. */
+/**
+ * @typedef {object} ColorSetList
+ * @property {{ name: string, colors: ColorSet }[]} sets
+ * @property {ThemeWarning[]} warnings  Fichiers de jeu illisibles ou lignes ignorées.
+ */
+
+/**
+ * Jeu de couleurs d'un thème : ce qu'il change par rapport à son thème de base.
+ * @param {string} theme
+ * @returns {Promise<{ data: { colors: ColorSet, warnings: ThemeWarning[] } }>}
+ */
+export const getThemeColors = (theme) => getJson(`/themes/${encodeURIComponent(theme)}/colors`);
+
+/** @returns {Promise<{ data: ColorSetList }>} */
+export const getColorSets = () => getJson('/color-sets');
+
+/**
+ * Crée ou remplace un jeu de la bibliothèque.
+ * @param {string} name
+ * @param {ColorSet} colors
+ * @returns {Promise<{ data: { name: string } }>}
+ */
+export const saveColorSet = (name, colors) =>
+  sendJson('PUT', `/color-sets/${encodeURIComponent(name)}`, { colors });
+
+/**
+ * Supprime un jeu de la bibliothèque (corps JSON vide : exigé par la garde des requêtes).
+ * @param {string} name
+ * @returns {Promise<{ data: { name: string } }>}
+ */
+export const deleteColorSet = (name) =>
+  sendJson('DELETE', `/color-sets/${encodeURIComponent(name)}`, {});

@@ -4,6 +4,7 @@
  * @module controllers/themesController
  */
 
+import { colorSignature } from '../parsers/colorSet.js';
 import { parseIni } from '../parsers/iniFile.js';
 import { pinnedEdit } from '../parsers/pinnedEdits.js';
 import { SKIN_COLOR_NAMES, skinColorIndex, textureFile } from '../parsers/skinFile.js';
@@ -160,6 +161,18 @@ export function createThemesController(library, languages, fonts, writer) {
      * @param {import('express').Request} req
      * @param {import('express').Response} res
      */
+    /**
+     * GET /api/themes/:theme/colors : signature de couleurs du thème (jeu de couleurs).
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async colors(req, res) {
+      const files = await editedFiles(req, res, {});
+      if (!files) return;
+      const { colors, warnings } = colorSignature(files.themeIni, files.baseIni);
+      res.json({ data: { colors, warnings } });
+    },
+
     async preview(req, res) {
       // GET : paramètres dans l'URL. POST : dans le corps, avec les modifications de l'éditeur.
       const params = req.method === 'POST' ? (req.body ?? {}) : req.query;
