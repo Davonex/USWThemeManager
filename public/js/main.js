@@ -26,12 +26,17 @@ import { initI18n, onLanguageChange, t } from './i18n.js';
 import { clearImageCache, drawPreview, USDX_HEIGHT, USDX_WIDTH } from './previewCanvas.js';
 import { renderPalette, renderWarningCount, renderWarnings } from './previewInfo.js';
 import { initScreenTabs } from './screenTabs.js';
-import { normalizeGridSettings, readGridSettings, writeGridSettings } from './settings.js';
+import {
+  browserStorage,
+  normalizeGridSettings,
+  readGridSettings,
+  writeGridSettings,
+} from './settings.js';
 import { createThemePanel } from './themePanel.js';
 import { createThemeSelectors } from './themeSelectors.js';
 import { renderTypography } from './typographyInfo.js';
 import { createViewport } from './viewport.js';
-import { usdxFromClient } from './zoom.js';
+import { isClickMove, usdxFromClient } from './zoom.js';
 
 /** Délai avant de redemander l'aperçu pendant une saisie (glisser une couleur, taper une taille). */
 const EDIT_PREVIEW_DELAY_MS = 150;
@@ -72,7 +77,8 @@ let previewTimer;
 let statusTimer;
 const session = createEditSession();
 /** Réglages de la grille (Paramètres → Grille), mémorisés dans le navigateur. */
-let gridSettings = readGridSettings(localStorage);
+const storage = browserStorage();
+let gridSettings = readGridSettings(storage);
 /** Fonds proposés pour le skin affiché, et la clé « thème|skin » correspondante. */
 /** @type {{ screen: import('./api.js').BackgroundChoice[], popup: import('./api.js').BackgroundChoice[], button: import('./api.js').BackgroundChoice[] }} */
 let backgrounds = { screen: [], popup: [], button: [] };
@@ -328,12 +334,12 @@ function selectText(section) {
 /**
  * Déplacement à la souris du bouton, de l'image fixe ou du texte sélectionné (cadre déplacé
  * pendant le geste ; X et Y écrits au relâchement).
- * Avec le magnétisme, `dx` / `dy` sont ceux qui posent l'élément sur la grille ; `moved` est
- * le déplacement brut de la souris (petit = simple clic).
+ * Avec le magnétisme, `dx` / `dy` sont ceux qui posent l'élément sur la grille ; `isClick` :
+ * la souris a très peu bougé (en pixels écran, quel que soit le zoom) : simple clic.
  * @type {{ section: string, start: { x: number, y: number },
  *   origin: { kind: 'image' | 'text', x: number, y: number, baseX: number, baseY: number },
  *   box: { x: number, y: number, w: number, h: number }, dx: number, dy: number,
- *   moved: number } | null}
+ *   client: { x: number, y: number }, isClick: boolean } | null}
  */
 let drag = null;
 /** Le clic qui termine un déplacement ne doit pas changer la sélection. */
@@ -352,6 +358,7 @@ function draggableAt(point) {
 
 canvas.addEventListener('mousedown', (event) => {
   if (event.button !== 0) return;
+  skipClick = false;
   const point = usdxPoint(event);
   const element = draggableAt(point);
   const box = element ? sectionBox(hits, element.section) : null;
@@ -364,7 +371,8 @@ canvas.addEventListener('mousedown', (event) => {
     box,
     dx: 0,
     dy: 0,
-    moved: 0,
+    client: { x: event.clientX, y: event.clientY },
+    isClick: true,
   };
 });
 window.addEventListener('mousemove', (event) => {
@@ -372,7 +380,7 @@ window.addEventListener('mousemove', (event) => {
   const point = usdxPoint(event);
   const dx = Math.round(point.x - drag.start.x);
   const dy = Math.round(point.y - drag.start.y);
-  drag.moved = Math.abs(dx) + Math.abs(dy);
+  drag.isClick = isClickMove(event.clientX - drag.client.x, event.clientY - drag.client.y);
   // Grille magnétique (sauf Alt) : la position à l'écran tombe sur un multiple du pas.
   const enabled = gridSettings.snap && !event.altKey;
   const { origin } = drag;
@@ -384,10 +392,10 @@ window.addEventListener('mousemove', (event) => {
 });
 window.addEventListener('mouseup', () => {
   if (!drag) return;
-  const { section, origin, dx, dy, moved } = drag;
+  const { section, origin, dx, dy, isClick } = drag;
   drag = null;
   // Petit glissement involontaire (ou retour sur la même case) : simple clic.
-  if (moved < 2 || (dx === 0 && dy === 0)) {
+  if (isClick || (dx === 0 && dy === 0)) {
     showSelection();
     return;
   }
@@ -414,6 +422,11 @@ canvas.addEventListener('click', (event) => {
 });
 // Clic dans la zone grise autour de l'aperçu : plus rien de sélectionné.
 byId('stage').addEventListener('click', (event) => {
+  // Fin d'un glisser relâché hors de l'aperçu : le navigateur envoie le clic à la zone.
+  if (skipClick) {
+    skipClick = false;
+    return;
+  }
   if (event.target === event.currentTarget) selectText(null);
 });
 canvas.addEventListener('mousemove', (event) => {
@@ -737,7 +750,8 @@ document.addEventListener('keydown', (event) => {
   // Ctrl+S : Enregistrer (quand l'entrée du menu Fichier est active).
   if (event.ctrlKey && event.key.toLowerCase() === 's') {
     event.preventDefault();
-    if (!editButtons.save.disabled) save();
+    // Pas pendant une fenêtre (ex. Ouvrir un thème : son choix n'est pas encore appliqué).
+    if (!editButtons.save.disabled && !document.querySelector('.modal.show')) save();
     return;
   }
   // Ctrl+0 : aperçu ajusté à la zone centrale.
@@ -863,7 +877,7 @@ byId('grid-form').addEventListener('change', () => {
     color: gridFields.color.value,
   });
   gridFields.step.value = String(gridSettings.step);
-  writeGridSettings(localStorage, gridSettings);
+  writeGridSettings(storage, gridSettings);
   viewport.redrawGrid();
 });
 byId('zoom-in').addEventListener('click', () => viewport.zoomIn());
@@ -964,7 +978,8 @@ byId('new-form').addEventListener('submit', async (event) => {
   try {
     await saveThemeAs(source.name, name, {}, { skin: source.defaultSkin, edits: {} });
     newDialog.hide();
-    selectors.rememberTheme(name);
+    // Le nouveau thème s'ouvre sur son skin par défaut.
+    selectors.rememberTheme(name, '');
     await loadThemes();
     flashStatus(t('edit.created', { name }));
   } catch (error) {

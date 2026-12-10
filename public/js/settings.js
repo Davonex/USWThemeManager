@@ -43,6 +43,23 @@ export function normalizeGridSettings(raw) {
   };
 }
 
+/** Stockage sans effet (navigateur qui bloque le stockage du site). */
+const NO_STORAGE = Object.freeze({ getItem: () => null, setItem: () => {} });
+
+/**
+ * Stockage du navigateur, ou un stockage sans effet si y accéder lève une erreur (le simple
+ * accès à `localStorage` peut lever une SecurityError quand le site n'a pas le droit).
+ * @param {() => Pick<Storage, 'getItem' | 'setItem'>} [getStorage]
+ * @returns {Pick<Storage, 'getItem' | 'setItem'>}
+ */
+export function browserStorage(getStorage = () => globalThis.localStorage) {
+  try {
+    return getStorage() ?? NO_STORAGE;
+  } catch {
+    return NO_STORAGE;
+  }
+}
+
 /**
  * @param {Pick<Storage, 'getItem'>} storage
  * @returns {GridSettings}

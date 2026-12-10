@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  browserStorage,
   GRID_DEFAULTS,
   normalizeGridSettings,
   readGridSettings,
@@ -47,5 +48,12 @@ describe('réglages de la grille', () => {
         settings,
       ),
     );
+  });
+  it('stockage bloqué par le navigateur : aucune erreur, réglages par défaut', () => {
+    const storage = browserStorage(() => {
+      throw new Error('SecurityError');
+    });
+    assert.deepEqual(readGridSettings(storage), GRID_DEFAULTS);
+    assert.doesNotThrow(() => writeGridSettings(storage, { ...GRID_DEFAULTS }));
   });
 });

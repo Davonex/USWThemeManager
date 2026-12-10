@@ -70,3 +70,16 @@ export function usdxFromClient(clientX, clientY, rect) {
     y: ((clientY - rect.top) / rect.height) * USDX_HEIGHT,
   };
 }
+
+/** Déplacement de la souris (pixels écran) en dessous duquel un glisser reste un clic. */
+const CLICK_TOLERANCE_PX = 3;
+
+/**
+ * Glissement assez petit pour n'être qu'un clic (tremblement de la main). Mesuré en pixels
+ * écran : le même geste reste un clic à 25 % comme à 400 %.
+ * @param {number} dxPx
+ * @param {number} dyPx
+ */
+export function isClickMove(dxPx, dyPx) {
+  return Math.abs(dxPx) + Math.abs(dyPx) < CLICK_TOLERANCE_PX;
+}

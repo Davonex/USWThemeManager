@@ -182,11 +182,13 @@ export function createThemeSelectors({ theme, skin, color, lang }, onChange, bef
       if (themes.length > 0) emit();
     },
     /**
-     * Thème à choisir au prochain `setThemes` (après « Enregistrer sous »).
+     * Thème à choisir au prochain `setThemes` (après « Enregistrer sous » ou « Nouveau »).
      * @param {string} name
+     * @param {string} [skinName]  Skin à ouvrir ('' : le skin par défaut du thème) ; par
+     *   défaut celui affiché (Enregistrer sous copie les skins sous le même nom).
      */
-    rememberTheme(name) {
-      storeSelection({ ...current(), theme: name });
+    rememberTheme(name, skinName = skin.value) {
+      storeSelection({ ...current(), theme: name, skin: skinName });
     },
     /** Retraduit les noms de teintes (changement de langue). */
     translate() {

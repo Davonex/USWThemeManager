@@ -1,7 +1,13 @@
 // @ts-check
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { anchoredScroll, fitZoom, stepZoom, usdxFromClient } from '../../public/js/zoom.js';
+import {
+  anchoredScroll,
+  fitZoom,
+  isClickMove,
+  stepZoom,
+  usdxFromClient,
+} from '../../public/js/zoom.js';
 
 describe('zoom', () => {
   it('paliers', () => {
@@ -38,5 +44,11 @@ describe('zoom', () => {
       x: 312.5,
       y: 312.5,
     });
+  });
+  it('un clic tremblé reste un clic, quel que soit le zoom (mesuré en pixels écran)', () => {
+    assert.equal(isClickMove(1, 1), true);
+    assert.equal(isClickMove(0, 2), true);
+    assert.equal(isClickMove(3, 0), false);
+    assert.equal(isClickMove(-2, -2), false);
   });
 });
