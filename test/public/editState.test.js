@@ -8,8 +8,10 @@ import {
   hexToIniColor,
   hitAt,
   keepRatio,
+  kindOfSelection,
   PROPERTY_TABS,
   rgbToHex,
+  SCREEN_SELECTION,
   sectionBox,
 } from '../../public/js/editState.js';
 
@@ -85,5 +87,14 @@ describe('editState', () => {
     assert.equal(hitAt(hits, 300, 300), null);
     assert.deepEqual(sectionBox(hits, 'A'), { x: 0, y: 0, w: 100, h: 110 });
     assert.equal(sectionBox(hits, 'Z'), null);
+  });
+  it('sélection : rien, écran, image, texte', () => {
+    assert.equal(kindOfSelection(null, null), 'none');
+    assert.equal(kindOfSelection(SCREEN_SELECTION, null), 'screen');
+    assert.equal(kindOfSelection('MainButtonSolo', 'button'), 'button');
+    assert.equal(kindOfSelection('MainStatic1', 'static'), 'static');
+    assert.equal(kindOfSelection('MainText1', null), 'text');
+    assert.deepEqual(availableTabs('none'), []);
+    assert.equal(chooseTab('arrange', 'none'), 'arrange');
   });
 });

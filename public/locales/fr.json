@@ -19,7 +19,9 @@
     "sing": "Chant",
     "score": "Score",
     "quit": "Fenêtre de question",
-    "showUnder": "Afficher l'écran dessous"
+    "showUnder": "Afficher l'écran dessous",
+    "groupScreens": "Écrans",
+    "groupPopups": "Popups"
   },
   "preview": {
     "canvasLabel": "Aperçu du thème",
@@ -200,7 +202,8 @@
       "arrange": "Organiser"
     },
     "unsavedTitle": "Enregistrer les modifications ?",
-    "unsavedMessage": "Vos modifications ne sont pas enregistrées. Les enregistrer avant de continuer, ou les abandonner ?"
+    "unsavedMessage": "Vos modifications ne sont pas enregistrées. Les enregistrer avant de continuer, ou les abandonner ?",
+    "noElement": "(aucun)"
   },
   "fonts": {
     "importOpen": "Importer une police…",

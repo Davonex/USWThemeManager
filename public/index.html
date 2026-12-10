@@ -93,121 +93,153 @@
     <main class="app-main">
       <!-- Colonne de gauche : les écrans seulement -->
       <aside id="side" class="app-side">
+        <!-- Deux groupes : écrans et fenêtres (popups) ; un seul écran actif (screenTabs.js) -->
+        <div id="screen-groups" class="screen-groups" role="tablist">
+          <button
+            id="group-screens"
+            type="button"
+            class="screen-group active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="screen-list-screens"
+            data-screen-group="screens"
+            data-i18n="screens.groupScreens"
+          >
+            Screens
+          </button>
+          <button
+            id="group-popups"
+            type="button"
+            class="screen-group"
+            role="tab"
+            aria-selected="false"
+            aria-controls="screen-list-popups"
+            tabindex="-1"
+            data-screen-group="popups"
+            data-i18n="screens.groupPopups"
+          >
+            Popups
+          </button>
+        </div>
         <div
           id="screen-tabs"
           class="screen-tabs"
           role="tablist"
           aria-orientation="vertical"
         >
-          <button
-            id="tab-loading"
-            type="button"
-            class="screen-tab active"
-            role="tab"
-            aria-selected="true"
-            aria-controls="preview-panel"
-            data-screen="loading"
-            data-i18n="screens.loading"
-          >
-            Loading
-          </button>
-          <button
-            id="tab-main"
-            type="button"
-            class="screen-tab"
-            role="tab"
-            aria-selected="false"
-            aria-controls="preview-panel"
-            tabindex="-1"
-            data-screen="main"
-            data-i18n="screens.main"
-          >
-            Main menu
-          </button>
-          <button
-            id="tab-options"
-            type="button"
-            class="screen-tab"
-            role="tab"
-            aria-selected="false"
-            aria-controls="preview-panel"
-            tabindex="-1"
-            data-screen="options"
-            data-i18n="screens.options"
-          >
-            Options
-          </button>
-          <button
-            id="tab-song"
-            type="button"
-            class="screen-tab"
-            role="tab"
-            aria-selected="false"
-            aria-controls="preview-panel"
-            tabindex="-1"
-            data-screen="song"
-            data-i18n="screens.song"
-          >
-            Song selection
-          </button>
-          <button
-            id="tab-search"
-            type="button"
-            class="screen-tab"
-            role="tab"
-            aria-selected="false"
-            aria-controls="preview-panel"
-            tabindex="-1"
-            data-screen="search"
-            data-i18n="screens.search"
-          >
-            Search window
-          </button>
-          <button
-            id="tab-sing"
-            type="button"
-            class="screen-tab"
-            role="tab"
-            aria-selected="false"
-            aria-controls="preview-panel"
-            tabindex="-1"
-            data-screen="sing"
-            data-i18n="screens.sing"
-          >
-            Singing
-          </button>
-          <button
-            id="tab-score"
-            type="button"
-            class="screen-tab"
-            role="tab"
-            aria-selected="false"
-            aria-controls="preview-panel"
-            tabindex="-1"
-            data-screen="score"
-            data-i18n="screens.score"
-          >
-            Score
-          </button>
-          <button
-            id="tab-quit"
-            type="button"
-            class="screen-tab"
-            role="tab"
-            aria-selected="false"
-            aria-controls="preview-panel"
-            tabindex="-1"
-            data-screen="quit"
-            data-i18n="screens.quit"
-          >
-            Question popup
-          </button>
+          <div id="screen-list-screens" class="screen-list" role="presentation">
+            <button
+              id="tab-loading"
+              type="button"
+              class="screen-tab active"
+              role="tab"
+              aria-selected="true"
+              aria-controls="preview-panel"
+              data-screen="loading"
+              data-i18n="screens.loading"
+            >
+              Loading
+            </button>
+            <button
+              id="tab-main"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="main"
+              data-i18n="screens.main"
+            >
+              Main menu
+            </button>
+            <button
+              id="tab-options"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="options"
+              data-i18n="screens.options"
+            >
+              Options
+            </button>
+            <button
+              id="tab-song"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="song"
+              data-i18n="screens.song"
+            >
+              Song selection
+            </button>
+            <button
+              id="tab-sing"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="sing"
+              data-i18n="screens.sing"
+            >
+              Singing
+            </button>
+            <button
+              id="tab-score"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="score"
+              data-i18n="screens.score"
+            >
+              Score
+            </button>
+          </div>
+          <div id="screen-list-popups" class="screen-list" role="presentation" hidden>
+            <button
+              id="tab-search"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="search"
+              data-i18n="screens.search"
+            >
+              Search window
+            </button>
+            <button
+              id="tab-quit"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="quit"
+              data-i18n="screens.quit"
+            >
+              Question popup
+            </button>
+          <!-- Écran « Quitter » : afficher ou non le menu principal sous la fenêtre -->
+          <label id="show-under-field" class="show-under form-check" hidden>
+            <input id="show-under" class="form-check-input" type="checkbox" />
+            <span class="form-check-label" data-i18n="screens.showUnder">Show the screen underneath</span>
+          </label>
+          </div>
         </div>
-        <!-- Écran « Quitter » : afficher ou non le menu principal sous la fenêtre -->
-        <label id="show-under-field" class="show-under form-check" hidden>
-          <input id="show-under" class="form-check-input" type="checkbox" />
-          <span class="form-check-label" data-i18n="screens.showUnder">Show the screen underneath</span>
-        </label>
       </aside>
 
       <!-- Aperçu 1024×768 (écran virtuel USDX 800×600 × 1,28), aussi grand que possible -->
@@ -242,6 +274,8 @@
            onglets comme draw.io. Chaque bloc [data-for] n'est affiché que pour ces types
            d'élément : screen, text, button, static. -->
       <aside id="edit-panel" class="edit-panel" aria-labelledby="edit-panel-title">
+        <!-- Rien de sélectionné : ce bloc est masqué, la colonne reste vide (pas grisée) -->
+        <div id="edit-panel-body" class="edit-panel-body" hidden>
         <h2 id="edit-panel-title" class="side-title" data-i18n="edit.panelTitle">Editing</h2>
 
         <div class="prop-element">
@@ -432,6 +466,7 @@
               </p>
             </div>
           </details>
+        </div>
         </div>
       </aside>
     </main>

@@ -19,7 +19,9 @@
     "sing": "Singing",
     "score": "Score",
     "quit": "Question popup",
-    "showUnder": "Show the screen underneath"
+    "showUnder": "Show the screen underneath",
+    "groupScreens": "Screens",
+    "groupPopups": "Popups"
   },
   "preview": {
     "canvasLabel": "Theme preview",
@@ -200,7 +202,8 @@
       "arrange": "Arrange"
     },
     "unsavedTitle": "Save your changes?",
-    "unsavedMessage": "Your changes have not been saved. Save them before leaving, or discard them?"
+    "unsavedMessage": "Your changes have not been saved. Save them before leaving, or discard them?",
+    "noElement": "(none)"
   },
   "fonts": {
     "importOpen": "Import a font…",

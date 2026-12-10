@@ -12,8 +12,10 @@ import {
   chooseTab,
   hexToIniColor,
   keepRatio,
+  kindOfSelection,
   PROPERTY_TABS,
   rgbToHex,
+  SCREEN_SELECTION,
 } from './editState.js';
 import { t } from './i18n.js';
 import { initTabs } from './tabs.js';
@@ -47,6 +49,7 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLSelectElement} dialog
  * @property {HTMLElement} dialogHint  Quelles autres fenêtres utilisent la même image.
  * @property {HTMLElement} dialogTexture
+ * @property {HTMLElement} body  Contenu du panneau, masqué quand rien n'est sélectionné.
  * @property {HTMLSelectElement} element  Liste des éléments modifiables de l'écran.
  * @property {HTMLElement} tabList  Onglets Style / Texte / Organiser (`[data-prop-tab]`).
  * @property {HTMLElement[]} blocks  Blocs `[data-for]`, affichés selon le type d'élément.
@@ -394,13 +397,12 @@ export function createEditPanel(el, callbacks) {
   }
 
   /**
-   * Type de l'élément sélectionné : rien → l'écran ; bouton ou image fixe ; sinon un texte.
+   * Type de l'élément sélectionné : rien, l'écran, un bouton ou une image fixe, un texte.
    * @param {string | null} section
    * @returns {import('./editState.js').SelectionKind}
    */
   function kindOf(section) {
-    if (!section) return 'screen';
-    return buttonMap.get(section)?.kind ?? 'text';
+    return kindOfSelection(section, buttonMap.get(section ?? '')?.kind ?? null);
   }
 
   /**
@@ -425,7 +427,8 @@ export function createEditPanel(el, callbacks) {
       if (text.section && !sections.has(text.section)) sections.set(text.section, text.text);
     }
     setOptions(el.element, [
-      { value: '', label: t('edit.screenElement') },
+      { value: '', label: t('edit.noElement') },
+      { value: SCREEN_SELECTION, label: t('edit.screenElement') },
       ...[...sections].map(([section, text]) => ({
         value: section,
         label: kinds.has(section)
@@ -435,7 +438,8 @@ export function createEditPanel(el, callbacks) {
             : section,
       })),
     ]);
-    el.element.value = selected && sections.has(selected) ? selected : '';
+    el.element.value =
+      selected === SCREEN_SELECTION || (selected && sections.has(selected)) ? selected : '';
   }
 
   /**
@@ -759,8 +763,10 @@ export function createEditPanel(el, callbacks) {
       for (const button of buttons) {
         for (const text of button.texts) parentOf.set(text.section, button.section);
       }
+      // Section absente de cet écran (changement d'écran) : plus rien de sélectionné.
       if (
         selected &&
+        selected !== SCREEN_SELECTION &&
         !texts.some((text) => text.section === selected) &&
         !buttonMap.has(selected)
       ) {
@@ -768,6 +774,7 @@ export function createEditPanel(el, callbacks) {
       }
       // Seul l'élément sélectionné est réglable : blocs de son type, onglets qui s'y appliquent.
       const kind = kindOf(selected);
+      el.body.hidden = kind === 'none';
       for (const block of el.blocks) {
         block.hidden = !(block.dataset.for ?? '').split(' ').includes(kind);
       }

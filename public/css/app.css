@@ -216,10 +216,45 @@ html {
 
 /* ---------- Onglets : l'onglet choisi se remplit d'or, comme une syllabe chantée ---------- */
 
-.screen-tabs {
+/* Groupes Écrans / Popups : deux onglets côte à côte, soulignés d'or quand actifs. */
+.screen-groups {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.screen-group {
+  flex: 1;
+  padding: 0.375rem 0.5rem;
+  font: inherit;
+  font-size: var(--text-small);
+  color: var(--coulisse);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+
+.screen-group:hover {
+  color: var(--paroles);
+}
+
+.screen-group.active {
+  font-weight: 700;
+  color: var(--paroles);
+  border-bottom-color: var(--balayage);
+}
+
+.screen-tabs,
+.screen-list {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+}
+
+.edit-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
 .screen-tab {

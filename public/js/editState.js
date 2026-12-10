@@ -52,7 +52,26 @@ export function createEditSession() {
 // ---------- Onglets du panneau de droite (Style / Texte / Organiser, comme draw.io) ----------
 
 /** @typedef {'style' | 'text' | 'arrange'} PropertyTab */
-/** @typedef {'screen' | 'text' | 'button' | 'static'} SelectionKind  « screen » : rien de cliqué. */
+/**
+ * @typedef {'none' | 'screen' | 'text' | 'button' | 'static'} SelectionKind  « none » : rien de
+ *   sélectionné (panneau vide) ; « screen » : le fond de l'écran (clic dans le vide de l'aperçu).
+ */
+
+/** Sélection « Écran » (fond de l'écran). Aucune section USDX ne commence par « @ ». */
+export const SCREEN_SELECTION = '@screen';
+
+/**
+ * Type de la sélection.
+ * @param {string | null} section  null : rien ; SCREEN_SELECTION : l'écran ; sinon une section.
+ * @param {'button' | 'static' | null} imageKind  Type de la section si c'est une image
+ *   modifiable (bouton ou image fixe), sinon null.
+ * @returns {SelectionKind}
+ */
+export function kindOfSelection(section, imageKind) {
+  if (!section) return 'none';
+  if (section === SCREEN_SELECTION) return 'screen';
+  return imageKind ?? 'text';
+}
 
 /** Onglets dans l'ordre d'affichage. */
 export const PROPERTY_TABS = /** @type {readonly PropertyTab[]} */ (
@@ -66,6 +85,7 @@ export const PROPERTY_TABS = /** @type {readonly PropertyTab[]} */ (
  * - image fixe : pas de texte.
  */
 const TABS_BY_KIND = Object.freeze({
+  none: [],
   screen: ['style', 'text'],
   text: ['text', 'arrange'],
   button: ['style', 'text', 'arrange'],
@@ -89,6 +109,8 @@ export function availableTabs(kind) {
  */
 export function chooseTab(current, kind) {
   const tabs = availableTabs(kind);
+  // Rien de sélectionné : pas d'onglet, on garde celui en cours pour la prochaine sélection.
+  if (tabs.length === 0) return current;
   return tabs.includes(current) ? current : tabs[0];
 }
 

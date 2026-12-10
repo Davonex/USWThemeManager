@@ -19,7 +19,7 @@ import {
 } from './api.js';
 import { initAboutDialog, initLanguageItems } from './appMenu.js';
 import { createEditPanel } from './editPanel.js';
-import { createEditSession, hitAt, sectionBox } from './editState.js';
+import { createEditSession, hitAt, SCREEN_SELECTION, sectionBox } from './editState.js';
 import { setGameFonts } from './fontRegistry.js';
 import { initI18n, onLanguageChange, t } from './i18n.js';
 import { clearImageCache, drawPreview, USDX_HEIGHT, USDX_WIDTH } from './previewCanvas.js';
@@ -274,7 +274,14 @@ function placeBox(element, box) {
 
 function showSelection() {
   const section = panel.selected();
-  placeBox(selectionBox, section ? sectionBox(hits, section) : null);
+  // « Écran » : cadre autour de tout l'aperçu.
+  const box =
+    section === SCREEN_SELECTION
+      ? { x: 0, y: 0, w: USDX_WIDTH, h: USDX_HEIGHT }
+      : section
+        ? sectionBox(hits, section)
+        : null;
+  placeBox(selectionBox, box);
 }
 
 /**
@@ -361,7 +368,12 @@ canvas.addEventListener('click', (event) => {
     return;
   }
   const { x, y } = usdxPoint(event);
-  selectText(hitAt(hits, x, y)?.section ?? null);
+  // Clic dans le vide de l'aperçu : l'écran (son fond).
+  selectText(hitAt(hits, x, y)?.section ?? SCREEN_SELECTION);
+});
+// Clic dans la zone grise autour de l'aperçu : plus rien de sélectionné.
+byId('stage').addEventListener('click', (event) => {
+  if (event.target === event.currentTarget) selectText(null);
 });
 canvas.addEventListener('mousemove', (event) => {
   if (drag) return;
@@ -699,6 +711,7 @@ initAboutDialog(byId('about-dialog'));
 const panel = createEditPanel(
   {
     panel: byId('edit-panel'),
+    body: byId('edit-panel-body'),
     background: selectById('edit-background'),
     backgroundTexture: byId('edit-background-texture'),
     screenBackgroundField: byId('edit-screen-bg-field'),
@@ -772,8 +785,13 @@ const panel = createEditPanel(
 const activeScreen = initScreenTabs(
   byId('screen-tabs'),
   byId('preview-panel'),
-  renderScreen,
+  () => {
+    // Nouvel écran : rien de sélectionné.
+    panel.select(null);
+    renderScreen();
+  },
   confirmLeave,
+  byId('screen-groups'),
 );
 const selectors = createThemeSelectors(
   {
