@@ -7,8 +7,10 @@ import {
   ApiError,
   getBackgrounds,
   getEditedPreview,
+  getFontChange,
   getFonts,
   getGameLanguages,
+  getPinnedEdit,
   getPreview,
   getThemes,
   importFont,
@@ -41,16 +43,14 @@ const canvas = /** @type {HTMLCanvasElement} */ (byId('preview-canvas'));
 const hoverBox = byId('hover-box');
 const selectionBox = byId('selection-box');
 const editButtons = {
-  toggle: buttonById('edit-toggle'),
   save: buttonById('edit-save'),
   saveAs: buttonById('edit-save-as'),
-  exit: buttonById('edit-exit'),
   status: byId('edit-status'),
 };
 /** Fenêtres Bootstrap (bootstrap.bundle.min.js, chargé avant ce module). */
 const { Modal } = /** @type {any} */ (window).bootstrap;
 const saveAsDialog = Modal.getOrCreateInstance(byId('save-as-dialog'));
-const exitDialog = Modal.getOrCreateInstance(byId('exit-dialog'));
+const unsavedDialog = Modal.getOrCreateInstance(byId('unsaved-dialog'));
 const saveAsName = /** @type {HTMLInputElement} */ (byId('save-as-name'));
 
 /** @type {import('./api.js').ThemePreview | null} */
@@ -60,7 +60,6 @@ let requestId = 0;
 /** Zones des textes modifiables de l'écran affiché (coordonnées USDX). */
 /** @type {import('./sceneRenderer.js').HitBox[]} */
 let hits = [];
-let isEditing = false;
 let isSaving = false;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let previewTimer;
@@ -68,8 +67,8 @@ let previewTimer;
 let statusTimer;
 const session = createEditSession();
 /** Fonds proposés pour le skin affiché, et la clé « thème|skin » correspondante. */
-/** @type {{ screen: import('./api.js').BackgroundChoice[], popup: import('./api.js').BackgroundChoice[] }} */
-let backgrounds = { screen: [], popup: [] };
+/** @type {{ screen: import('./api.js').BackgroundChoice[], popup: import('./api.js').BackgroundChoice[], button: import('./api.js').BackgroundChoice[] }} */
+let backgrounds = { screen: [], popup: [], button: [] };
 /** Écran « Quitter » : menu principal visible sous la fenêtre (sinon la fenêtre seule). */
 let showUnder = false;
 let backgroundsKey = '';
@@ -110,10 +109,8 @@ function renderScreen() {
         })
       : t('preview.canvasLabel'),
   );
-  renderBackgroundFile(fullScreen);
-  renderTypography(byId('typography'), screen?.elements ?? null, preview?.fontNames ?? []);
   renderTypography(byId('edit-typography'), screen?.elements ?? null, preview?.fontNames ?? []);
-  if (isEditing && preview) panel.update(preview, screen?.elements ?? [], screen, backgrounds);
+  if (preview) panel.update(preview, screen?.elements ?? [], screen, backgrounds);
   drawPreview(canvas, screen, message)
     .then((boxes) => {
       if (!boxes) return;
@@ -123,46 +120,16 @@ function renderScreen() {
     .catch(console.error);
 }
 
-/**
- * Fichier de fond de l'écran (et nom de la texture dans le skin, en dessous).
- * @param {import('./api.js').ScreenPreview | null} screen
- */
-function renderBackgroundFile(screen) {
-  const target = byId('background-file');
-  // « Quitter » : la fenêtre d'abord, puis le fond de l'écran s'il est affiché dessous.
-  const shown = [
-    ...(screen?.dialog ? [screen.dialog] : []),
-    ...(screen?.texture && screen.url !== null
-      ? [{ texture: screen.texture, file: screen.file }]
-      : []),
-  ];
-  if (shown.length === 0) {
-    target.textContent = preview ? t('background.none') : '';
-    return;
-  }
-  target.replaceChildren(
-    ...shown.flatMap(({ texture, file }) => {
-      const name = document.createElement('span');
-      name.textContent = file ?? t('background.undefined');
-      const textureName = document.createElement('span');
-      textureName.className = 'background-texture';
-      textureName.textContent = texture;
-      return [name, textureName];
-    }),
-  );
-}
-
 /** @param {import('./themeSelectors.js').Selection} selection */
 async function loadPreview({ theme, skin, color, lang }) {
   const id = ++requestId;
   try {
-    const { data } =
-      isEditing && session.isDirty()
-        ? await getEditedPreview(theme, skin, color, lang, session.edits(), session.skinEdits())
-        : await getPreview(theme, skin, color, lang);
+    const { data } = session.isDirty()
+      ? await getEditedPreview(theme, skin, color, lang, session.edits(), session.skinEdits())
+      : await getPreview(theme, skin, color, lang);
     if (id !== requestId) return;
     preview = data;
-    if (isEditing) await loadBackgrounds();
+    await loadBackgrounds();
     if (id !== requestId) return;
     // Couleur du jeu sans effet : les couleurs propres au thème prennent la place des
     // couleurs standards (ColorDark…). Sinon, standards en haut, couleurs du thème en dessous.
@@ -185,14 +152,15 @@ async function loadBackgrounds() {
   const key = `${preview.theme}|${preview.skin}`;
   if (key === backgroundsKey) return;
   try {
-    const [screen, popup] = await Promise.all([
+    const [screen, popup, button] = await Promise.all([
       getBackgrounds(preview.theme, preview.skin, 'screen'),
       getBackgrounds(preview.theme, preview.skin, 'popup'),
+      getBackgrounds(preview.theme, preview.skin, 'button'),
     ]);
-    backgrounds = { screen: screen.data, popup: popup.data };
+    backgrounds = { screen: screen.data, popup: popup.data, button: button.data };
     backgroundsKey = key;
   } catch (error) {
-    backgrounds = { screen: [], popup: [] };
+    backgrounds = { screen: [], popup: [], button: [] };
     showError(error);
   }
 }
@@ -278,7 +246,6 @@ async function loadThemes() {
     ]);
     clearImageCache();
     selectors.setThemes(data, gameLanguages);
-    selectors.setLocked(isEditing);
     byId('no-themes').hidden = data.length > 0;
   } catch (error) {
     showError(error);
@@ -302,7 +269,7 @@ function placeBox(element, box) {
 }
 
 function showSelection() {
-  const section = isEditing ? panel.selected() : null;
+  const section = panel.selected();
   placeBox(selectionBox, section ? sectionBox(hits, section) : null);
 }
 
@@ -324,46 +291,154 @@ function selectText(section) {
   renderScreen();
 }
 
+/**
+ * Déplacement à la souris du bouton, de l'image fixe ou du texte sélectionné (cadre déplacé
+ * pendant le geste ; X et Y écrits au relâchement).
+ * @type {{ section: string, start: { x: number, y: number },
+ *   origin: { kind: 'image' | 'text', x: number, y: number },
+ *   box: { x: number, y: number, w: number, h: number }, dx: number, dy: number } | null}
+ */
+let drag = null;
+/** Le clic qui termine un déplacement ne doit pas changer la sélection. */
+let skipClick = false;
+
+/**
+ * Élément sélectionné déplaçable sous ce point de l'aperçu, ou null.
+ * @param {{ x: number, y: number }} point
+ */
+function draggableAt(point) {
+  const hit = hitAt(hits, point.x, point.y);
+  if (!hit || hit.section !== panel.selected()) return null;
+  const position = panel.position(hit.section);
+  return position ? { section: hit.section, ...position } : null;
+}
+
+canvas.addEventListener('mousedown', (event) => {
+  if (event.button !== 0) return;
+  const point = usdxPoint(event);
+  const element = draggableAt(point);
+  const box = element ? sectionBox(hits, element.section) : null;
+  if (!element || !box) return;
+  event.preventDefault();
+  drag = { section: element.section, start: point, origin: element, box, dx: 0, dy: 0 };
+});
+window.addEventListener('mousemove', (event) => {
+  if (!drag) return;
+  const point = usdxPoint(event);
+  drag.dx = Math.round(point.x - drag.start.x);
+  drag.dy = Math.round(point.y - drag.start.y);
+  placeBox(selectionBox, { ...drag.box, x: drag.box.x + drag.dx, y: drag.box.y + drag.dy });
+  placeBox(hoverBox, null);
+});
+window.addEventListener('mouseup', () => {
+  if (!drag) return;
+  const { section, origin, dx, dy } = drag;
+  drag = null;
+  // Petit glissement involontaire : simple clic.
+  if (Math.abs(dx) + Math.abs(dy) < 2) {
+    showSelection();
+    return;
+  }
+  skipClick = true;
+  if (origin.kind === 'text') {
+    // Texte : comme les champs X / Y du groupe « Position ».
+    session.set(section, 'X', String(origin.x + dx));
+    session.set(section, 'Y', String(origin.y + dy));
+    updateEditButtons();
+    schedulePreview();
+  } else {
+    moveElement(section, origin.x + dx, origin.y + dy);
+  }
+});
+
 canvas.addEventListener('click', (event) => {
-  if (!isEditing) return;
+  if (skipClick) {
+    skipClick = false;
+    return;
+  }
   const { x, y } = usdxPoint(event);
   selectText(hitAt(hits, x, y)?.section ?? null);
 });
 canvas.addEventListener('mousemove', (event) => {
-  if (!isEditing) return;
-  const { x, y } = usdxPoint(event);
-  const hit = hitAt(hits, x, y);
+  if (drag) return;
+  const point = usdxPoint(event);
+  const hit = hitAt(hits, point.x, point.y);
   placeBox(
     hoverBox,
     hit && hit.section !== panel.selected() ? sectionBox(hits, hit.section) : null,
   );
-  canvas.style.cursor = hit ? 'pointer' : '';
+  canvas.style.cursor = draggableAt(point) ? 'move' : hit ? 'pointer' : '';
 });
 canvas.addEventListener('mouseleave', () => placeBox(hoverBox, null));
 
 // ---------- Mode édition : boutons ----------
 
+/** « Enregistrer » et « Enregistrer sous » s'allument dès la première modification. */
 function updateEditButtons() {
   const isDirty = session.isDirty();
   const canWrite = preview?.isWritable ?? false;
-  document.body.classList.toggle('is-editing', isEditing);
-  for (const button of [editButtons.save, editButtons.saveAs, editButtons.exit]) {
-    button.hidden = !isEditing;
-  }
-  editButtons.toggle.disabled = !preview;
   editButtons.save.disabled = isSaving || !isDirty || !canWrite;
   editButtons.saveAs.disabled = isSaving || !isDirty;
   // Thème du jeu : « Enregistrer » reste grisé, l'infobulle dit pourquoi.
-  editButtons.save.title = isEditing && !canWrite ? t('edit.readOnly') : '';
+  editButtons.save.title = preview && !canWrite ? t('edit.readOnly') : '';
   if (isDirty) {
     clearTimeout(statusTimer);
     setStatus(t('edit.unsaved'), true);
-  } else if (!isEditing) {
-    setStatus('', false);
   }
-  byId('reload-themes').toggleAttribute('disabled', isEditing);
-  // Un fond changé concerne ce skin : on ne change pas de skin avant d'enregistrer ou quitter.
-  selectors.setLocked(isEditing, isEditing && Object.keys(session.skinEdits()).length > 0);
+}
+
+/**
+ * Modifications non enregistrées : demande « Enregistrer / Abandonner / Annuler ».
+ * @returns {Promise<'save' | 'discard' | 'cancel'>}
+ */
+function askUnsaved() {
+  const canWrite = preview?.isWritable ?? false;
+  buttonById('unsaved-save').disabled = !canWrite;
+  byId('unsaved-read-only').hidden = canWrite;
+  return new Promise((resolve) => {
+    /** @type {'save' | 'discard' | 'cancel'} */
+    let choice = 'cancel';
+    const dialog = byId('unsaved-dialog');
+    /** @param {'save' | 'discard'} value */
+    const choose = (value) => () => {
+      choice = value;
+      unsavedDialog.hide();
+    };
+    const onSave = choose('save');
+    const onDiscard = choose('discard');
+    buttonById('unsaved-save').addEventListener('click', onSave);
+    buttonById('unsaved-discard').addEventListener('click', onDiscard);
+    // Fermeture (Annuler, Échap, clic à côté) : le choix fait, « annuler » par défaut.
+    dialog.addEventListener(
+      'hidden.bs.modal',
+      () => {
+        buttonById('unsaved-save').removeEventListener('click', onSave);
+        buttonById('unsaved-discard').removeEventListener('click', onDiscard);
+        resolve(choice);
+      },
+      { once: true },
+    );
+    unsavedDialog.show();
+  });
+}
+
+/**
+ * Avant de changer d'écran, de thème ou de skin, ou de relire les thèmes : s'il y a des
+ * modifications, on les enregistre ou on les abandonne d'abord.
+ * @returns {Promise<boolean>} false : on reste où l'on est.
+ */
+async function confirmLeave() {
+  if (!session.isDirty()) return true;
+  const choice = await askUnsaved();
+  if (choice === 'save') return save();
+  if (choice === 'cancel') return false;
+  // Abandon : l'aperçu contenait les modifications, on le redemande sans elles.
+  session.reset();
+  byId('font-apply-result').textContent = '';
+  setStatus('', false);
+  updateEditButtons();
+  await loadPreview(selectors.current());
+  return true;
 }
 
 /**
@@ -387,33 +462,136 @@ function flashStatus(text) {
   statusTimer = setTimeout(() => setStatus('', false), SAVED_MESSAGE_MS);
 }
 
-async function startEditing() {
-  isEditing = true;
-  session.reset();
-  panel.select(null);
-  panel.show(true);
-  updateEditButtons();
-  await loadBackgrounds();
-  renderScreen();
+/** Demandes « pinned-edit » l'une après l'autre (saisie rapide d'une taille). */
+let pinnedQueue = Promise.resolve();
+
+/**
+ * Change une clé d'une section sans toucher à celles qui en héritent : le serveur calcule les
+ * modifications, ajoutées à celles en attente.
+ * @param {string} section
+ * @param {string} key
+ * @param {string} value
+ * @returns {Promise<void>}
+ */
+function addPinnedEdit(section, key, value) {
+  const run = async () => {
+    if (!preview) return;
+    const { data } = await getPinnedEdit(preview.theme, session.edits(), section, key, value);
+    for (const [name, keys] of Object.entries(data)) {
+      for (const [entry, entryValue] of Object.entries(keys)) session.set(name, entry, entryValue);
+    }
+  };
+  const result = pinnedQueue.then(run);
+  pinnedQueue = result.catch(() => {});
+  return result;
 }
 
-/** Quitte le mode édition ; les modifications en attente sont abandonnées. */
-function stopEditing() {
-  const hadChanges = session.isDirty();
-  isEditing = false;
-  session.reset();
-  panel.select(null);
-  panel.show(false);
-  placeBox(hoverBox, null);
-  placeBox(selectionBox, null);
-  canvas.style.cursor = '';
-  updateEditButtons();
-  if (hadChanges) loadPreview(selectors.current());
-  else renderScreen();
+/**
+ * Réglage d'un bouton (affichage, couleurs, tailles, effet) : ce bouton seulement.
+ * @param {string} section
+ * @param {string} key
+ * @param {string} value
+ */
+async function setButtonValue(section, key, value) {
+  try {
+    await addPinnedEdit(section, key, value);
+    updateEditButtons();
+    schedulePreview();
+  } catch (error) {
+    showError(error);
+  }
 }
 
+/**
+ * Nouvelle position d'un bouton ou d'une image fixe (ce seul élément).
+ * @param {string} section
+ * @param {number} x
+ * @param {number} y
+ */
+async function moveElement(section, x, y) {
+  try {
+    await addPinnedEdit(section, 'X', String(x));
+    await addPinnedEdit(section, 'Y', String(y));
+    updateEditButtons();
+    schedulePreview();
+  } catch (error) {
+    showError(error);
+  }
+}
+
+/**
+ * Image d'un bouton : texture propre au bouton (« OptionsButtonGameImg ») dans le thème, et
+ * son fichier dans le skin. Les boutons qui héritaient de son image gardent la leur.
+ * @param {string} section
+ * @param {string} file
+ */
+async function setButtonImage(section, file) {
+  const texture = `${section}Img`;
+  try {
+    await addPinnedEdit(section, 'Tex', texture);
+    session.setBackground(texture, file);
+    updateEditButtons();
+    schedulePreview();
+  } catch (error) {
+    showError(error);
+  }
+}
+
+/**
+ * Textes d'un bouton masqués (`Text` vide) ou réaffichés.
+ * @param {{ section: string, value: string }[]} texts
+ */
+async function setButtonTexts(texts) {
+  try {
+    for (const { section, value } of texts) await addPinnedEdit(section, 'Text', value);
+    updateEditButtons();
+    schedulePreview();
+  } catch (error) {
+    showError(error);
+  }
+}
+
+/**
+ * « Police de tout le thème » : ajoute aux modifications en attente le changement de police
+ * de tous les textes (tous les écrans). Rien n'est écrit avant « Enregistrer ».
+ * @param {number} font
+ * @param {number | null} from  Seulement les textes de cette police (null : tous).
+ */
+async function applyFontToTheme(font, from) {
+  if (!preview) return;
+  const result = byId('font-apply-result');
+  const submit = buttonById('font-apply-submit');
+  submit.disabled = true;
+  result.textContent = '';
+  try {
+    const { data } = await getFontChange(preview.theme, session.edits(), font, from);
+    const sections = Object.entries(data.edits);
+    if (sections.length === 0) {
+      result.textContent = t('fontApply.none');
+      return;
+    }
+    for (const [section, keys] of sections) {
+      for (const [key, value] of Object.entries(keys)) session.set(section, key, value);
+    }
+    const name = preview.fontNames[font] ?? String(font);
+    result.textContent = [
+      t('fontApply.done', { texts: data.texts, name, sections: sections.length }),
+      data.copied > 0 ? t('fontApply.copied', { n: data.copied }) : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    updateEditButtons();
+    await loadPreview(selectors.current());
+  } catch (error) {
+    showError(error);
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+/** @returns {Promise<boolean>} true si tout est enregistré. */
 async function save() {
-  if (!preview || !session.isDirty()) return;
+  if (!preview || !session.isDirty()) return true;
   isSaving = true;
   updateEditButtons();
   try {
@@ -423,13 +601,16 @@ async function save() {
       version: preview.skinVersion,
     });
     session.reset();
+    byId('font-apply-result').textContent = '';
     // Les images gardées en mémoire portent les mêmes adresses qu'avant l'enregistrement :
     // on les oublie pour afficher les fonds enregistrés.
     clearImageCache();
     await loadPreview(selectors.current());
     flashStatus(t('edit.saved'));
+    return true;
   } catch (error) {
     showError(error);
+    return false;
   } finally {
     isSaving = false;
     updateEditButtons();
@@ -473,35 +654,21 @@ async function submitSaveAs(event) {
   }
 }
 
-editButtons.toggle.addEventListener('click', startEditing);
 editButtons.save.addEventListener('click', save);
 editButtons.saveAs.addEventListener('click', openSaveAs);
-editButtons.exit.addEventListener('click', () => {
-  if (session.isDirty()) exitDialog.show();
-  else stopEditing();
-});
-byId('exit-confirm').addEventListener('click', () => {
-  exitDialog.hide();
-  stopEditing();
-});
 byId('save-as-form').addEventListener('submit', (event) =>
   submitSaveAs(/** @type {SubmitEvent} */ (event)),
 );
 byId('save-as-dialog').addEventListener('shown.bs.modal', () => saveAsName.select());
 saveAsName.addEventListener('input', () => saveAsName.classList.remove('is-invalid'));
 document.addEventListener('keydown', (event) => {
-  if (
-    event.key === 'Escape' &&
-    isEditing &&
-    panel.selected() &&
-    !document.querySelector('.modal.show')
-  ) {
+  if (event.key === 'Escape' && panel.selected() && !document.querySelector('.modal.show')) {
     selectText(null);
   }
 });
 // Fermer l'onglet avec des modifications non enregistrées : le navigateur demande confirmation.
 window.addEventListener('beforeunload', (event) => {
-  if (isEditing && session.isDirty()) event.preventDefault();
+  if (session.isDirty()) event.preventDefault();
 });
 
 // ---------- Démarrage ----------
@@ -520,17 +687,40 @@ const panel = createEditPanel(
     dialogHint: byId('edit-dialog-hint'),
     dialogTexture: byId('edit-dialog-texture'),
     element: selectById('edit-element'),
-    fields: /** @type {HTMLFieldSetElement} */ (byId('edit-text-fields')),
+    tabList: /** @type {HTMLElement} */ (document.querySelector('#edit-panel [role="tablist"]')),
+    blocks: [...document.querySelectorAll('#edit-panel [data-for]')].map(
+      (element) => /** @type {HTMLElement} */ (element),
+    ),
     size: /** @type {HTMLInputElement} */ (byId('edit-size')),
     x: /** @type {HTMLInputElement} */ (byId('edit-x')),
     y: /** @type {HTMLInputElement} */ (byId('edit-y')),
     positionHint: byId('edit-position-hint'),
+    parentButton: /** @type {HTMLButtonElement} */ (byId('edit-parent-button')),
     fonts: byId('edit-fonts'),
+    fontApply: /** @type {HTMLFormElement} */ (byId('font-apply-form')),
+    fontApplyFont: selectById('font-apply-font'),
+    fontApplyFrom: selectById('font-apply-from'),
     color: selectById('edit-color'),
     colorSwatch: byId('edit-color-swatch'),
     align: selectById('edit-align'),
     font: selectById('edit-font'),
     style: selectById('edit-style'),
+    buttonX: /** @type {HTMLInputElement} */ (byId('edit-button-x')),
+    buttonY: /** @type {HTMLInputElement} */ (byId('edit-button-y')),
+    buttonImage: selectById('edit-button-image'),
+    buttonType: selectById('edit-button-type'),
+    buttonColor: selectById('edit-button-color'),
+    buttonDColor: selectById('edit-button-dcolor'),
+    buttonW: /** @type {HTMLInputElement} */ (byId('edit-button-w')),
+    buttonH: /** @type {HTMLInputElement} */ (byId('edit-button-h')),
+    buttonSelectW: /** @type {HTMLInputElement} */ (byId('edit-button-select-w')),
+    buttonSelectH: /** @type {HTMLInputElement} */ (byId('edit-button-select-h')),
+    buttonShowText: /** @type {HTMLInputElement} */ (byId('edit-button-show-text')),
+    buttonFade: /** @type {HTMLInputElement} */ (byId('edit-button-fade')),
+    buttonHint: byId('edit-button-hint'),
+    buttonTextHint: byId('edit-button-text-hint'),
+    buttonTexts: byId('edit-button-texts'),
+    keepRatio: /** @type {HTMLInputElement} */ (byId('edit-keep-ratio')),
     colors: byId('edit-colors'),
     noColors: byId('edit-no-colors'),
   },
@@ -551,9 +741,20 @@ const panel = createEditPanel(
       updateEditButtons();
       schedulePreview();
     },
+    onFontApply: applyFontToTheme,
+    onButtonImage: setButtonImage,
+    onButtonChange: setButtonValue,
+    onButtonTexts: setButtonTexts,
   },
 );
-const activeScreen = initScreenTabs(byId('screen-tabs'), byId('preview-panel'), renderScreen);
+// Changer d'écran, de thème ou de skin, ou relire les thèmes : enregistrer ou abandonner
+// d'abord les modifications en attente (confirmLeave).
+const activeScreen = initScreenTabs(
+  byId('screen-tabs'),
+  byId('preview-panel'),
+  renderScreen,
+  confirmLeave,
+);
 const selectors = createThemeSelectors(
   {
     theme: selectById('theme-select'),
@@ -562,8 +763,11 @@ const selectors = createThemeSelectors(
     lang: selectById('game-language-select'),
   },
   loadPreview,
+  confirmLeave,
 );
-byId('reload-themes').addEventListener('click', loadThemes);
+byId('reload-themes').addEventListener('click', async () => {
+  if (await confirmLeave()) await loadThemes();
+});
 byId('font-import-open').addEventListener('click', () => {
   /** @type {HTMLFormElement} */ (byId('font-import-form')).reset();
   byId('font-import-error').textContent = '';

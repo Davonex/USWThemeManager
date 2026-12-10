@@ -96,7 +96,6 @@
     "close": "Close"
   },
   "typography": {
-    "title": "Fonts",
     "sizes": "Sizes: {sizes}",
     "unknownFont": "Font {index}",
     "drawnWithDefault": "Shown in Noto Sans in the preview",
@@ -109,17 +108,14 @@
   },
   "edit": {
     "group": "Editing",
-    "start": "Edit",
     "save": "Save",
     "saveAs": "Save as…",
-    "exit": "Exit",
     "unsaved": "Unsaved changes",
     "saved": "Saved",
     "readOnly": "Game theme (read-only): use “Save as”.",
     "panelTitle": "Editing",
     "textTitle": "Text",
     "element": "Element",
-    "pickText": "Click a text in the preview…",
     "size": "Size",
     "color": "Color",
     "directColor": "Theme RGB color",
@@ -138,10 +134,7 @@
     "saveAsHelp": "The theme and its skins are copied into the working folder.",
     "cancel": "Cancel",
     "create": "Create",
-    "exitTitle": "Discard changes?",
-    "exitMessage": "Your changes have not been saved.",
-    "keepEditing": "Keep editing",
-    "discard": "Exit without saving",
+    "discard": "Discard changes",
     "created": "Theme “{name}” created",
     "otherColors": "Other colors ({n})",
     "backgroundTitle": "Background",
@@ -158,12 +151,46 @@
     "groupScreenFonts": "Fonts on this screen",
     "x": "X",
     "y": "Y",
-    "relativeHint": "Relative to the button's corner."
-  },
-  "background": {
-    "title": "Background",
-    "none": "No background",
-    "undefined": "(missing from skin)"
+    "relativeHint": "Relative to the corner of the button:",
+    "pickImage": "(image)",
+    "buttonPosition": "Position",
+    "themeColors": "Theme colors",
+    "otherColorsGroup": "Other colors",
+    "moreColors": "Other colors…",
+    "buttonImage": "Image",
+    "buttonType": "Display",
+    "buttonTypes": {
+      "transparent": "Image × color",
+      "colorized": "Tinted",
+      "plain": "Opaque"
+    },
+    "buttonColor": "Color",
+    "buttonDColor": "At rest",
+    "buttonW": "Width",
+    "buttonH": "Height",
+    "buttonSize": "Size",
+    "buttonSelectSize": "Selected",
+    "buttonSelectW": "Selected width",
+    "buttonSelectH": "Selected height",
+    "buttonShowText": "Show the text",
+    "buttonFade": "Selection effect (gradient)",
+    "buttonNoImage": "(no image)",
+    "buttonHint": "Skin image “{texture}”. Color White: the image’s own colors. These settings only affect this element.",
+    "buttonNoRestore": "The original text is unknown: it cannot be shown again here.",
+    "pickButton": "(button)",
+    "screenElement": "Screen — background and fonts",
+    "fontColor": "Font color",
+    "buttonTexts": "Texts of this button",
+    "groupSizePosition": "Size / Position",
+    "keepRatio": "Keep proportions",
+    "dragHint": "You can also drag the selected element in the preview.",
+    "tabs": {
+      "style": "Style",
+      "text": "Text",
+      "arrange": "Arrange"
+    },
+    "unsavedTitle": "Save your changes?",
+    "unsavedMessage": "Your changes have not been saved. Save them before leaving, or discard them?"
   },
   "fonts": {
     "importOpen": "Import a font…",
@@ -175,5 +202,16 @@
     "import": "Import",
     "missing": "Enter a name and the regular file.",
     "imported": "Font “{name}” added (Font = {n})"
+  },
+  "fontApply": {
+    "title": "Font for the whole theme",
+    "font": "New font",
+    "from": "Texts to change",
+    "all": "All texts",
+    "only": "Only those in {n} — {name}",
+    "submit": "Apply to all screens",
+    "none": "Nothing to change: the texts already use this font.",
+    "done": "{texts} texts switch to “{name}” ({sections} theme sections). Click Save to write it.",
+    "copied": "{n} sections of the base theme will be copied into this theme."
   }
 }

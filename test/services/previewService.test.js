@@ -70,7 +70,7 @@ describe('buildPreview', () => {
     const { screens } = await preview('Modern', 'Blue');
     const images = screens.main.elements?.filter((p) => p.kind === 'image') ?? [];
     assert.ok(images.length > 0);
-    assert.ok(images.every((p) => p.kind === 'image' && p.url.startsWith('/api/themes/Modern/')));
+    assert.ok(images.every((p) => p.kind === 'image' && p.url?.startsWith('/api/themes/Modern/')));
     assert.ok(screens.options.elements?.some((p) => p.kind === 'text'));
   });
 

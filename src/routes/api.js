@@ -27,6 +27,8 @@ export function createApiRouter({ library, languages, fonts, writer }) {
   router.post('/themes/:theme/preview', themes.preview);
   router.put('/themes/:theme', themes.save);
   router.post('/themes/:theme/copies', themes.saveAs);
+  router.post('/themes/:theme/font-change', themes.fontChange);
+  router.post('/themes/:theme/pinned-edit', themes.pinnedEdit);
   router.get('/themes/:theme/skins/:skin/backgrounds', themes.backgrounds);
   router.get('/themes/:theme/skins/:skin/textures/:texture', themes.texture);
   const fontRoutes = createFontsController(fonts);

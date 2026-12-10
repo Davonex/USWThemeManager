@@ -125,6 +125,7 @@ export function buildScoreScene(context) {
     ...(picture.w > 0 && picture.h > 0
       ? staticPrimitives({
           ...picture,
+          section: '',
           texture: `Rating_${rating.index}`,
           type: 'transparent',
           x: picture.x + picture.w / 2 - picture.w / 2,
@@ -144,6 +145,7 @@ export function buildScoreScene(context) {
     ...(avatar.w > 0
       ? staticPrimitives({
           ...avatar,
+          section: '',
           texture: 'NoAvatar_P1',
           type: 'transparent',
           color: [1, 1, 1],

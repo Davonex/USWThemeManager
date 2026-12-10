@@ -1,0 +1,62 @@
+// @ts-check
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { parseIni } from '../../src/parsers/iniFile.js';
+import { pinnedEdit } from '../../src/parsers/pinnedEdits.js';
+
+const BASE = parseIni(`[OptionsButtonGame]
+Tex = Button
+W = 150
+[OptionsButtonGraphics]
+Inherits = OptionsButtonGame
+X = 250
+[OptionsButtonSound]
+Inherits = OptionsButtonGame
+Tex = Other
+[OptionsButtonLyrics]
+Inherits = OptionsButtonGraphics
+`);
+
+describe('pinnedEdit', () => {
+  it('les sections qui héritaient de la clé gardent leur valeur (une fois par branche)', () => {
+    assert.deepEqual(pinnedEdit(BASE, null, 'OptionsButtonGame', 'Tex', 'OptionsButtonGameImg'), {
+      OptionsButtonGame: { Tex: 'OptionsButtonGameImg' },
+      OptionsButtonGraphics: { Tex: 'Button' },
+    });
+  });
+
+  it('thème dérivé : sections du BaseTheme comprises ; rien à épingler si la valeur ne change pas', () => {
+    const theme = parseIni('[Theme]\nBaseTheme = Base\n');
+    const edits = pinnedEdit(theme, BASE, 'OptionsButtonGraphics', 'Tex', 'Mine');
+    assert.deepEqual(edits, {
+      OptionsButtonGraphics: { Tex: 'Mine' },
+      // Lyrics hérite de Graphics, qui tenait son image de Game : il garde « Button ».
+      OptionsButtonLyrics: { Tex: 'Button' },
+    });
+    assert.deepEqual(pinnedEdit(BASE, null, 'OptionsButtonGame', 'Tex', 'Button'), {
+      OptionsButtonGame: { Tex: 'Button' },
+    });
+  });
+});
+
+describe('pinnedEdit : clé absente de la chaîne', () => {
+  it('épingle la valeur par défaut du jeu (SelectH = H, Type = Plain)', () => {
+    const ini = parseIni(`[A]
+H = 50
+[B]
+Inherits = A
+H = 60
+[C]
+Inherits = B
+`);
+    assert.deepEqual(pinnedEdit(ini, null, 'A', 'SelectH', '165'), {
+      A: { SelectH: '165' },
+      B: { SelectH: '60' },
+    });
+    assert.deepEqual(pinnedEdit(ini, null, 'B', 'X', '40'), { B: { X: '40' }, C: { X: '0' } });
+    assert.deepEqual(pinnedEdit(ini, null, 'B', 'Type', 'Transparent'), {
+      B: { Type: 'Transparent' },
+      C: { Type: 'Plain' },
+    });
+  });
+});

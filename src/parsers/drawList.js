@@ -25,6 +25,28 @@ const FADE_TEXTURE_CUT = 0.9;
  * @property {number} alpha
  * @property {[number, number, number, number]} crop  Partie de l'image (0 à 1).
  * @property {{ spacing: number } | null} reflection
+ * @property {EditableImage} [editable]  Image d'un bouton ou image fixe : réglages
+ *   modifiables dans l'éditeur.
+ */
+
+/**
+ * Bouton ou image fixe tel qu'écrit dans le thème (éditeur : groupe « Image »). Pour une image
+ * fixe, les réglages propres aux boutons valent 0 / vide.
+ * @typedef {object} EditableImage
+ * @property {'button' | 'static'} kind
+ * @property {string} section
+ * @property {number} x
+ * @property {number} y
+ * @property {string} texture  Valeur de `Tex` (nom de texture du skin).
+ * @property {import('./menuElements.js').TextureType} type
+ * @property {string} colorName
+ * @property {string} dColorName
+ * @property {number} w
+ * @property {number} h
+ * @property {number} selectW
+ * @property {number} selectH
+ * @property {boolean} fade
+ * @property {{ section: string, textId: string }[]} texts  Textes du bouton (sections).
  */
 
 /**
@@ -97,6 +119,8 @@ const scaleColor = ([r, g, b], intensity) => [r * intensity, g * intensity, b * 
  */
 export function staticPrimitives(element, overrides = {}) {
   if (element.texture === '') return [];
+  // Copie remplie d'une barre de chargement : pas une section modifiable.
+  const editable = element.section && overrides.widthRatio === undefined;
   return [
     {
       kind: 'image',
@@ -110,6 +134,26 @@ export function staticPrimitives(element, overrides = {}) {
       alpha: overrides.alpha ?? element.alpha,
       crop: element.crop,
       reflection: element.reflection ? { spacing: element.reflectionSpacing } : null,
+      ...(editable
+        ? {
+            editable: {
+              kind: /** @type {const} */ ('static'),
+              section: element.section ?? '',
+              x: element.x,
+              y: element.y,
+              texture: element.texture,
+              type: element.type,
+              colorName: element.colorName ?? '',
+              dColorName: '',
+              w: element.w,
+              h: element.h,
+              selectW: 0,
+              selectH: 0,
+              fade: false,
+              texts: [],
+            },
+          }
+        : {}),
     },
   ];
 }
@@ -164,6 +208,32 @@ function fadeLayout(button, progress) {
     3: { main: [x, y], fade: [x + extraW, y, extraW, h], crop: [1 - FADE_TEXTURE_CUT, 0, 1, 1] },
   };
   return layouts[button.fadeTexturePosition] ?? layouts[0];
+}
+
+/**
+ * Réglages d'un bouton modifiables dans l'éditeur.
+ * @param {import('./menuElements.js').ThemeButton} button
+ * @returns {EditableImage}
+ */
+function buttonInfo(button) {
+  return {
+    kind: 'button',
+    section: button.section,
+    x: button.x,
+    y: button.y,
+    texture: button.texture,
+    type: button.type,
+    colorName: button.colorName,
+    dColorName: button.dColorName,
+    w: button.w,
+    h: button.h,
+    selectW: button.selectW,
+    selectH: button.selectH,
+    fade: button.fade,
+    texts: button.texts.flatMap((text) =>
+      text.section ? [{ section: text.section, textId: text.textId ?? '' }] : [],
+    ),
+  };
 }
 
 /**
@@ -230,9 +300,13 @@ export function buttonPrimitives(button, isSelected) {
       alpha: 1,
       crop: [0, 0, 1, 1],
       reflection: button.reflection ? { spacing } : null,
+      ...(button.section ? { editable: buttonInfo(button) } : {}),
     });
   }
-  if (fadeImage) primitives.push(fadeImage);
+  // Le dégradé fait partie du bouton : un clic dessus sélectionne aussi le bouton.
+  if (fadeImage) {
+    primitives.push(button.section ? { ...fadeImage, editable: buttonInfo(button) } : fadeImage);
+  }
 
   // Textes : relatifs au bouton, décalés vers le bas/la droite quand il grandit (FadeText).
   const move = button.fadeText

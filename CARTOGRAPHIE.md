@@ -169,8 +169,9 @@ dans `index.html`, ses clés dans `public/locales/*.json`, ses tests dans
 | `js/previewCanvas.js`    | Constantes 800×600 → 1024×768, fond + appel du rendu.                                                                   |
 | `js/sceneRenderer.js`    | Dessin des primitives : images, reflets, textes (métriques Noto Sans, styles 0-3), zones cliquables (`HitBox`).         |
 | `js/texturePixels.js`    | Pur : types `plain`, `transparent`, `colorized` (teinte remplacée, comme `ColorizeImage`).                              |
-| `js/editState.js`        | Pur : modifications en attente, conversions couleur, texte cliqué (`hitAt`).                                            |
-| `js/editPanel.js`        | Panneau d'édition : Taille, Couleur, Alignement, Police, Style, Fond.                                                   |
+| `js/editState.js`        | Pur : modifications en attente, conversions couleur, texte cliqué (`hitAt`), onglets par type d'élément.                |
+| `js/editPanel.js`        | Panneau d'édition : réglages de l'élément sélectionné seul, onglets Style / Texte / Organiser (blocs `data-for`).       |
+| `js/tabs.js`             | Onglets ARIA génériques (clavier, onglets désactivés sautés) : écrans et panneau d'édition.                             |
 | `js/previewInfo.js`      | Palette et liste des avertissements.                                                                                    |
 | `js/typographyInfo.js`   | Résumé des polices utilisées par l'écran.                                                                               |
 | `js/appMenu.js`          | Menu : langue de l'interface, boîte « À propos ».                                                                       |
@@ -192,7 +193,7 @@ dans `index.html`, ses clés dans `public/locales/*.json`, ses tests dans
 | `test/middlewares/` | En-têtes de sécurité, garde des requêtes.                                                                           |
 | `test/public/`      | Modules purs du navigateur (i18nCore, texturePixels, editState, typographyInfo) + cohérence des fichiers de langue. |
 | `test/helpers/`     | Démarrage de l'app, client HTTP, dossiers de thèmes temporaires, contexte de thème.                                 |
-| `test/fixtures/`    | Extraits : `themes/Modern` (Blue), `themes/NouvelAn` (2026), `languages/English                                     | French.ini`. |
+| `test/fixtures/`    | Extraits : `themes/Modern` (Blue), `themes/NouvelAn` (2026), `languages/English.ini` et `French.ini`.               |
 
 ---
 

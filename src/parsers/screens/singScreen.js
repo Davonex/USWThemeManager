@@ -253,6 +253,7 @@ function scorePrimitives(context) {
     // Fond du score : texture ScoreBG teintée à la couleur du joueur (position du thème).
     ...staticPrimitives({
       ...background,
+      section: '',
       texture: 'ScoreBG',
       type: 'colorized',
       color: PLAYER_COLOR,
@@ -292,10 +293,11 @@ export function buildSingScene(context) {
     ),
     ...staticPrimitives(readStatic(context, 'SingLyricsBar')),
     ...staticPrimitives(readStatic(context, 'SingTimeBar')),
-    ...staticPrimitives({ ...avatarFrame, color: PLAYER_COLOR }),
+    ...staticPrimitives({ ...avatarFrame, section: '', color: PLAYER_COLOR }),
     ...(avatar.w > 0
       ? staticPrimitives({
           ...avatar,
+          section: '',
           texture: 'NoAvatar_P1',
           type: 'transparent',
           color: [1, 1, 1],

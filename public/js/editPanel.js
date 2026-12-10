@@ -1,12 +1,22 @@
 // @ts-check
 /**
- * Panneau de l'éditeur (à droite de l'aperçu) : propriétés du texte sélectionné et couleurs
- * propres au thème. Le panneau ne garde aucun état : il affiche l'aperçu reçu du serveur
+ * Panneau de l'éditeur (à droite de l'aperçu) : réglages de l'élément sélectionné, et
+ * seulement de lui (« Écran » si rien n'est cliqué), en trois onglets comme draw.io : Style,
+ * Texte, Organiser. Remplit aussi la colonne de gauche (couleurs et polices du thème).
+ * Le panneau ne garde que la sélection et l'onglet : il affiche l'aperçu reçu du serveur
  * (qui contient déjà les modifications en attente) et signale chaque changement.
  * @module editPanel
  */
-import { hexToIniColor, rgbToHex } from './editState.js';
+import {
+  availableTabs,
+  chooseTab,
+  hexToIniColor,
+  keepRatio,
+  PROPERTY_TABS,
+  rgbToHex,
+} from './editState.js';
 import { t } from './i18n.js';
+import { initTabs } from './tabs.js';
 
 /** Styles USDX (0 à 3) → clé de traduction (mêmes clés que la typographie). */
 const STYLE_KEYS = Object.freeze(['regular', 'bold', 'outline', 'boldHighRes']);
@@ -17,6 +27,14 @@ const MIN_POSITION = -2000;
 const MAX_POSITION = 2000;
 
 /** @typedef {import('./api.js').ScenePrimitive & { kind: 'text' }} TextPrimitive */
+/** @typedef {import('./api.js').EditablePreview} EditablePreview */
+
+/** Affichage de l'image d'un bouton : valeur de `Type` dans le thème → clé de traduction. */
+const BUTTON_TYPES = Object.freeze([
+  ['Transparent', 'transparent'],
+  ['Colorized', 'colorized'],
+  ['Plain', 'plain'],
+]);
 
 /**
  * @typedef {object} EditPanelElements
@@ -29,18 +47,39 @@ const MAX_POSITION = 2000;
  * @property {HTMLSelectElement} dialog
  * @property {HTMLElement} dialogHint  Quelles autres fenêtres utilisent la même image.
  * @property {HTMLElement} dialogTexture
- * @property {HTMLSelectElement} element  Liste des textes modifiables de l'écran.
- * @property {HTMLFieldSetElement} fields
+ * @property {HTMLSelectElement} element  Liste des éléments modifiables de l'écran.
+ * @property {HTMLElement} tabList  Onglets Style / Texte / Organiser (`[data-prop-tab]`).
+ * @property {HTMLElement[]} blocks  Blocs `[data-for]`, affichés selon le type d'élément.
  * @property {HTMLInputElement} size
  * @property {HTMLInputElement} x
  * @property {HTMLInputElement} y
- * @property {HTMLElement} positionHint  « Relatif au coin du bouton ».
+ * @property {HTMLElement} positionHint  « Relatif au coin du bouton : … ».
+ * @property {HTMLButtonElement} parentButton  Lien vers le bouton d'un texte de bouton.
  * @property {HTMLElement} fonts  Liste des polices du jeu (colonne de gauche).
+ * @property {HTMLFormElement} fontApply  « Police de tout le thème » (colonne de gauche).
+ * @property {HTMLSelectElement} fontApplyFont  Nouvelle police.
+ * @property {HTMLSelectElement} fontApplyFrom  Tous les textes, ou ceux d'une police.
  * @property {HTMLSelectElement} color
  * @property {HTMLElement} colorSwatch
  * @property {HTMLSelectElement} align
  * @property {HTMLSelectElement} font
  * @property {HTMLSelectElement} style
+ * @property {HTMLInputElement} buttonX
+ * @property {HTMLInputElement} buttonY
+ * @property {HTMLSelectElement} buttonImage
+ * @property {HTMLSelectElement} buttonType
+ * @property {HTMLSelectElement} buttonColor
+ * @property {HTMLSelectElement} buttonDColor
+ * @property {HTMLInputElement} buttonW
+ * @property {HTMLInputElement} buttonH
+ * @property {HTMLInputElement} buttonSelectW
+ * @property {HTMLInputElement} buttonSelectH
+ * @property {HTMLInputElement} buttonShowText
+ * @property {HTMLInputElement} buttonFade
+ * @property {HTMLElement} buttonHint
+ * @property {HTMLElement} buttonTextHint  « Texte d'origine inconnu ».
+ * @property {HTMLElement} buttonTexts  Liens vers les textes du bouton.
+ * @property {HTMLInputElement} keepRatio  « Conserver les proportions ».
  * @property {HTMLElement} colors  Conteneur des couleurs du thème.
  * @property {HTMLElement} noColors  Message « aucune couleur propre ».
  */
@@ -51,6 +90,13 @@ const MAX_POSITION = 2000;
  * @property {(section: string, key: string, value: string) => void} onTextChange
  * @property {(name: string, value: string) => void} onColorChange  value : « R G B ».
  * @property {(texture: string, file: string) => void} onBackgroundChange
+ * @property {(section: string, file: string) => void} onButtonImage  Nouvelle image d'un bouton.
+ * @property {(section: string, key: string, value: string) => void} onButtonChange  Réglage
+ *   d'un bouton (pour ce bouton seulement, pas ceux qui en héritent).
+ * @property {(texts: { section: string, value: string }[]) => void} onButtonTexts  Textes
+ *   d'un bouton masqués (valeur vide) ou réaffichés.
+ * @property {(font: number, from: number | null) => void} onFontApply  Changer la police de
+ *   tous les textes du thème (from : seulement ceux de cette police, null : tous).
  */
 
 /**
@@ -69,6 +115,96 @@ function setOptions(select, options) {
   );
 }
 
+/** Valeur de l'entrée « Autres couleurs… » (jamais écrite dans le thème). */
+const MORE_COLORS = '\u2026more';
+
+/**
+ * Liste de couleurs : d'abord celles propres au thème (ex. NA_Principal), puis « Autres
+ * couleurs… » qui déplie les autres (couleurs de Modern, du skin…). Sans couleur propre au
+ * thème, tout est affiché.
+ * @param {HTMLSelectElement} select
+ * @param {string} current  Couleur actuelle (vide : couleur RVB directe, pas de nom).
+ * @param {import('./api.js').ThemePreview} preview
+ */
+function fillColorSelect(select, current, preview) {
+  const own = Object.keys(preview.themeColors).sort((a, b) => a.localeCompare(b));
+  const others = Object.keys(preview.colors)
+    .filter((name) => !own.includes(name))
+    .sort((a, b) => a.localeCompare(b));
+  const isExpanded =
+    select.dataset.expanded === '1' ||
+    own.length === 0 ||
+    (!own.includes(current) && current !== '');
+  /** @param {string} name */
+  const option = (name) => {
+    const element = document.createElement('option');
+    element.value = name;
+    element.textContent = name;
+    return element;
+  };
+  /** @type {HTMLElement[]} */
+  const children = [];
+  if (!current) {
+    const direct = option('');
+    direct.textContent = t('edit.directColor');
+    direct.disabled = true;
+    children.push(direct);
+  }
+  if (own.length > 0) {
+    const group = document.createElement('optgroup');
+    group.label = t('edit.themeColors');
+    group.append(...own.map(option));
+    children.push(group);
+  }
+  if (own.length === 0) {
+    children.push(...others.map(option));
+  } else if (isExpanded) {
+    const group = document.createElement('optgroup');
+    group.label = t('edit.otherColorsGroup');
+    group.append(...others.map(option));
+    children.push(group);
+  } else {
+    const more = option(MORE_COLORS);
+    more.textContent = t('edit.moreColors');
+    children.push(more);
+  }
+  select.replaceChildren(...children);
+  select.value = current;
+}
+
+/**
+ * « Autres couleurs… » choisi : déplie la liste (avant les autres écouteurs, qui ne voient
+ * pas ce choix) et la rouvre si le navigateur le permet.
+ * @param {HTMLSelectElement} select
+ * @param {() => import('./api.js').ThemePreview | null} getPreview
+ */
+function handleMoreColors(select, getPreview) {
+  /** Valeur avant le choix de « Autres couleurs… » */
+  let previous = '';
+  select.addEventListener('focus', () => {
+    previous = select.value;
+  });
+  select.addEventListener(
+    'change',
+    (event) => {
+      if (select.value !== MORE_COLORS) {
+        previous = select.value;
+        return;
+      }
+      event.stopImmediatePropagation();
+      const preview = getPreview();
+      select.dataset.expanded = '1';
+      if (preview) fillColorSelect(select, previous, preview);
+      try {
+        select.showPicker();
+      } catch {
+        // Ouverture automatique impossible : la liste dépliée s'affichera au prochain clic.
+      }
+    },
+    { capture: true },
+  );
+}
+
 /**
  * Change la valeur d'un champ, sauf s'il est en cours de saisie (le curseur ne saute pas).
  * @param {HTMLInputElement | HTMLSelectElement} control
@@ -83,6 +219,12 @@ function setValue(control, value) {
  * @param {EditPanelCallbacks} callbacks
  */
 export function createEditPanel(el, callbacks) {
+  /** Dernier aperçu reçu (listes de couleurs dépliées à la demande). */
+  /** @type {import('./api.js').ThemePreview | null} */
+  let lastPreview = null;
+  for (const select of [el.color, el.buttonColor, el.buttonDColor]) {
+    handleMoreColors(select, () => lastPreview);
+  }
   /** @type {string | null} */
   let selected = null;
   /** Noms des couleurs affichées : la liste n'est reconstruite que s'ils changent. */
@@ -90,8 +232,129 @@ export function createEditPanel(el, callbacks) {
 
   /** Textures modifiées par chaque liste (« MainBG », « interface_dialog_background »). */
   const textureOf = new Map();
+  /** Bouton ou image fixe sélectionné (null : la sélection est un texte ou l'écran). */
+  /** @type {EditablePreview | null} */
+  let shownButton = null;
+  /** Textes modifiables de l'écran affiché. */
+  /** @type {TextPrimitive[]} */
+  let shownTexts = [];
+  /** Boutons et images fixes de l'écran affiché, par section. */
+  /** @type {Map<string, EditablePreview>} */
+  const buttonMap = new Map();
+  /** Texte de bouton → section de son bouton (lien « Relatif au coin du bouton : … »). */
+  /** @type {Map<string, string>} */
+  const parentOf = new Map();
 
+  /** Onglet affiché, conservé d'une sélection à l'autre quand il s'applique. */
+  /** @type {import('./editState.js').PropertyTab} */
+  let currentTab = 'style';
+  const tabs = initTabs(el.tabList, {
+    attribute: 'prop-tab',
+    onSelect: (id) => {
+      currentTab = /** @type {import('./editState.js').PropertyTab} */ (id);
+    },
+  });
+
+  /**
+   * Tailles de référence de « Conserver les proportions », prises quand la case est cochée
+   * ou qu'un autre élément est sélectionné : les arrondis successifs ne déforment pas l'image.
+   * @type {{ section: string, w: number, h: number, selectW: number, selectH: number } | null}
+   */
+  let ratioBase = null;
+  /** @param {EditablePreview} button */
+  const takeRatioBase = (button) => {
+    ratioBase = {
+      section: button.section,
+      w: button.w,
+      h: button.h,
+      selectW: button.selectW,
+      selectH: button.selectH,
+    };
+  };
+  el.keepRatio.addEventListener('change', () => {
+    if (el.keepRatio.checked && shownButton) takeRatioBase(shownButton);
+  });
+
+  el.buttonImage.addEventListener('change', () => {
+    if (shownButton && el.buttonImage.value) {
+      callbacks.onButtonImage(shownButton.section, el.buttonImage.value);
+    }
+  });
+  for (const [control, key] of /** @type {const} */ ([
+    [el.buttonType, 'Type'],
+    [el.buttonColor, 'Color'],
+    [el.buttonDColor, 'DColor'],
+  ])) {
+    control.addEventListener('change', () => {
+      if (shownButton && control.value !== '') {
+        callbacks.onButtonChange(shownButton.section, key, control.value);
+      }
+    });
+  }
+  for (const [control, key] of /** @type {const} */ ([
+    [el.buttonX, 'X'],
+    [el.buttonY, 'Y'],
+  ])) {
+    control.addEventListener('input', () => {
+      const value = Number(control.value);
+      const isValid =
+        control.value !== '' && Number.isInteger(value) && Math.abs(value) <= MAX_POSITION;
+      control.classList.toggle('is-invalid', !isValid);
+      if (isValid && shownButton) callbacks.onButtonChange(shownButton.section, key, String(value));
+    });
+  }
+  // Tailles : [champ, clé, champ associé, clé associée, clés de référence (ce côté, l'autre)].
+  for (const [control, key, other, otherKey, base, otherBase] of /** @type {const} */ ([
+    [el.buttonW, 'W', el.buttonH, 'H', 'w', 'h'],
+    [el.buttonH, 'H', el.buttonW, 'W', 'h', 'w'],
+    [el.buttonSelectW, 'SelectW', el.buttonSelectH, 'SelectH', 'selectW', 'selectH'],
+    [el.buttonSelectH, 'SelectH', el.buttonSelectW, 'SelectW', 'selectH', 'selectW'],
+  ])) {
+    control.addEventListener('input', () => {
+      const value = Number(control.value);
+      const isValid =
+        control.value !== '' && Number.isInteger(value) && value >= 0 && value <= MAX_POSITION;
+      control.classList.toggle('is-invalid', !isValid);
+      if (!isValid || !shownButton) return;
+      callbacks.onButtonChange(shownButton.section, key, String(value));
+      if (!el.keepRatio.checked || ratioBase?.section !== shownButton.section) return;
+      // Conserver les proportions : l'autre dimension suit (dans la limite des champs).
+      const linked = Math.min(
+        MAX_POSITION,
+        keepRatio(ratioBase[base], ratioBase[otherBase], value),
+      );
+      other.value = String(linked);
+      other.classList.remove('is-invalid');
+      callbacks.onButtonChange(shownButton.section, otherKey, String(linked));
+    });
+  }
+  el.buttonFade.addEventListener('change', () => {
+    if (shownButton) {
+      callbacks.onButtonChange(shownButton.section, 'Fade', el.buttonFade.checked ? '1' : '0');
+    }
+  });
+  el.buttonShowText.addEventListener('change', () => {
+    if (!shownButton) return;
+    const show = el.buttonShowText.checked;
+    callbacks.onButtonTexts(
+      shownButton.texts.map((text) => ({ section: text.section, value: show ? text.restore : '' })),
+    );
+  });
+
+  el.fontApply.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (el.fontApplyFont.value === '') return;
+    const from = el.fontApplyFrom.value;
+    callbacks.onFontApply(Number(el.fontApplyFont.value), from === '' ? null : Number(from));
+  });
   el.element.addEventListener('change', () => callbacks.onSelect(el.element.value || null));
+  el.parentButton.addEventListener('click', () => {
+    if (el.parentButton.value) callbacks.onSelect(el.parentButton.value);
+  });
+  el.buttonTexts.addEventListener('click', (event) => {
+    const link = /** @type {HTMLElement} */ (event.target).closest('button[value]');
+    if (link) callbacks.onSelect(/** @type {HTMLButtonElement} */ (link).value);
+  });
   for (const select of [el.background, el.dialog]) {
     select.addEventListener('change', () => {
       const texture = textureOf.get(select);
@@ -131,19 +394,45 @@ export function createEditPanel(el, callbacks) {
   }
 
   /**
-   * Liste des textes modifiables de l'écran (une entrée par section).
-   * @param {TextPrimitive[]} texts
+   * Type de l'élément sélectionné : rien → l'écran ; bouton ou image fixe ; sinon un texte.
+   * @param {string | null} section
+   * @returns {import('./editState.js').SelectionKind}
    */
-  function fillElementList(texts) {
+  function kindOf(section) {
+    if (!section) return 'screen';
+    return buttonMap.get(section)?.kind ?? 'text';
+  }
+
+  /**
+   * Liste des textes et boutons modifiables de l'écran (une entrée par section).
+   * @param {TextPrimitive[]} texts
+   * @param {EditablePreview[]} buttons
+   */
+  function fillElementList(texts, buttons) {
     const sections = new Map();
+    /** Boutons et images : type d'abord (« (bouton) OptionsButtonGame »), le nom reste lisible. */
+    const kinds = new Map();
+    for (const button of buttons) {
+      if (!sections.has(button.section)) {
+        sections.set(button.section, '');
+        kinds.set(
+          button.section,
+          t(button.kind === 'button' ? 'edit.pickButton' : 'edit.pickImage'),
+        );
+      }
+    }
     for (const text of texts) {
       if (text.section && !sections.has(text.section)) sections.set(text.section, text.text);
     }
     setOptions(el.element, [
-      { value: '', label: t('edit.pickText') },
+      { value: '', label: t('edit.screenElement') },
       ...[...sections].map(([section, text]) => ({
         value: section,
-        label: text ? `${section} — ${text}` : section,
+        label: kinds.has(section)
+          ? `${kinds.get(section)} ${section}`
+          : text
+            ? `${section} — ${text}`
+            : section,
       })),
     ]);
     el.element.value = selected && sections.has(selected) ? selected : '';
@@ -155,14 +444,7 @@ export function createEditPanel(el, callbacks) {
    * @param {import('./api.js').ThemePreview} preview
    */
   function fillFields(text, preview) {
-    el.fields.disabled = !text;
-    const usable = Object.keys(preview.colors).sort((a, b) => a.localeCompare(b));
-    setOptions(el.color, [
-      ...(text && !text.colorName
-        ? [{ value: '', label: t('edit.directColor'), disabled: true }]
-        : []),
-      ...usable.map((name) => ({ value: name, label: name })),
-    ]);
+    fillColorSelect(el.color, text?.colorName ?? '', preview);
     setOptions(
       el.align,
       ALIGN_KEYS.map((key, index) => ({ value: String(index), label: t(`edit.align.${key}`) })),
@@ -193,13 +475,73 @@ export function createEditPanel(el, callbacks) {
     // Valeurs écrites dans le thème : relatives au coin du bouton pour un texte de bouton.
     setValue(el.x, String(Math.round(text.themeX ?? text.x)));
     setValue(el.y, String(Math.round(text.themeY ?? text.y)));
+    // Texte de bouton : X / Y relatifs au coin du bouton, avec un lien pour sélectionner ce bouton.
+    const parent = parentOf.get(text.section) ?? '';
     el.positionHint.hidden = !text.relative;
-    el.color.value = text.colorName;
+    el.parentButton.value = parent;
+    el.parentButton.textContent = parent;
+    el.parentButton.hidden = !parent;
     el.align.value = String(text.align);
     el.font.value = String(text.font);
     el.style.value = String(text.style);
     const [r, g, b] = text.color.map((c) => Math.round(c * 255));
     el.colorSwatch.style.backgroundColor = `rgb(${r} ${g} ${b})`;
+  }
+
+  /**
+   * Réglages du bouton ou de l'image fixe sélectionné (Style : image, affichage, couleurs ;
+   * Texte : textes du bouton ; Organiser : position, tailles).
+   * @param {EditablePreview | null} button
+   * @param {import('./api.js').ThemePreview} preview
+   * @param {import('./api.js').BackgroundChoice[]} images
+   */
+  function fillButton(button, preview, images) {
+    shownButton = button;
+    if (!button) return;
+    if (ratioBase?.section !== button.section) takeRatioBase(button);
+    const isButton = button.kind === 'button';
+    setValue(el.buttonX, String(button.x));
+    setValue(el.buttonY, String(button.y));
+    fillImageSelect(
+      el.buttonImage,
+      document.createElement('span'),
+      { texture: button.texture, file: button.file },
+      images,
+    );
+    setOptions(
+      el.buttonType,
+      BUTTON_TYPES.map(([value, key]) => ({ value, label: t(`edit.buttonTypes.${key}`) })),
+    );
+    el.buttonType.value = BUTTON_TYPES.find(([, key]) => key === button.type)?.[0] ?? 'Plain';
+    fillColorSelect(el.buttonColor, button.colorName, preview);
+    fillColorSelect(el.buttonDColor, button.dColorName, preview);
+    setValue(el.buttonW, String(button.w));
+    setValue(el.buttonH, String(button.h));
+    setValue(el.buttonSelectW, String(button.selectW));
+    setValue(el.buttonSelectH, String(button.selectH));
+    el.buttonFade.checked = button.fade;
+    const isShown = button.texts.some((text) => text.textId !== '');
+    const canRestore = button.texts.length > 0 && button.texts.every((text) => text.restore);
+    el.buttonShowText.checked = isShown;
+    el.buttonShowText.disabled = button.texts.length === 0 || (!isShown && !canRestore);
+    el.buttonHint.textContent = t('edit.buttonHint', { texture: button.texture });
+    el.buttonTextHint.hidden = !isButton || isShown || canRestore;
+    el.buttonTextHint.textContent = t('edit.buttonNoRestore');
+    // Liens vers les textes du bouton ; un texte masqué (non dessiné) ne peut pas être sélectionné.
+    el.buttonTexts.replaceChildren(
+      ...button.texts.map(({ section }) => {
+        const item = document.createElement('li');
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'prop-link';
+        link.value = section;
+        const shown = shownTexts.find((text) => text.section === section);
+        link.textContent = shown?.text ? `${section} — ${shown.text}` : section;
+        link.disabled = !shown;
+        item.append(link);
+        return item;
+      }),
+    );
   }
 
   /**
@@ -315,6 +657,26 @@ export function createEditPanel(el, callbacks) {
     const signature = names.join('\n');
     if (el.fonts.dataset.signature === signature) return;
     el.fonts.dataset.signature = signature;
+    // Listes de « Police de tout le thème » : la police choisie reste choisie ; par défaut la
+    // dernière (souvent celle qu'on vient d'importer) et seulement les textes en police 0.
+    const font = el.fontApplyFont.value;
+    const from = el.fontApplyFrom.value;
+    setOptions(
+      el.fontApplyFont,
+      names.map((name, index) => ({ value: String(index), label: `${index} — ${name}` })),
+    );
+    setOptions(el.fontApplyFrom, [
+      { value: '', label: t('fontApply.all') },
+      ...names.map((name, index) => ({
+        value: String(index),
+        label: t('fontApply.only', { n: index, name }),
+      })),
+    ]);
+    el.fontApplyFont.value =
+      font !== '' && Number(font) < names.length ? font : String(names.length - 1);
+    el.fontApplyFrom.value = from === '' || Number(from) < names.length ? from : '';
+    if (font === '' && names.length > 0) el.fontApplyFrom.value = '0';
+    el.fontApply.hidden = names.length === 0;
     el.fonts.replaceChildren(
       ...names.map((name) => {
         const item = document.createElement('li');
@@ -324,13 +686,39 @@ export function createEditPanel(el, callbacks) {
     );
   }
 
+  /** Texte complet de chaque liste en info-bulle (liste trop étroite pour le nom entier). */
+  function showFullTexts() {
+    for (const select of el.panel.querySelectorAll('select')) {
+      select.title = select.selectedOptions[0]?.textContent ?? '';
+    }
+  }
+  el.panel.addEventListener('change', showFullTexts);
+
   return {
-    /** @param {boolean} visible */
-    show(visible) {
-      el.panel.hidden = !visible;
-    },
     /** Texte sélectionné (section du thème), ou null. */
     selected: () => selected,
+    /**
+     * Bouton ou image fixe de l'écran affiché (null : pas une image modifiable).
+     * @param {string} section
+     */
+    editable: (section) => buttonMap.get(section) ?? null,
+    /**
+     * Position écrite dans le thème d'un élément déplaçable à la souris (bouton, image fixe ou
+     * texte ; relative au coin du bouton pour un texte de bouton), ou null.
+     * @param {string} section
+     * @returns {{ kind: 'image' | 'text', x: number, y: number } | null}
+     */
+    position(section) {
+      const image = buttonMap.get(section);
+      if (image) return { kind: 'image', x: image.x, y: image.y };
+      const text = shownTexts.find((element) => element.section === section);
+      if (!text) return null;
+      return {
+        kind: 'text',
+        x: Math.round(text.themeX ?? text.x),
+        y: Math.round(text.themeY ?? text.y),
+      };
+    },
     /** @param {string | null} section */
     select(section) {
       selected = section;
@@ -341,9 +729,11 @@ export function createEditPanel(el, callbacks) {
      * @param {import('./api.js').ScenePrimitive[]} elements  Éléments de l'écran affiché.
      * @param {import('./api.js').ScreenPreview | null} screen
      * @param {{ screen: import('./api.js').BackgroundChoice[],
-     *   popup: import('./api.js').BackgroundChoice[] }} backgrounds
+     *   popup: import('./api.js').BackgroundChoice[],
+     *   button: import('./api.js').BackgroundChoice[] }} backgrounds
      */
     update(preview, elements, screen, backgrounds) {
+      lastPreview = preview;
       fillImageSelect(
         el.background,
         el.backgroundTexture,
@@ -357,16 +747,52 @@ export function createEditPanel(el, callbacks) {
       const texts = /** @type {TextPrimitive[]} */ (
         elements.filter((element) => element.kind === 'text' && element.section)
       );
-      if (selected && !texts.some((text) => text.section === selected)) selected = null;
-      fillElementList(texts);
+      shownTexts = texts;
+      buttonMap.clear();
+      for (const element of elements) {
+        if (element.kind === 'image' && element.editable) {
+          buttonMap.set(element.editable.section, element.editable);
+        }
+      }
+      const buttons = [...buttonMap.values()];
+      parentOf.clear();
+      for (const button of buttons) {
+        for (const text of button.texts) parentOf.set(text.section, button.section);
+      }
+      if (
+        selected &&
+        !texts.some((text) => text.section === selected) &&
+        !buttonMap.has(selected)
+      ) {
+        selected = null;
+      }
+      // Seul l'élément sélectionné est réglable : blocs de son type, onglets qui s'y appliquent.
+      const kind = kindOf(selected);
+      for (const block of el.blocks) {
+        block.hidden = !(block.dataset.for ?? '').split(' ').includes(kind);
+      }
+      const enabled = availableTabs(kind);
+      for (const tab of PROPERTY_TABS) {
+        tabs.setEnabled(tab, enabled.includes(tab));
+      }
+      currentTab = chooseTab(currentTab, kind);
+      tabs.select(currentTab);
+      fillElementList(texts, buttons);
       fillFields(texts.find((text) => text.section === selected) ?? null, preview);
+      fillButton(selected ? (buttonMap.get(selected) ?? null) : null, preview, backgrounds.button);
       fillColors(preview.editableColors, Object.keys(preview.themeColors));
       fillFonts(preview.fontNames);
+      showFullTexts();
     },
     /** Après un changement de langue : les listes seront retraduites au prochain `update`. */
     reset() {
       colorNames = '';
+      for (const select of [el.color, el.buttonColor, el.buttonDColor]) {
+        delete select.dataset.expanded;
+      }
       el.colors.replaceChildren();
+      // Listes des polices retraduites (« Tous les textes ») au prochain `update`.
+      delete el.fonts.dataset.signature;
     },
   };
 }

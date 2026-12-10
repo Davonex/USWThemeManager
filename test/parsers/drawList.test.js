@@ -112,6 +112,18 @@ describe('staticPrimitives / textPrimitives', () => {
     assert.deepEqual(staticPrimitives({ ...bar, texture: '' }), []);
   });
 
+  it('statique d’une section : modifiable dans l’éditeur (sauf copie remplie d’une barre)', () => {
+    const [image] = staticPrimitives({ ...bar, section: 'MainStatic2', colorName: 'ColorLight' });
+    assert.deepEqual(image.editable && [image.editable.kind, image.editable.section], [
+      'static',
+      'MainStatic2',
+    ]);
+    assert.equal(image.editable?.colorName, 'ColorLight');
+    assert.equal(staticPrimitives(bar)[0].editable, undefined, 'sans section');
+    const [fill] = staticPrimitives({ ...bar, section: 'LoadingStatic1' }, { widthRatio: 0.5 });
+    assert.equal(fill.editable, undefined);
+  });
+
   it('texte vide ou de taille nulle : rien (comme dans le jeu)', () => {
     const text = fadeButton().texts[0];
     assert.equal(textPrimitives(text).length, 1);

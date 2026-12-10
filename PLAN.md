@@ -165,9 +165,12 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
 
 ## 8 bis. Mode édition (fait, 158 tests)
 
-- Bouton **Éditer** dans la barre ; en mode édition : **Enregistrer** et **Enregistrer sous…**
-  s'activent à la première modification, **Quitter** sort sans enregistrer (confirmation s'il
-  y a des modifications ; le navigateur prévient aussi à la fermeture de l'onglet).
+- L'outil est **toujours en mode édition** (plus de bouton Éditer / Quitter) : **Enregistrer**
+  et **Enregistrer sous…** s'activent à la première modification. Changer d'**écran**, de
+  **thème** ou de **skin**, ou relire les thèmes, avec des modifications en attente : fenêtre
+  « Enregistrer / Abandonner les modifications / Annuler » (Enregistrer grisé pour un thème du
+  jeu : utiliser Enregistrer sous). La teinte et la langue du jeu changent sans question (les
+  modifications sont gardées). Le navigateur prévient aussi à la fermeture de l'onglet.
 - On clique un texte de l'aperçu (ou on le choisit dans la liste « Élément ») : panneau à
   droite avec **Taille, Couleur (nom), Alignement, Police, Style**. Couleurs du thème : les
   couleurs propres (NA_…) d'abord, les autres repliées.
@@ -206,9 +209,22 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
 
 - À gauche (commun à tout le thème) : palette de la teinte, couleurs du thème ([Colors]),
   polices du jeu (fonts.ini, numéro = valeur de « Font = »), avertissements.
-- À droite (écran affiché), en groupes repliables comme le panneau Propriétés de
-  LibreOffice : Fond, Élément, Caractère (police, style, taille, couleur), Position (X, Y,
-  alignement ; relatifs au coin du bouton pour un texte de bouton), Polices de cet écran.
+- À droite : réglages de l'**élément sélectionné, et de lui seul** (liste « Élément » ou
+  clic dans l'aperçu ; clic dans le vide = l'**Écran**), en trois onglets comme draw.io
+  (`public/js/tabs.js`, choix des onglets dans `editState.js`) :
+
+  | Élément    | Style                                          | Texte                                                   | Organiser                                                    |
+  | ---------- | ---------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------ |
+  | Écran      | image de fond ; fond de la fenêtre             | polices de cet écran                                    | —                                                            |
+  | Texte      | —                                              | police, style, taille, couleur de la police, alignement | X, Y (relatifs au coin du bouton : lien vers ce bouton)      |
+  | Bouton     | image, affichage, couleurs, effet de sélection | afficher le texte ; liens vers ses textes               | position, taille, taille agrandie, conserver les proportions |
+  | Image fixe | image, affichage, couleur                      | —                                                       | position, taille, conserver les proportions                  |
+
+  Un onglet sans réglage est grisé ; l'onglet choisi est gardé d'une sélection à l'autre
+  quand il s'applique. Pas de rotation ni de « placer au-dessus » : USDX n'a pas de clé de
+  rotation et l'ordre de dessin est fixé par le code du jeu.
+  **Étape 2 prévue** : Reflet + écart du reflet (Style) et Opacité (`Alpha`) des images fixes,
+  avec leurs règles dans `themeEdits.js`.
 
 ### Polices du jeu (FONTS_DIR)
 
@@ -221,6 +237,36 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
 - Bouton « Importer une police… » (mode édition, panneau gauche) : copie le TTF dans
   `<FONTS_DIR>/<Nom>/`, ajoute la section **à la fin** de `fonts.ini` (les numéros existants
   ne bougent pas), sauvegarde dans `BACKUP_DIR`. Interdit si FONTS_DIR est dans USDX_DIR.
+- « Police de tout le thème » (mode édition, panneau gauche) : USDX n'a pas de police
+  globale, chaque texte lit sa clé `Font` (0 par défaut) via `Inherits`. L'outil liste les
+  sections de texte (Text/Font/Size/Style sans Tex), et écrit la nouvelle police là où elle
+  est définie (section qui porte `Font`, sinon bout de la chaîne d'héritage) : le moins de
+  sections possible. Choix : tous les textes, ou seulement ceux d'une police. Les sections
+  venant du BaseTheme sont recopiées dans le thème. Ajouté aux modifications en attente
+  (`POST /api/themes/:theme/font-change`, rien n'est écrit avant « Enregistrer »).
+- Paroles pendant le chant : police réglée dans les options du jeu (`LyricsFont`,
+  config.ini), pas dans le thème.
+
+### Boutons et images fixes (groupe « Bouton » / « Image fixe », panneau droit)
+
+- Un bouton se sélectionne en cliquant sur son image ou son dégradé (ou sur son texte : les
+  deux groupes s'affichent). Réglages : image, affichage (`Type`), couleurs `Color` / `DColor`,
+  position `X`, `Y`, taille `W`×`H`, taille agrandie `SelectW`×`SelectH`, effet de sélection
+  (`Fade`), texte affiché.
+- Images fixes (sections Static lues par l'aperçu, ex. bandeaux de la barre du bas) : mêmes
+  réglages sauf ceux propres aux boutons. Pas les images que l'aperçu recolore ou remplace
+  (avatar, fond du score de chant, image de la note, copie remplie des barres de chargement).
+- Déplacement à la souris : glisser l'élément déjà sélectionné (bouton, image fixe ou texte) ;
+  X et Y sont écrits au relâchement (boutons et images : même règle « ce seul élément » ;
+  textes : comme les champs X / Y, relatifs au bouton pour un texte de bouton).
+- Image : texture propre au bouton `<Section>Img` dans le thème (`Tex`) et son fichier dans
+  `[Textures]` du skin (images PNG du dossier du skin ou des thèmes voisins).
+- Ces réglages ne concernent que le bouton choisi : les sections qui héritaient de la clé
+  (`Inherits`) reçoivent leur valeur actuelle (`POST /api/themes/:theme/pinned-edit`,
+  parsers/pinnedEdits.js ; valeurs par défaut du jeu si la clé n'était définie nulle part).
+- Texte masqué : `Text =` vide dans `[<Bouton>Text1]`. Pas `Texts = 0` : dans l'écran
+  Options, un bouton sans texte reçoit la description du jeu (AddButtonChecked). Réafficher
+  remet la valeur du thème enregistré ou de son BaseTheme.
 
 ## 9. Limites connues
 

@@ -16,7 +16,7 @@ import { buildScoreScene } from '../parsers/screens/scoreScreen.js';
 import { buildSearchPopupScene, SEARCH_DIALOG_SECTION } from '../parsers/screens/searchPopup.js';
 import { buildSingScene } from '../parsers/screens/singScreen.js';
 import { buildSongScene } from '../parsers/screens/songScreen.js';
-import { createSectionResolver } from '../parsers/sectionResolver.js';
+import { createSectionResolver, readInherited } from '../parsers/sectionResolver.js';
 import { parseSkin, SKIN_COLOR_NAMES, textureFile } from '../parsers/skinFile.js';
 import { applyEdits } from '../parsers/themeEdits.js';
 import { themeWarning } from '../parsers/themeWarning.js';
@@ -39,10 +39,21 @@ const SCENE_BUILDERS = Object.freeze({
 });
 
 /**
- * Primitive prête à dessiner ; les images portent l'URL de leur texture.
+ * Bouton ou image fixe pour l'éditeur : fichier de son image dans le skin, et pour chaque
+ * texte (boutons) la valeur de `Text` à remettre si on le réaffiche (celle du thème enregistré
+ * ou de son BaseTheme).
+ * @typedef {Omit<import('../parsers/drawList.js').EditableImage, 'texts'> & {
+ *   file: string | null, texts: { section: string, textId: string, restore: string }[] }
+ * } EditablePreview
+ */
+
+/**
+ * Primitive prête à dessiner ; les images portent l'URL de leur texture (null : image
+ * introuvable, seulement pour un bouton, qui reste sélectionnable dans l'éditeur).
  * @typedef {import('../parsers/drawList.js').TextPrimitive
  *   | import('../parsers/drawList.js').RectPrimitive
- *   | (import('../parsers/drawList.js').ImagePrimitive & { url: string })} ScenePrimitive
+ *   | (Omit<import('../parsers/drawList.js').ImagePrimitive, 'editable'> & {
+ *     url: string | null, editable?: EditablePreview })} ScenePrimitive
  */
 
 /**
@@ -126,6 +137,22 @@ export async function buildPreview(
   /** @type {Set<string>} */
   const usedColors = new Set();
   const context = { resolver, colors: colorTable.colors, translate, usedColors };
+  // Textes de bouton masqués (Text vide) : valeur à remettre, lue dans les fichiers enregistrés.
+  const savedResolver = createSectionResolver(theme.ini, base?.ini ?? null);
+  const baseResolver = base ? createSectionResolver(base.ini, null) : null;
+  /** @param {string} section */
+  const restoreText = (section) =>
+    readInherited(savedResolver.sectionList(section), 'Text') ||
+    (baseResolver ? readInherited(baseResolver.sectionList(section), 'Text') : '');
+  /** @param {import('../parsers/drawList.js').EditableImage} info @returns {EditablePreview} */
+  const describeEditable = (info) => ({
+    ...info,
+    file: textureFile(skin.skin, info.texture),
+    texts: info.texts.map((text) => ({
+      ...text,
+      restore: text.textId || restoreText(text.section),
+    })),
+  });
 
   /** @type {Record<string, [number, number, number]>} */
   const palette = {};
@@ -141,7 +168,7 @@ export async function buildPreview(
     const background = readScreenBackground(resolver, screen);
     const url = background.texture ? await textures(background.texture) : null;
     const builder = SCENE_BUILDERS[/** @type {keyof typeof SCENE_BUILDERS} */ (screen)];
-    const elements = builder ? await withUrls(builder(context), textures) : null;
+    const elements = builder ? await withUrls(builder(context), textures, describeEditable) : null;
     // Nom du fichier tel qu'écrit dans le skin (ex. « [bg-main]2026.jpg », « ../Modern/x.jpg »).
     const file = background.texture ? textureFile(skin.skin, background.texture) : null;
     screens[screen] = { ...background, file, url, elements };
@@ -202,9 +229,10 @@ function ownColors(themeIni, baseIni, colors) {
  * Ajoute l'URL de chaque image ; une image introuvable n'est pas dessinée (comme dans le jeu).
  * @param {import('../parsers/drawList.js').Primitive[]} primitives
  * @param {(texture: string) => Promise<string | null>} textures
+ * @param {(info: import('../parsers/drawList.js').EditableImage) => EditablePreview} describe
  * @returns {Promise<ScenePrimitive[]>}
  */
-async function withUrls(primitives, textures) {
+async function withUrls(primitives, textures, describe) {
   /** @type {ScenePrimitive[]} */
   const result = [];
   for (const primitive of primitives) {
@@ -213,7 +241,11 @@ async function withUrls(primitives, textures) {
       continue;
     }
     const url = await textures(primitive.texture);
-    if (url) result.push({ ...primitive, url });
+    const { editable, ...image } = primitive;
+    // Élément modifiable sans image dessinable : gardé (non dessiné) pour rester sélectionnable.
+    if (url || editable) {
+      result.push({ ...image, url, ...(editable ? { editable: describe(editable) } : {}) });
+    }
   }
   return result;
 }

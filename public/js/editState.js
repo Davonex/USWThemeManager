@@ -31,7 +31,11 @@ export function createEditSession() {
   return {
     edits: () => structuredClone(pending),
     set(section, key, value) {
-      pending[section] = { ...pending[section], [key]: value };
+      // Même section écrite avec une autre casse (« MainText1 » / « maintext1 ») : une seule entrée.
+      const name =
+        Object.keys(pending).find((known) => known.toLowerCase() === section.toLowerCase()) ??
+        section;
+      pending[name] = { ...pending[name], [key]: value };
     },
     skinEdits: () => (Object.keys(backgrounds).length ? { Textures: { ...backgrounds } } : {}),
     setBackground(texture, file) {
@@ -43,6 +47,61 @@ export function createEditSession() {
       backgrounds = {};
     },
   };
+}
+
+// ---------- Onglets du panneau de droite (Style / Texte / Organiser, comme draw.io) ----------
+
+/** @typedef {'style' | 'text' | 'arrange'} PropertyTab */
+/** @typedef {'screen' | 'text' | 'button' | 'static'} SelectionKind  « screen » : rien de cliqué. */
+
+/** Onglets dans l'ordre d'affichage. */
+export const PROPERTY_TABS = /** @type {readonly PropertyTab[]} */ (
+  Object.freeze(['style', 'text', 'arrange'])
+);
+
+/**
+ * Onglets qui ont des réglages pour ce type d'élément :
+ * - écran : fond (Style), polices de l'écran (Texte), rien à organiser ;
+ * - texte : la couleur de la police est dans Texte, comme dans draw.io : rien dans Style ;
+ * - image fixe : pas de texte.
+ */
+const TABS_BY_KIND = Object.freeze({
+  screen: ['style', 'text'],
+  text: ['text', 'arrange'],
+  button: ['style', 'text', 'arrange'],
+  static: ['style', 'arrange'],
+});
+
+/**
+ * @param {SelectionKind} kind
+ * @returns {readonly PropertyTab[]}
+ */
+export function availableTabs(kind) {
+  return /** @type {readonly PropertyTab[]} */ (TABS_BY_KIND[kind]);
+}
+
+/**
+ * Onglet à afficher après un changement de sélection : celui en cours s'il s'applique au nouvel
+ * élément, sinon le premier qui s'applique.
+ * @param {PropertyTab} current
+ * @param {SelectionKind} kind
+ * @returns {PropertyTab}
+ */
+export function chooseTab(current, kind) {
+  const tabs = availableTabs(kind);
+  return tabs.includes(current) ? current : tabs[0];
+}
+
+/**
+ * « Conserver les proportions » : nouvelle hauteur quand la largeur passe de `w` à `newW`
+ * (s'utilise aussi dans l'autre sens : keepRatio(h, w, newH) donne la largeur).
+ * @param {number} w  Largeur actuelle.
+ * @param {number} h  Hauteur actuelle.
+ * @param {number} newW
+ * @returns {number} Hauteur arrondie ; inchangée si la largeur actuelle est nulle.
+ */
+export function keepRatio(w, h, newW) {
+  return w > 0 ? Math.round((h * newW) / w) : h;
 }
 
 /**

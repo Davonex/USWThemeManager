@@ -96,7 +96,6 @@
     "close": "Fermer"
   },
   "typography": {
-    "title": "Polices",
     "sizes": "Tailles : {sizes}",
     "unknownFont": "Police {index}",
     "drawnWithDefault": "Affichée en Noto Sans dans l’aperçu",
@@ -109,17 +108,14 @@
   },
   "edit": {
     "group": "Édition",
-    "start": "Éditer",
     "save": "Enregistrer",
     "saveAs": "Enregistrer sous…",
-    "exit": "Quitter",
     "unsaved": "Modifications non enregistrées",
     "saved": "Enregistré",
     "readOnly": "Thème du jeu (lecture seule) : utilisez « Enregistrer sous ».",
     "panelTitle": "Édition",
     "textTitle": "Texte",
     "element": "Élément",
-    "pickText": "Cliquez sur un texte de l’aperçu…",
     "size": "Taille",
     "color": "Couleur",
     "directColor": "Couleur RVB du thème",
@@ -138,10 +134,7 @@
     "saveAsHelp": "Le thème et ses skins sont copiés dans le dossier de travail.",
     "cancel": "Annuler",
     "create": "Créer",
-    "exitTitle": "Quitter sans enregistrer ?",
-    "exitMessage": "Vos modifications n’ont pas été enregistrées.",
-    "keepEditing": "Continuer l’édition",
-    "discard": "Quitter sans enregistrer",
+    "discard": "Abandonner les modifications",
     "created": "Thème « {name} » créé",
     "otherColors": "Autres couleurs ({n})",
     "backgroundTitle": "Fond",
@@ -158,12 +151,46 @@
     "groupScreenFonts": "Polices de cet écran",
     "x": "X",
     "y": "Y",
-    "relativeHint": "Par rapport au coin du bouton."
-  },
-  "background": {
-    "title": "Fond",
-    "none": "Aucun fond",
-    "undefined": "(absent du skin)"
+    "relativeHint": "Par rapport au coin du bouton :",
+    "pickImage": "(image)",
+    "buttonPosition": "Position",
+    "themeColors": "Couleurs du thème",
+    "otherColorsGroup": "Autres couleurs",
+    "moreColors": "Autres couleurs…",
+    "buttonImage": "Image",
+    "buttonType": "Affichage",
+    "buttonTypes": {
+      "transparent": "Image × couleur",
+      "colorized": "Teinté",
+      "plain": "Opaque"
+    },
+    "buttonColor": "Couleur",
+    "buttonDColor": "Au repos",
+    "buttonW": "Largeur",
+    "buttonH": "Hauteur",
+    "buttonSize": "Taille",
+    "buttonSelectSize": "Agrandi",
+    "buttonSelectW": "Largeur agrandi",
+    "buttonSelectH": "Hauteur agrandi",
+    "buttonShowText": "Afficher le texte",
+    "buttonFade": "Effet de sélection (dégradé)",
+    "buttonNoImage": "(aucune image)",
+    "buttonHint": "Image du skin « {texture} ». Couleur White : couleurs d’origine de l’image. Ces réglages ne concernent que cet élément.",
+    "buttonNoRestore": "Le texte d’origine est inconnu : il ne peut pas être réaffiché ici.",
+    "pickButton": "(bouton)",
+    "screenElement": "Écran — fond et polices",
+    "fontColor": "Couleur de la police",
+    "buttonTexts": "Textes de ce bouton",
+    "groupSizePosition": "Taille / Position",
+    "keepRatio": "Conserver les proportions",
+    "dragHint": "On peut aussi faire glisser l’élément sélectionné dans l’aperçu.",
+    "tabs": {
+      "style": "Style",
+      "text": "Texte",
+      "arrange": "Organiser"
+    },
+    "unsavedTitle": "Enregistrer les modifications ?",
+    "unsavedMessage": "Vos modifications ne sont pas enregistrées. Les enregistrer avant de continuer, ou les abandonner ?"
   },
   "fonts": {
     "importOpen": "Importer une police…",
@@ -175,5 +202,16 @@
     "import": "Importer",
     "missing": "Indique un nom et le fichier normal.",
     "imported": "Police « {name} » ajoutée (Font = {n})"
+  },
+  "fontApply": {
+    "title": "Police de tout le thème",
+    "font": "Nouvelle police",
+    "from": "Textes à changer",
+    "all": "Tous les textes",
+    "only": "Seulement ceux en {n} — {name}",
+    "submit": "Appliquer à tous les écrans",
+    "none": "Aucun texte à changer : ils utilisent déjà cette police.",
+    "done": "{texts} textes passent en « {name} » ({sections} sections du thème). Clique sur Enregistrer pour l'écrire.",
+    "copied": "{n} sections du thème de base seront recopiées dans ce thème."
   }
 }

@@ -83,10 +83,14 @@ function ignoredLabel(entry) {
  * @param {HTMLSelectElement} elements.color
  * @param {HTMLSelectElement} elements.lang  Langue des textes du jeu dans l'aperçu.
  * @param {(selection: Selection) => void} onChange
+ * @param {() => Promise<boolean>} [beforeThemeChange]  Demandé avant de changer de thème ou de
+ *   skin (les modifications en attente les concernent) : false = le choix précédent revient.
  */
-export function createThemeSelectors({ theme, skin, color, lang }, onChange) {
+export function createThemeSelectors({ theme, skin, color, lang }, onChange, beforeThemeChange) {
   /** @type {ThemeSummary[]} */
   let themes = [];
+  /** Dernier choix transmis à `onChange` (rétabli si le changement est refusé). */
+  let shown = { theme: '', skin: '' };
 
   const current = () => ({
     theme: theme.value,
@@ -120,15 +124,35 @@ export function createThemeSelectors({ theme, skin, color, lang }, onChange) {
 
   function emit() {
     const selection = current();
+    shown = { theme: selection.theme, skin: selection.skin };
     storeSelection(selection);
     onChange(selection);
   }
 
-  theme.addEventListener('change', () => {
+  /**
+   * Pendant la question, les listes montrent le thème et le skin encore affichés (un
+   * enregistrement ou un abandon relit l'aperçu de ceux-là) ; le nouveau choix n'est appliqué
+   * qu'ensuite, par l'appelant.
+   * @returns {Promise<boolean>} false : changement refusé.
+   */
+  async function confirmChange() {
+    if (!beforeThemeChange) return true;
+    theme.value = shown.theme;
+    refreshSkins(shown.skin, false);
+    return beforeThemeChange();
+  }
+
+  theme.addEventListener('change', async () => {
+    const wanted = theme.value;
+    if (!(await confirmChange())) return;
+    theme.value = wanted;
     refreshSkins();
     emit();
   });
-  skin.addEventListener('change', () => {
+  skin.addEventListener('change', async () => {
+    const wanted = skin.value;
+    if (!(await confirmChange())) return;
+    skin.value = wanted;
     refreshSkins(skin.value);
     emit();
   });
@@ -165,17 +189,6 @@ export function createThemeSelectors({ theme, skin, color, lang }, onChange) {
       if (stored.color && SKIN_COLORS.includes(stored.color)) color.value = stored.color;
       for (const select of [theme, skin, color]) select.disabled = themes.length === 0;
       if (themes.length > 0) emit();
-    },
-    /**
-     * Mode édition : le thème ne peut pas changer (les modifications en attente le concernent),
-     * ni le skin quand un de ses fonds a été changé.
-     * @param {boolean} locked
-     * @param {boolean} [skinLocked]
-     */
-    setLocked(locked, skinLocked = false) {
-      theme.disabled = locked || themes.length === 0;
-      if (skinLocked) skin.disabled = true;
-      else skin.disabled = themes.length === 0;
     },
     /**
      * Thème à choisir au prochain `setThemes` (après « Enregistrer sous »).
