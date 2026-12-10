@@ -98,6 +98,19 @@ export function toBytes({ r, g, b }) {
  */
 
 /**
+ * Couleurs calculées par le jeu (teinte du skin, couleurs des joueurs) : jamais lues dans
+ * [Colors], elles ne font partie d'aucun jeu de couleurs.
+ */
+export const COMPUTED_COLOR_NAMES = Object.freeze([
+  'ColorDark',
+  'ColorLight',
+  'ColorLightest',
+  ...PLAYER_COLORS.flatMap((_, index) =>
+    ['Dark', 'Light', 'Lightest'].map((shade) => `P${index + 1}${shade}`),
+  ),
+]);
+
+/**
  * @param {import('./iniFile.js').IniFile} colorsIni  Fichier qui porte la section [Colors]
  *   (voir SectionResolver.fileFor).
  * @param {number} skinColor  Index de la teinte choisie (SKIN_COLOR_NAMES).

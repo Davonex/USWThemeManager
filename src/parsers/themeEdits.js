@@ -16,6 +16,8 @@ import { sectionEntries } from './iniFile.js';
 /** @typedef {Record<string, Record<string, string>>} ThemeEdits */
 
 const NAME_PATTERN = /^[A-Za-z0-9_]{1,64}$/;
+/** Nom de section, de clé ou de couleur accepté par l'éditeur. */
+export const COLOR_NAME_PATTERN = NAME_PATTERN;
 const RGB_PATTERN = /^(\d{1,3}) (\d{1,3}) (\d{1,3})$/;
 /** Un changement de police sur tout le thème touche près de 200 sections (Modern). */
 const MAX_SECTIONS = 1000;

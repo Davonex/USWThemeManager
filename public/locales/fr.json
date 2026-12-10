@@ -63,7 +63,10 @@
     "NESTED_BASE_THEME": "Le thème de base « {baseTheme} » a lui-même un BaseTheme : USDX ne le permet pas.",
     "TEXTURE_NOT_DEFINED": "La texture « {texture} » n’est pas définie dans le skin.",
     "TEXTURE_FILE_NOT_FOUND": "Image de la texture « {texture} » introuvable : {file}",
-    "VIDEO_TEXTURE": "La texture « {texture} » est une vidéo ({file}) : non affichée dans l’aperçu."
+    "VIDEO_TEXTURE": "La texture « {texture} » est une vidéo ({file}) : non affichée dans l’aperçu.",
+    "INVALID_COLOR_NAME": "Nom de couleur « {color} » invalide (lettres, chiffres et _ seulement) : ignoré.",
+    "COMPUTED_COLOR": "La couleur {color} est calculée par le jeu : ignorée dans un jeu de couleurs.",
+    "MISSING_COLORS_SECTION": "Pas de section [Colors] : jeu de couleurs vide."
   },
   "selectors": {
     "theme": "Thème",
