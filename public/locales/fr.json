@@ -245,5 +245,10 @@
   "warningsDialog": {
     "title": "Avertissements",
     "count": "{n} avertissement(s) : voir la liste"
+  },
+  "zoom": {
+    "out": "Zoom arrière (Ctrl + molette)",
+    "in": "Zoom avant (Ctrl + molette)",
+    "fit": "Ajuster"
   }
 }

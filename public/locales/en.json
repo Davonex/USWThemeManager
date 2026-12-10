@@ -245,5 +245,10 @@
   "warningsDialog": {
     "title": "Warnings",
     "count": "{n} warning(s): show the list"
+  },
+  "zoom": {
+    "out": "Zoom out (Ctrl + wheel)",
+    "in": "Zoom in (Ctrl + wheel)",
+    "fit": "Fit"
   }
 }

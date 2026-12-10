@@ -28,6 +28,8 @@ import { initScreenTabs } from './screenTabs.js';
 import { createThemePanel } from './themePanel.js';
 import { createThemeSelectors } from './themeSelectors.js';
 import { renderTypography } from './typographyInfo.js';
+import { createViewport } from './viewport.js';
+import { usdxFromClient } from './zoom.js';
 
 /** Délai avant de redemander l'aperçu pendant une saisie (glisser une couleur, taper une taille). */
 const EDIT_PREVIEW_DELAY_MS = 150;
@@ -113,7 +115,18 @@ function renderScreen() {
   );
   renderTypography(byId('edit-typography'), screen?.elements ?? null, preview?.fontNames ?? []);
   if (preview) panel.update(preview, screen?.elements ?? [], screen, backgrounds);
-  drawPreview(canvas, screen, message)
+  shown = { screen, message };
+  drawCurrent();
+}
+
+/** Écran affiché et message s'il est vide (redessinés tels quels après un zoom). */
+/** @type {{ screen: import('./api.js').ScreenPreview | null, message: string } | null} */
+let shown = null;
+
+/** Dessine l'écran affiché à la taille actuelle du canvas (zoom). */
+function drawCurrent() {
+  if (!shown) return;
+  drawPreview(canvas, shown.screen, shown.message)
     .then((boxes) => {
       if (!boxes) return;
       hits = boxes;
@@ -299,11 +312,7 @@ function showSelection() {
  * @param {MouseEvent} event
  */
 function usdxPoint(event) {
-  const rect = canvas.getBoundingClientRect();
-  return {
-    x: ((event.clientX - rect.left) / rect.width) * USDX_WIDTH,
-    y: ((event.clientY - rect.top) / rect.height) * USDX_HEIGHT,
-  };
+  return usdxFromClient(event.clientX, event.clientY, canvas.getBoundingClientRect());
 }
 
 /** @param {string | null} section */
@@ -709,6 +718,12 @@ document.addEventListener('keydown', (event) => {
     if (!editButtons.save.disabled) save();
     return;
   }
+  // Ctrl+0 : aperçu ajusté à la zone centrale.
+  if (event.ctrlKey && event.key === '0') {
+    event.preventDefault();
+    viewport.fit();
+    return;
+  }
   if (event.key === 'Escape' && panel.selected() && !document.querySelector('.modal.show')) {
     selectText(null);
   }
@@ -795,6 +810,21 @@ const panel = createEditPanel(
     onButtonTexts: setButtonTexts,
   },
 );
+// Zoom : zone centrale et boutons de la barre d'état.
+const viewport = createViewport({
+  stage: byId('stage'),
+  frame: byId('preview-frame'),
+  canvas,
+  onRedraw: drawCurrent,
+});
+byId('zoom-in').addEventListener('click', () => viewport.zoomIn());
+byId('zoom-out').addEventListener('click', () => viewport.zoomOut());
+byId('zoom-fit').addEventListener('click', () => viewport.fit());
+viewport.onChange((zoom, isFit) => {
+  byId('zoom-level').textContent = `${Math.round(zoom * 100)} %`;
+  byId('zoom-fit').classList.toggle('active', isFit);
+  byId('zoom-fit').setAttribute('aria-pressed', String(isFit));
+});
 // Changer d'écran, de thème ou de skin, ou relire les thèmes : enregistrer ou abandonner
 // d'abord les modifications en attente (confirmLeave).
 const activeScreen = initScreenTabs(

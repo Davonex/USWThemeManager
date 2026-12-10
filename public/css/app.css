@@ -389,28 +389,27 @@ html {
 
 /* Zone centrale : gris neutre, défile quand l'aperçu (zoomé) dépasse. */
 .stage {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
-  container-type: size;
   display: grid;
-  place-items: center;
+  /* Centré quand l'aperçu tient, défilable depuis le bord quand il dépasse. */
+  place-content: safe center;
+  padding: 1rem;
   background-color: #2a2a30;
   border-radius: var(--radius);
 }
 
-/* Le canvas 4:3 prend la plus grande taille qui tient en largeur ET en hauteur. */
+/* Taille fixée par public/js/viewport.js selon le zoom (1024×768 à 100 %). */
 .preview-frame {
   position: relative;
-  width: min(100cqw, 100cqh * 4 / 3);
-  aspect-ratio: 4 / 3;
 }
 
 .preview-canvas {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
+  height: 100%;
   cursor: crosshair;
   background-color: #000;
   border-radius: 2px;
@@ -953,4 +952,31 @@ html {
   align-items: center;
   gap: 0.25rem;
   margin-inline-start: auto;
+}
+
+.zoom-button {
+  min-width: 1.75rem;
+  padding: 0.125rem 0.5rem;
+  font: inherit;
+  color: var(--paroles);
+  background: transparent;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--radius);
+}
+
+.zoom-button:hover {
+  color: var(--velours);
+  background-color: var(--balayage);
+  border-color: var(--balayage);
+}
+
+.zoom-fit.active {
+  color: var(--balayage);
+  border-color: var(--balayage);
+}
+
+.zoom-level {
+  min-width: 3.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }

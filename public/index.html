@@ -483,7 +483,15 @@
         data-bs-target="#warnings-dialog"
         hidden
       ></button>
-      <div id="status-zoom" class="status-zoom"></div>
+      <div id="status-zoom" class="status-zoom">
+        <button id="zoom-out" type="button" class="zoom-button" title="Zoom out"
+          aria-label="Zoom out" data-i18n-title="zoom.out" data-i18n-aria-label="zoom.out">−</button>
+        <span id="zoom-level" class="zoom-level" aria-live="polite">100 %</span>
+        <button id="zoom-in" type="button" class="zoom-button" title="Zoom in"
+          aria-label="Zoom in" data-i18n-title="zoom.in" data-i18n-aria-label="zoom.in">+</button>
+        <button id="zoom-fit" type="button" class="zoom-button zoom-fit" aria-pressed="true"
+          title="Ctrl+0" data-i18n="zoom.fit">Fit</button>
+      </div>
     </footer>
 
     <!-- Menu Thème : panneau à droite, sans voile (l'aperçu reste visible et suit les réglages) -->
