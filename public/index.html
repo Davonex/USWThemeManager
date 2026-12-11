@@ -328,6 +328,10 @@
             <div class="prop-body">
               <select id="edit-button-image" class="form-select form-select-sm"
                 data-i18n-aria-label="edit.buttonImage" aria-label="Image"></select>
+              <button id="edit-button-image-import" type="button"
+                class="btn btn-sm btn-outline-secondary mt-2"
+                data-i18n="backgroundImport.open">Import an image…</button>
+              <p id="edit-button-image-import-note" class="edit-hint" role="status"></p>
             </div>
             <div class="prop-body prop-grid">
               <label class="form-label" for="edit-button-type" data-i18n="edit.buttonType">
@@ -827,7 +831,8 @@
       </div>
     </div>
 
-    <!-- Importer une image (.png, .jpg) comme fond de l'écran affiché -->
+    <!-- Importer une image : fond de l'écran affiché (.png, .jpg) ou image du bouton / de
+         l'image fixe sélectionné (.png) ; textes changés par main.js selon le cas -->
     <div
       id="background-import-dialog"
       class="modal fade"
@@ -845,7 +850,7 @@
               data-i18n-aria-label="about.close"></button>
           </div>
           <div class="modal-body">
-            <label class="form-label" for="background-import-file"
+            <label id="background-import-file-label" class="form-label" for="background-import-file"
               data-i18n="backgroundImport.file">Image file (.png, .jpg)</label>
             <input id="background-import-file" class="form-control" type="file"
               accept=".png,.jpg,.jpeg" required />
@@ -858,7 +863,7 @@
               <code id="background-import-final"></code>
             </p>
             <div id="background-import-error" class="invalid-feedback d-block" role="alert"></div>
-            <p class="form-text mb-0" data-i18n="backgroundImport.help">
+            <p id="background-import-help" class="form-text mb-0" data-i18n="backgroundImport.help">
               The image is copied into the skin folder.
             </p>
           </div>

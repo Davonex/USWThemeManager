@@ -296,3 +296,93 @@ describe('API d’import d’une image de fond', () => {
     assert.ok(result.json.error);
   });
 });
+
+describe('API d’import d’une image de bouton', () => {
+  /** @type {Awaited<ReturnType<typeof createThemeDirs>>} */
+  let dirs;
+  /** @type {Awaited<ReturnType<typeof startApp>>} */
+  let app;
+
+  before(async () => {
+    dirs = await createThemeDirs();
+    app = await startApp({
+      USDX_DIR: dirs.usdxDir,
+      THEMES_DIR: dirs.workDir,
+      BACKUP_DIR: path.join(dirs.workDir, '..', 'backups'),
+    });
+  });
+  after(async () => {
+    await app.close();
+    await dirs.cleanup();
+  });
+
+  /** PNG valide (en-tête seul) suivi de zéros, jusqu'à `size` octets, en base64. */
+  const pngBase64 = (/** @type {number} */ size = 33) => {
+    const bytes = new Uint8Array(size);
+    bytes.set([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    ]);
+    const view = new DataView(bytes.buffer);
+    view.setUint32(16, 200);
+    view.setUint32(20, 50);
+    return Buffer.from(bytes).toString('base64');
+  };
+
+  /**
+   * @param {string} theme
+   * @param {string} skin
+   * @param {unknown} body
+   */
+  const post = (theme, skin, body) =>
+    request(app.baseUrl, `/api/themes/${theme}/skins/${skin}/button-images`, {
+      method: 'POST',
+      headers,
+      body,
+    });
+
+  it('importe un PNG (corps > 100 ko), qui apparaît ensuite dans la liste des images de bouton', async () => {
+    const result = await post('NouvelAn', '2026', {
+      screen: 'quit',
+      name: 'Dore',
+      data: pngBase64(300 * 1024),
+    });
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.json.data, {
+      value: '[popup-question]Dore.png',
+      width: 200,
+      height: 50,
+      reused: false,
+    });
+    assert.equal(result.text.includes(dirs.workDir), false, 'aucun chemin du disque');
+
+    const list = await request(
+      app.baseUrl,
+      '/api/themes/NouvelAn/skins/2026/backgrounds?kind=button',
+    );
+    assert.ok(JSON.stringify(list.json.data).includes('[popup-question]Dore.png'));
+  });
+
+  it('refuse un thème du jeu (403)', async () => {
+    const result = await post('Modern', 'Blue', {
+      screen: 'main',
+      name: 'Dore',
+      data: pngBase64(),
+    });
+    assert.equal(result.status, 403);
+    assert.equal(result.json.error.code, 'THEME_READ_ONLY');
+  });
+
+  it('refuse un écran inconnu, un nom absent ou des données illisibles (400)', async () => {
+    for (const body of [
+      { screen: 'xxx', name: 'a', data: pngBase64() },
+      { name: 'a', data: pngBase64() },
+      { screen: 'main', name: 5, data: pngBase64() },
+      { screen: 'main', name: 'a', data: 'pas du base64 !' },
+      {},
+    ]) {
+      const result = await post('NouvelAn', '2026', body);
+      assert.equal(result.status, 400);
+      assert.equal(result.json.error.code, 'INVALID_REQUEST');
+    }
+  });
+});

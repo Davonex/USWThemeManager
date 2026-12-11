@@ -56,6 +56,32 @@ export function backgroundFileName(screen, name, format) {
 }
 
 /**
+ * Préfixe du nom de fichier d'une image de bouton ou d'image fixe importée, par écran, à la
+ * manière des fichiers d'USDX (« [main]button.png », « [options]game.png »). Chaque popup a
+ * le sien : la même image importée pour deux popups donne deux fichiers distincts.
+ */
+export const BUTTON_IMAGE_PREFIXES = Object.freeze({
+  loading: 'loading',
+  main: 'main',
+  options: 'options',
+  song: 'song',
+  sing: 'sing',
+  score: 'score',
+  quit: 'popup-question',
+  search: 'popup-search',
+});
+
+/**
+ * Nom de fichier d'une image de bouton importée : `[préfixe]nom.png` (PNG seulement).
+ * @param {ScreenId} screen
+ * @param {string} name
+ * @returns {string}
+ */
+export function buttonImageFileName(screen, name) {
+  return `[${BUTTON_IMAGE_PREFIXES[screen]}]${name}.png`;
+}
+
+/**
  * @param {string} value
  * @returns {value is ScreenId}
  */
