@@ -20,7 +20,12 @@ import {
   saveThemeAs,
 } from './api.js';
 import { initAboutDialog, initLanguageItems } from './appMenu.js';
-import { backgroundPrefix, MAX_BACKGROUND_BYTES, suggestBackgroundName } from './backgroundName.js';
+import {
+  backgroundPrefix,
+  buttonImagePrefix,
+  MAX_BACKGROUND_BYTES,
+  suggestBackgroundName,
+} from './backgroundName.js';
 import { createColorPanel } from './colorPanel.js';
 import { createEditPanel } from './editPanel.js';
 import { createEditSession, hitAt, SCREEN_SELECTION, sectionBox } from './editState.js';
@@ -373,7 +378,7 @@ function showBackgroundFinalName() {
   const extension = file?.type === 'image/png' ? 'png' : 'jpg';
   const name = backgroundImportName.value.trim();
   const finalName = importSection
-    ? `[button]${name}.png`
+    ? `[${buttonImagePrefix(activeScreen())}]${name}.png`
     : `[${backgroundPrefix(activeScreen())}]${name}.${extension}`;
   byId('background-import-final').textContent = name ? finalName : '';
 }
@@ -442,7 +447,7 @@ async function submitScreenBackground(texture, name, data) {
   );
   importNoteKey = `${preview.theme}|${preview.skin}|${activeScreen()}`;
   byId('edit-background-import-note').textContent = [
-    t('backgroundImport.done', { file: result.value }),
+    t(result.reused ? 'backgroundImport.reused' : 'backgroundImport.done', { file: result.value }),
     ...warnings,
   ].join(' ');
 }
@@ -456,13 +461,20 @@ async function submitScreenBackground(texture, name, data) {
  */
 async function submitButtonImage(section, name, data) {
   if (!preview) return;
-  const { data: result } = await importButtonImage(preview.theme, preview.skin, name, data);
+  const { data: result } = await importButtonImage(
+    preview.theme,
+    preview.skin,
+    activeScreen(),
+    name,
+    data,
+  );
   backgroundImportDialog.hide();
   backgroundsKey = '';
   await loadBackgrounds();
   await setButtonImage(section, result.value);
   buttonImportNoteKey = `${preview.theme}|${preview.skin}|${section}`;
-  byId('edit-button-image-import-note').textContent = t('buttonImageImport.done', {
+  const message = result.reused ? 'buttonImageImport.reused' : 'buttonImageImport.done';
+  byId('edit-button-image-import-note').textContent = t(message, {
     file: result.value,
     section,
   });

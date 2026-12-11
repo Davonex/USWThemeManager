@@ -305,7 +305,7 @@ export const importFont = (name, regular, bold) =>
  * @param {string} screen
  * @param {string} name  Nom choisi, sans préfixe ni extension.
  * @param {string} data  Fichier image en base64.
- * @returns {Promise<{ data: { value: string, width: number, height: number,
+ * @returns {Promise<{ data: { value: string, width: number, height: number, reused: boolean,
  *   warnings: ('NOT_4_3' | 'TOO_SMALL')[] } }>}
  */
 export const importBackground = (theme, skin, screen, name, data) =>
@@ -317,18 +317,21 @@ export const importBackground = (theme, skin, screen, name, data) =>
 
 /**
  * Importe une image PNG (en base64) pour un bouton ou une image fixe : copiée dans le dossier
- * du skin sous `[button]<nom>.png`. `value` est le nom du fichier créé.
+ * du skin sous `[<écran ou popup>]<nom>.png`. `value` est le nom du fichier ; `reused` : un
+ * fichier identique existait déjà, il est réutilisé.
  * @param {string} theme
  * @param {string} skin
+ * @param {string} screen
  * @param {string} name  Nom choisi, sans préfixe ni extension.
  * @param {string} data  Fichier PNG en base64.
- * @returns {Promise<{ data: { value: string, width: number, height: number } }>}
+ * @returns {Promise<{ data: { value: string, width: number, height: number,
+ *   reused: boolean } }>}
  */
-export const importButtonImage = (theme, skin, name, data) =>
+export const importButtonImage = (theme, skin, screen, name, data) =>
   sendJson(
     'POST',
     `/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/button-images`,
-    { name, data },
+    { screen, name, data },
   );
 
 /** @typedef {Record<string, [number, number, number]>} ColorSet  Nom de couleur → R V B. */

@@ -260,6 +260,7 @@ describe('themeWriter', () => {
         value: '[bg-load]Neige.png',
         width: 1024,
         height: 768,
+        reused: false,
         warnings: [],
       });
       assert.deepEqual(
@@ -350,22 +351,48 @@ describe('themeWriter', () => {
     const folder = () => path.join(dirs.workDir, 'NouvelAn');
     const skinOf = (/** @type {string} */ name) => theme(name).skins[0];
 
-    it('copie le PNG dans le dossier du skin sous [button]<nom>.png', async () => {
+    it('copie le PNG dans le dossier du skin sous [<écran ou popup>]<nom>.png', async () => {
       const skin = skinOf('NouvelAn');
       const skinBefore = await readFile(skin.file, 'utf8');
       const bytes = png(200, 50);
-      const result = await writer.importButtonImage(skin, 'Dore', bytes);
-      assert.deepEqual(result, { value: '[button]Dore.png', width: 200, height: 50 });
+      const result = await writer.importButtonImage(skin, 'search', 'Dore', bytes);
+      assert.deepEqual(result, {
+        value: '[popup-search]Dore.png',
+        width: 200,
+        height: 50,
+        reused: false,
+      });
       assert.deepEqual(
-        new Uint8Array(await readFile(path.join(folder(), '[button]Dore.png'))),
+        new Uint8Array(await readFile(path.join(folder(), '[popup-search]Dore.png'))),
         bytes,
       );
       assert.equal(await readFile(skin.file, 'utf8'), skinBefore);
     });
 
+    it('même image pour deux popups : un fichier par popup', async () => {
+      const skin = skinOf('NouvelAn');
+      const bytes = png(300, 200);
+      const quit = await writer.importButtonImage(skin, 'quit', 'Ombre', bytes);
+      const search = await writer.importButtonImage(skin, 'search', 'Ombre', bytes);
+      assert.equal(quit.value, '[popup-question]Ombre.png');
+      assert.equal(search.value, '[popup-search]Ombre.png');
+      assert.equal(search.reused, false);
+    });
+
+    it('réutilise un fichier de même nom au contenu identique, sans le réécrire', async () => {
+      const skin = skinOf('NouvelAn');
+      const bytes = png(120, 40);
+      await writer.importButtonImage(skin, 'options', 'Meme', bytes);
+      const file = path.join(folder(), '[options]Meme.png');
+      const before = (await stat(file)).mtimeMs;
+      const again = await writer.importButtonImage(skin, 'options', 'Meme', bytes);
+      assert.deepEqual(again, { value: '[options]Meme.png', width: 120, height: 40, reused: true });
+      assert.equal((await stat(file)).mtimeMs, before);
+    });
+
     it('refuse un JPEG (400 PNG_REQUIRED) sans créer de fichier', async () => {
       const before = await readdir(folder());
-      await assert.rejects(writer.importButtonImage(skinOf('NouvelAn'), 'Photo', jpeg()), {
+      await assert.rejects(writer.importButtonImage(skinOf('NouvelAn'), 'main', 'Photo', jpeg()), {
         code: 'PNG_REQUIRED',
         status: 400,
       });
@@ -374,21 +401,24 @@ describe('themeWriter', () => {
 
     it('refuse un fichier déjà présent (409), un nom dangereux (400), un skin du jeu (403)', async () => {
       const skin = skinOf('NouvelAn');
-      await writer.importButtonImage(skin, 'Double', png(10, 10));
-      await assert.rejects(writer.importButtonImage(skin, 'Double', png(20, 20)), {
+      await writer.importButtonImage(skin, 'main', 'Double', png(10, 10));
+      await assert.rejects(writer.importButtonImage(skin, 'main', 'Double', png(20, 20)), {
         code: 'BACKGROUND_EXISTS',
         status: 409,
       });
-      await assert.rejects(writer.importButtonImage(skin, '../Dore', png(10, 10)), {
+      await assert.rejects(writer.importButtonImage(skin, 'main', '../Dore', png(10, 10)), {
         code: 'INVALID_FILE_NAME',
         status: 400,
       });
       const modernDir = path.join(dirs.usdxThemes, 'Modern');
       const before = await readdir(modernDir);
-      await assert.rejects(writer.importButtonImage(skinOf('Modern'), 'Dore', png(10, 10)), {
-        code: 'THEME_READ_ONLY',
-        status: 403,
-      });
+      await assert.rejects(
+        writer.importButtonImage(skinOf('Modern'), 'main', 'Dore', png(10, 10)),
+        {
+          code: 'THEME_READ_ONLY',
+          status: 403,
+        },
+      );
       assert.deepEqual(await readdir(modernDir), before);
     });
   });

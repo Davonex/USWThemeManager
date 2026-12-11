@@ -231,6 +231,7 @@
     "submit": "Importer",
     "missing": "Choisis un fichier image et saisis un nom.",
     "done": "Image « {file} » importée. Clique sur Enregistrer pour écrire la modification.",
+    "reused": "Image « {file} » déjà présente dans le dossier du skin : elle est réutilisée. Clique sur Enregistrer pour écrire la modification.",
     "warnings": {
       "NOT_4_3": "L'image fait {width}×{height} : pas en 4:3, elle sera déformée.",
       "TOO_SMALL": "L'image fait {width}×{height} : plus petite que 800×600, elle peut paraître floue."
@@ -240,7 +241,8 @@
     "title": "Importer une image de bouton",
     "file": "Fichier image (.png)",
     "help": "L'image PNG est copiée dans le dossier du skin, puis utilisée par cet élément seulement. La transparence est conservée.",
-    "done": "Image « {file} » importée pour {section}. Clique sur Enregistrer pour écrire la modification."
+    "done": "Image « {file} » importée pour {section}. Clique sur Enregistrer pour écrire la modification.",
+    "reused": "Image « {file} » déjà présente dans le dossier du skin : elle est réutilisée pour {section}. Clique sur Enregistrer pour écrire la modification."
   },
   "fonts": {
     "importOpen": "Importer une police…",

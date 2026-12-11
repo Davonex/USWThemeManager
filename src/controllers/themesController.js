@@ -301,21 +301,22 @@ export function createThemesController(library, languages, fonts, writer) {
     },
 
     /**
-     * POST /api/themes/:theme/skins/:skin/button-images { name, data } — copie une image PNG
-     * (base64) dans le dossier du skin, pour un bouton ou une image fixe.
+     * POST /api/themes/:theme/skins/:skin/button-images { screen, name, data } — copie une
+     * image PNG (base64) dans le dossier du skin, pour un bouton ou une image fixe de l'écran
+     * (le préfixe du fichier dépend de l'écran ou du popup).
      * @param {import('express').Request} req
      * @param {import('express').Response} res
      */
     async importButtonImage(req, res) {
-      const { name, data } = req.body ?? {};
+      const { screen, name, data } = req.body ?? {};
       const bytes = decodeBase64(data, MAX_BACKGROUND_BODY_BYTES);
-      if (typeof name !== 'string' || !bytes) {
+      if (typeof screen !== 'string' || !isScreenId(screen) || typeof name !== 'string' || !bytes) {
         sendError(res, 400, 'INVALID_REQUEST', 'Invalid image import request');
         return;
       }
       const found = await findThemeAndSkin(req, res, String(req.params.skin));
       if (!found) return;
-      await runWrite(res, () => writer.importButtonImage(found.skin, name, bytes));
+      await runWrite(res, () => writer.importButtonImage(found.skin, screen, name, bytes));
     },
 
     /**

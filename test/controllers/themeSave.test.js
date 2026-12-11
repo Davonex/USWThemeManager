@@ -341,28 +341,43 @@ describe('API d’import d’une image de bouton', () => {
     });
 
   it('importe un PNG (corps > 100 ko), qui apparaît ensuite dans la liste des images de bouton', async () => {
-    const result = await post('NouvelAn', '2026', { name: 'Dore', data: pngBase64(300 * 1024) });
+    const result = await post('NouvelAn', '2026', {
+      screen: 'quit',
+      name: 'Dore',
+      data: pngBase64(300 * 1024),
+    });
     assert.equal(result.status, 200);
-    assert.deepEqual(result.json.data, { value: '[button]Dore.png', width: 200, height: 50 });
+    assert.deepEqual(result.json.data, {
+      value: '[popup-question]Dore.png',
+      width: 200,
+      height: 50,
+      reused: false,
+    });
     assert.equal(result.text.includes(dirs.workDir), false, 'aucun chemin du disque');
 
     const list = await request(
       app.baseUrl,
       '/api/themes/NouvelAn/skins/2026/backgrounds?kind=button',
     );
-    assert.ok(JSON.stringify(list.json.data).includes('[button]Dore.png'));
+    assert.ok(JSON.stringify(list.json.data).includes('[popup-question]Dore.png'));
   });
 
   it('refuse un thème du jeu (403)', async () => {
-    const result = await post('Modern', 'Blue', { name: 'Dore', data: pngBase64() });
+    const result = await post('Modern', 'Blue', {
+      screen: 'main',
+      name: 'Dore',
+      data: pngBase64(),
+    });
     assert.equal(result.status, 403);
     assert.equal(result.json.error.code, 'THEME_READ_ONLY');
   });
 
-  it('refuse un nom absent ou des données illisibles (400)', async () => {
+  it('refuse un écran inconnu, un nom absent ou des données illisibles (400)', async () => {
     for (const body of [
-      { name: 5, data: pngBase64() },
-      { name: 'a', data: 'pas du base64 !' },
+      { screen: 'xxx', name: 'a', data: pngBase64() },
+      { name: 'a', data: pngBase64() },
+      { screen: 'main', name: 5, data: pngBase64() },
+      { screen: 'main', name: 'a', data: 'pas du base64 !' },
       {},
     ]) {
       const result = await post('NouvelAn', '2026', body);

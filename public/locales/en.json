@@ -231,6 +231,7 @@
     "submit": "Import",
     "missing": "Choose an image file and enter a name.",
     "done": "Image “{file}” imported. Click Save to write the change.",
+    "reused": "Image “{file}” was already in the skin folder: it is reused. Click Save to write the change.",
     "warnings": {
       "NOT_4_3": "The image is {width}×{height}: not 4:3, it will be stretched.",
       "TOO_SMALL": "The image is {width}×{height}: smaller than 800×600, it may look blurry."
@@ -240,7 +241,8 @@
     "title": "Import a button image",
     "file": "Image file (.png)",
     "help": "The PNG image is copied into the skin folder, then used by this element only. Transparency is kept.",
-    "done": "Image “{file}” imported for {section}. Click Save to write the change."
+    "done": "Image “{file}” imported for {section}. Click Save to write the change.",
+    "reused": "Image “{file}” was already in the skin folder: it is reused for {section}. Click Save to write the change."
   },
   "fonts": {
     "importOpen": "Import a font…",
