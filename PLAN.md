@@ -219,12 +219,12 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   autour de l'aperçu ou Échap = rien, panneau vide), en trois onglets comme draw.io
   (`public/js/tabs.js`, choix des onglets dans `editState.js`) :
 
-  | Élément    | Style                                          | Texte                                                   | Organiser                                                    |
-  | ---------- | ---------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------ |
-  | Écran      | image de fond ; fond de la fenêtre             | polices de cet écran                                    | —                                                            |
-  | Texte      | —                                              | police, style, taille, couleur de la police, alignement | X, Y (relatifs au coin du bouton : lien vers ce bouton)      |
-  | Bouton     | image, affichage, couleurs, effet de sélection             | afficher le texte ; liens vers ses textes               | position, taille, taille agrandie, conserver les proportions |
-  | Image fixe | image, affichage, couleur, reflet + écart du reflet, opacité | —                                                      | position, taille, conserver les proportions                  |
+  | Élément    | Style                                                        | Texte                                                   | Organiser                                                    |
+  | ---------- | ------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------ |
+  | Écran      | image de fond ; fond de la fenêtre                           | polices de cet écran                                    | —                                                            |
+  | Texte      | —                                                            | police, style, taille, couleur de la police, alignement | X, Y (relatifs au coin du bouton : lien vers ce bouton)      |
+  | Bouton     | image, affichage, couleurs, effet de sélection               | afficher le texte ; liens vers ses textes               | position, taille, taille agrandie, conserver les proportions |
+  | Image fixe | image, affichage, couleur, reflet + écart du reflet, opacité | —                                                       | position, taille, conserver les proportions                  |
 
   Un onglet sans réglage est grisé ; l'onglet choisi est gardé d'une sélection à l'autre
   quand il s'applique. Pas de rotation ni de « placer au-dessus » : USDX n'a pas de clé de
