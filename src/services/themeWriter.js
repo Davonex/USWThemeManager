@@ -8,20 +8,16 @@
  * - encodage, fins de ligne et lignes non modifiées conservés (applyEdits).
  * @module services/themeWriter
  */
-import { randomBytes } from 'node:crypto';
-import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { backgroundWarnings, MAX_BACKGROUND_BYTES, readImageInfo } from '../parsers/imageFile.js';
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
+import { backgroundFileName } from '../parsers/screenBackground.js';
 import { decodeText, EncodingError, encodeText } from '../parsers/textEncoding.js';
 import { applyEdits } from '../parsers/themeEdits.js';
+import { backupStamp, isSafeFileName, writeAtomic } from '../utils/fileWrite.js';
 import { resolveInside } from '../utils/safePath.js';
 
-/**
- * Nom d'un nouveau thème : lettres, chiffres, espace, tiret, souligné (nom de fichier sûr
- * sous Windows : pas d'espace final, pas de nom réservé comme CON ou COM1).
- */
-const THEME_NAME_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9 _-]{0,38}[A-Za-z0-9_-])?$/;
-const WINDOWS_RESERVED = /^(?:CON|PRN|AUX|NUL|COM\d|LPT\d)$/i;
 const PARENT_PREFIX = /^\.\.[\\/]/;
 
 /** Erreur d'enregistrement portant un code d'API et un statut HTTP. */
@@ -36,33 +32,6 @@ export class ThemeWriteError extends Error {
     this.name = 'ThemeWriteError';
     this.code = code;
     this.status = status;
-  }
-}
-
-/**
- * Horodatage des dossiers de sauvegarde (ex. « 2026-12-03_09-41-07 »).
- * @param {Date} date
- */
-const timestamp = (date) =>
-  date
-    .toISOString()
-    .replace('T', '_')
-    .replace(/:/g, '-')
-    .replace(/\.\d+Z$/, '');
-
-/**
- * Écrit un fichier de façon atomique : fichier temporaire dans le même dossier, puis renommage.
- * @param {string} file
- * @param {Uint8Array} bytes
- */
-async function writeAtomic(file, bytes) {
-  const temporary = `${file}.${randomBytes(6).toString('hex')}.tmp`;
-  try {
-    await writeFile(temporary, bytes, { flag: 'wx' });
-    await rename(temporary, file);
-  } catch (error) {
-    await rm(temporary, { force: true });
-    throw error;
   }
 }
 
@@ -108,6 +77,10 @@ function encodeOrFail(text, encoding) {
  * @property {(theme: import('./themeLibrary.js').ThemeEntry,
  *   edits: import('../parsers/themeEdits.js').ThemeEdits,
  *   name: string, skinChange?: SkinChange | null) => Promise<{ name: string }>} saveAs
+ * @property {(skin: import('./themeLibrary.js').SkinEntry,
+ *   screen: import('../parsers/screenBackground.js').ScreenId, name: string,
+ *   bytes: Uint8Array) => Promise<{ value: string, width: number, height: number,
+ *   warnings: string[] }>} importBackground
  */
 
 /**
@@ -129,7 +102,7 @@ export function createThemeWriter({ library, themesDir, backupDir, now = () => n
    * @param {string} [subfolder]
    */
   async function backup(file, subfolder = '') {
-    const folder = path.join(backupDir, timestamp(now()), subfolder);
+    const folder = path.join(backupDir, backupStamp(now()), subfolder);
     await mkdir(folder, { recursive: true });
     await copyFile(file, path.join(folder, path.basename(file)));
   }
@@ -177,7 +150,7 @@ export function createThemeWriter({ library, themesDir, backupDir, now = () => n
 
     async saveAs(theme, edits, name, skinChange = null) {
       if (!themesDir) throw new ThemeWriteError('EDITING_DISABLED', 403, 'THEMES_DIR is not set');
-      if (!THEME_NAME_PATTERN.test(name) || WINDOWS_RESERVED.test(name)) {
+      if (!isSafeFileName(name)) {
         throw new ThemeWriteError('INVALID_THEME_NAME', 400, 'Invalid theme name');
       }
       const themeFile = resolveInside(themesDir, `${name}.ini`);
@@ -199,6 +172,35 @@ export function createThemeWriter({ library, themesDir, backupDir, now = () => n
       await writeAtomic(themeFile, themeBytes);
       await library.load();
       return { name };
+    },
+
+    async importBackground(skin, screen, name, bytes) {
+      // Ordre des contrôles : droits, taille, contenu, nom, puis existence du fichier.
+      if (!skin.isWritable) {
+        throw new ThemeWriteError('THEME_READ_ONLY', 403, 'Skin is outside THEMES_DIR');
+      }
+      if (bytes.byteLength > MAX_BACKGROUND_BYTES) {
+        throw new ThemeWriteError('IMAGE_TOO_LARGE', 413, 'Image is too large');
+      }
+      const info = readImageInfo(bytes);
+      if (!info) throw new ThemeWriteError('INVALID_IMAGE', 400, 'Not a PNG or JPEG image');
+      if (!isSafeFileName(name)) {
+        throw new ThemeWriteError('INVALID_FILE_NAME', 400, 'Invalid file name');
+      }
+      const value = backgroundFileName(screen, name, info.format);
+      const target = resolveInside(skin.dir, value);
+      if (!target) throw new ThemeWriteError('INVALID_FILE_NAME', 400, 'Invalid file name');
+      // Jamais d'écrasement : pas de sauvegarde à faire, rien n'est remplacé.
+      if (await exists(target)) {
+        throw new ThemeWriteError('BACKGROUND_EXISTS', 409, 'A file with this name exists');
+      }
+      await writeAtomic(target, bytes);
+      return {
+        value,
+        width: info.width,
+        height: info.height,
+        warnings: backgroundWarnings(info),
+      };
     },
   };
 }

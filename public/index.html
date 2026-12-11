@@ -306,6 +306,10 @@
                   <span id="edit-background-texture" class="edit-texture-name"></span>
                 </label>
                 <select id="edit-background" class="form-select form-select-sm"></select>
+                <button id="edit-background-import" type="button"
+                  class="btn btn-sm btn-outline-secondary mt-2"
+                  data-i18n="backgroundImport.open">Import an image…</button>
+                <p id="edit-background-import-note" class="edit-hint" role="status"></p>
               </div>
               <div id="edit-dialog-field" class="edit-fields" hidden>
                 <label class="form-label" for="edit-dialog">
@@ -344,7 +348,22 @@
                 <input id="edit-button-fade" class="form-check-input" type="checkbox" />
                 <span class="form-check-label" data-i18n="edit.buttonFade">Selection effect</span>
               </label>
+              <label class="show-under form-check" data-for="static">
+                <input id="edit-button-reflection" class="form-check-input" type="checkbox" />
+                <span class="form-check-label" data-i18n="edit.buttonReflection">Reflection</span>
+              </label>
               <p id="edit-button-hint" class="edit-hint"></p>
+            </div>
+            <div class="prop-body prop-grid" data-for="static">
+              <label class="form-label" for="edit-button-reflection-spacing"
+                data-i18n="edit.buttonReflectionSpacing">Reflection spacing</label>
+              <input id="edit-button-reflection-spacing" class="form-control form-control-sm"
+                type="number" min="0" max="2000" step="1" inputmode="numeric" />
+              <label class="form-label" for="edit-button-alpha" data-i18n="edit.buttonAlpha">
+                Opacity
+              </label>
+              <input id="edit-button-alpha" class="form-control form-control-sm" type="number"
+                min="0" max="1" step="0.05" />
             </div>
           </details>
         </div>
@@ -514,10 +533,24 @@
           data-i18n-aria-label="about.close"></button>
       </div>
       <div class="offcanvas-body">
-        <!-- Couleurs : palette de la teinte (public/js/previewInfo.js), couleurs du thème -->
+        <!-- Couleurs (public/js/colorPanel.js) : partir d'un jeu, teinte, couleurs du thème -->
         <div data-theme-panel="colors" class="theme-panel-block">
-          <div id="palette" class="palette"></div>
-          <div id="theme-colors" class="palette" hidden></div>
+          <section class="edit-section color-source" aria-labelledby="color-source-label">
+            <label id="color-source-label" class="form-label" for="color-source"
+              data-i18n="colorSets.source">Start from…</label>
+            <select id="color-source" class="form-select form-select-sm"></select>
+            <ul id="color-warnings" class="warnings color-warnings" hidden></ul>
+            <ul id="color-changes" class="color-changes" hidden></ul>
+            <p id="color-no-change" class="edit-hint" hidden data-i18n="colorSets.noChange">
+              No difference with the theme colors.
+            </p>
+            <button id="color-take" type="button" class="btn btn-sm btn-save-as" hidden
+              data-i18n="colorSets.take">Take these colors</button>
+          </section>
+          <section id="tint-section" class="edit-section" aria-labelledby="tint-title" hidden>
+            <h3 id="tint-title" class="side-title" data-i18n="colorSets.tint">Skin tint</h3>
+            <div id="palette" class="palette"></div>
+          </section>
           <section class="edit-section" aria-labelledby="edit-colors-title">
             <h3 id="edit-colors-title" class="side-title" data-i18n="edit.colorsTitle">
               Theme colors
@@ -527,6 +560,21 @@
               This theme has no colors of its own.
             </p>
           </section>
+          <div class="color-set-actions">
+            <button id="color-set-save" type="button" class="btn btn-sm btn-save-as"
+              data-i18n="colorSets.saveOpen">Save as color set…</button>
+            <button id="color-set-delete" type="button" class="btn btn-sm btn-discard" disabled
+              data-i18n="colorSets.delete">Delete</button>
+          </div>
+          <p id="color-set-empty" class="edit-hint" hidden data-i18n="colorSets.empty">
+            This theme changes no color of its base theme: nothing to save.
+          </p>
+          <div class="color-draft-actions">
+            <button id="color-cancel" type="button" class="btn btn-sm btn-discard" disabled
+              data-i18n="colorSets.cancel">Cancel</button>
+            <button id="color-apply" type="button" class="btn btn-sm btn-save" disabled
+              data-i18n="colorSets.apply">Apply</button>
+          </div>
         </div>
         <!-- Polices du jeu (fonts.ini) -->
         <div data-theme-panel="fonts" class="theme-panel-block" hidden>
@@ -779,7 +827,155 @@
       </div>
     </div>
 
+    <!-- Importer une image (.png, .jpg) comme fond de l'écran affiché -->
+    <div
+      id="background-import-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="background-import-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <form id="background-import-form" class="modal-content" novalidate>
+          <div class="modal-header">
+            <h2 id="background-import-title" class="modal-title fs-5"
+              data-i18n="backgroundImport.title">Import a background image</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+              data-i18n-aria-label="about.close"></button>
+          </div>
+          <div class="modal-body">
+            <label class="form-label" for="background-import-file"
+              data-i18n="backgroundImport.file">Image file (.png, .jpg)</label>
+            <input id="background-import-file" class="form-control" type="file"
+              accept=".png,.jpg,.jpeg" required />
+            <label class="form-label mt-3" for="background-import-name"
+              data-i18n="backgroundImport.name">Name</label>
+            <input id="background-import-name" class="form-control" type="text" maxlength="40"
+              autocomplete="off" required />
+            <p class="form-text mb-0">
+              <span data-i18n="backgroundImport.finalName">File saved in the skin folder:</span>
+              <code id="background-import-final"></code>
+            </p>
+            <div id="background-import-error" class="invalid-feedback d-block" role="alert"></div>
+            <p class="form-text mb-0" data-i18n="backgroundImport.help">
+              The image is copied into the skin folder.
+            </p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-exit" data-bs-dismiss="modal"
+              data-i18n="edit.cancel">Cancel</button>
+            <button id="background-import-submit" type="submit" class="btn btn-sm btn-save"
+              data-i18n="backgroundImport.submit">Import</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- Quitter l'édition avec des modifications non enregistrées -->
+    <!-- Enregistrer comme jeu de couleurs (bibliothèque COLOR_SETS_DIR) -->
+    <div
+      id="color-set-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="color-set-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <form id="color-set-form" class="modal-content" novalidate>
+          <div class="modal-header">
+            <h2 id="color-set-title" class="modal-title fs-5" data-i18n="colorSets.saveTitle">
+              Save as color set
+            </h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+              data-i18n-aria-label="about.close"></button>
+          </div>
+          <div class="modal-body">
+            <label class="form-label" for="color-set-name" data-i18n="colorSets.name">
+              Name of the color set
+            </label>
+            <input id="color-set-name" class="form-control" type="text" maxlength="40"
+              autocomplete="off" required
+              aria-describedby="color-set-help color-set-exists color-set-error" />
+            <div id="color-set-error" class="invalid-feedback" role="alert"></div>
+            <p id="color-set-exists" class="form-text text-warning mb-0" hidden
+              data-i18n="colorSets.exists">A color set already has this name: it will be replaced.</p>
+            <p id="color-set-help" class="form-text mb-0" data-i18n="colorSets.saveHelp">
+              Saves the colors this theme changes compared with its base theme.
+            </p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-exit" data-bs-dismiss="modal"
+              data-i18n="edit.cancel">Cancel</button>
+            <button id="color-set-submit" type="submit" class="btn btn-sm btn-save"
+              data-i18n="colorSets.save">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Supprimer un jeu de couleurs de la bibliothèque -->
+    <div
+      id="color-delete-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="color-delete-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 id="color-delete-title" class="modal-title fs-5" data-i18n="colorSets.deleteTitle">
+              Delete the color set?
+            </h2>
+          </div>
+          <div class="modal-body">
+            <p id="color-delete-message" class="mb-0"></p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-exit" data-bs-dismiss="modal"
+              data-i18n="edit.cancel">Cancel</button>
+            <button id="color-delete-confirm" type="button" class="btn btn-sm btn-discard"
+              data-i18n="colorSets.delete">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Brouillon de couleurs non appliqué (panneau Couleurs) : toujours une des deux réponses -->
+    <div
+      id="color-draft-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="color-draft-title"
+      aria-hidden="true"
+      data-bs-backdrop="static"
+      data-bs-keyboard="false"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 id="color-draft-title" class="modal-title fs-5" data-i18n="colorSets.draftTitle">
+              Apply the color changes?
+            </h2>
+          </div>
+          <div class="modal-body">
+            <p class="mb-0" data-i18n="colorSets.draftMessage">
+              The colors were changed in the Colors panel but not applied.
+            </p>
+          </div>
+          <div class="modal-footer">
+            <button id="color-draft-cancel" type="button" class="btn btn-sm btn-discard"
+              data-i18n="colorSets.cancel">Cancel</button>
+            <button id="color-draft-apply" type="button" class="btn btn-sm btn-save"
+              data-i18n="colorSets.apply">Apply</button>
+          </div>
+        </div>
+      </div>
+    </div>
     <div
       id="unsaved-dialog"
       class="modal fade"

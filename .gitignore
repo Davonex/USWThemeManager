@@ -13,3 +13,6 @@ backups/
 
 # Fichiers mis de côté à supprimer
 _to_delete/
+
+# Bibliothèque des jeux de couleurs (COLOR_SETS_DIR par défaut)
+color-sets/

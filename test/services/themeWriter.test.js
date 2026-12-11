@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, beforeEach, describe, it } from 'node:test';
+import { MAX_BACKGROUND_BYTES } from '../../src/parsers/imageFile.js';
 import { readString } from '../../src/parsers/iniFile.js';
 import { createThemeLibrary } from '../../src/services/themeLibrary.js';
 import { createThemeWriter } from '../../src/services/themeWriter.js';
@@ -232,6 +233,102 @@ describe('themeWriter', () => {
     const noDir = createThemeWriter({ library, themesDir: null, backupDir });
     await assert.rejects(noDir.saveAs(theme('NouvelAn'), {}, 'Autre'), {
       code: 'EDITING_DISABLED',
+    });
+  });
+
+  describe('importBackground', () => {
+    /** PNG minimal : signature + bloc IHDR (taille seule). */
+    const png = (/** @type {number} */ width, /** @type {number} */ height) => {
+      const bytes = new Uint8Array(8 + 4 + 4 + 8 + 5);
+      bytes.set([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52,
+      ]);
+      const view = new DataView(bytes.buffer);
+      view.setUint32(16, width);
+      view.setUint32(20, height);
+      return bytes;
+    };
+    const folder = () => path.join(dirs.workDir, 'NouvelAn');
+    const skinOf = (/** @type {string} */ name) => theme(name).skins[0];
+
+    it('copie l’image dans le dossier du skin sans toucher au fichier du skin', async () => {
+      const skin = skinOf('NouvelAn');
+      const skinBefore = await readFile(skin.file, 'utf8');
+      const bytes = png(1024, 768);
+      const result = await writer.importBackground(skin, 'loading', 'Neige', bytes);
+      assert.deepEqual(result, {
+        value: '[bg-load]Neige.png',
+        width: 1024,
+        height: 768,
+        warnings: [],
+      });
+      assert.deepEqual(
+        new Uint8Array(await readFile(path.join(folder(), '[bg-load]Neige.png'))),
+        bytes,
+      );
+      assert.equal(await readFile(skin.file, 'utf8'), skinBefore);
+    });
+
+    it('refuse un fichier déjà présent (409) et le laisse intact', async () => {
+      const skin = skinOf('NouvelAn');
+      const bytes = png(1024, 768);
+      await writer.importBackground(skin, 'loading', 'Neige', bytes);
+      await assert.rejects(writer.importBackground(skin, 'loading', 'Neige', png(800, 600)), {
+        code: 'BACKGROUND_EXISTS',
+        status: 409,
+      });
+      assert.deepEqual(
+        new Uint8Array(await readFile(path.join(folder(), '[bg-load]Neige.png'))),
+        bytes,
+      );
+    });
+
+    it('refuse un nom dangereux (400) sans créer de fichier', async () => {
+      const skin = skinOf('NouvelAn');
+      const before = await readdir(folder());
+      for (const name of ['../Neige', 'a/b', 'Noël']) {
+        await assert.rejects(writer.importBackground(skin, 'loading', name, png(1024, 768)), {
+          code: 'INVALID_FILE_NAME',
+          status: 400,
+        });
+      }
+      assert.deepEqual(await readdir(folder()), before);
+    });
+
+    it('refuse un contenu qui n’est pas une image (400)', async () => {
+      const text = new TextEncoder().encode('ceci n’est pas une image');
+      await assert.rejects(writer.importBackground(skinOf('NouvelAn'), 'main', 'Texte', text), {
+        code: 'INVALID_IMAGE',
+        status: 400,
+      });
+    });
+
+    it('refuse un fichier de plus de 20 Mo (413), avant toute lecture du contenu', async () => {
+      const big = new Uint8Array(MAX_BACKGROUND_BYTES + 1);
+      await assert.rejects(writer.importBackground(skinOf('NouvelAn'), 'main', 'Gros', big), {
+        code: 'IMAGE_TOO_LARGE',
+        status: 413,
+      });
+    });
+
+    it('refuse un skin du jeu (403) et ne touche pas au jeu', async () => {
+      const modernDir = path.join(dirs.usdxThemes, 'Modern');
+      const before = await readdir(modernDir);
+      await assert.rejects(
+        writer.importBackground(skinOf('Modern'), 'main', 'Neige', png(1024, 768)),
+        { code: 'THEME_READ_ONLY', status: 403 },
+      );
+      assert.deepEqual(await readdir(modernDir), before);
+    });
+
+    it('signale une image qui n’est pas en 4:3', async () => {
+      const result = await writer.importBackground(
+        skinOf('NouvelAn'),
+        'main',
+        'Large',
+        png(1920, 1080),
+      );
+      assert.deepEqual(result.warnings, ['NOT_4_3']);
     });
   });
 });

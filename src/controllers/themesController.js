@@ -4,14 +4,20 @@
  * @module controllers/themesController
  */
 
+import { colorSignature } from '../parsers/colorSet.js';
 import { parseIni } from '../parsers/iniFile.js';
 import { pinnedEdit } from '../parsers/pinnedEdits.js';
+import { isScreenId } from '../parsers/screenBackground.js';
 import { SKIN_COLOR_NAMES, skinColorIndex, textureFile } from '../parsers/skinFile.js';
 import { applyEdits, isValidEdits, isValidSkinEdits } from '../parsers/themeEdits.js';
 import { listTextFonts, planFontChange } from '../parsers/themeTextFonts.js';
 import { DEFAULT_GAME_LANGUAGE } from '../services/languageLibrary.js';
 import { buildPreview } from '../services/previewService.js';
 import { ThemeWriteError } from '../services/themeWriter.js';
+import { decodeBase64 } from '../utils/base64.js';
+
+/** Taille maximale du corps d'un import de fond (identique à la limite du parseur JSON dans app.js). */
+const MAX_BACKGROUND_BODY_BYTES = 30 * 1024 * 1024;
 
 /**
  * @param {import('express').Response} res
@@ -58,6 +64,9 @@ const PINNED_KEYS = new Set([
   'SelectW',
   'SelectH',
   'Fade',
+  'Reflection',
+  'ReflectionSpacing',
+  'Alpha',
 ]);
 
 /** Textes affichés tels quels quand aucun fichier de langue n'est disponible. */
@@ -160,6 +169,18 @@ export function createThemesController(library, languages, fonts, writer) {
      * @param {import('express').Request} req
      * @param {import('express').Response} res
      */
+    /**
+     * GET /api/themes/:theme/colors : signature de couleurs du thème (jeu de couleurs).
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async colors(req, res) {
+      const files = await editedFiles(req, res, {});
+      if (!files) return;
+      const { colors, warnings } = colorSignature(files.themeIni, files.baseIni);
+      res.json({ data: { colors, warnings } });
+    },
+
     async preview(req, res) {
       // GET : paramètres dans l'URL. POST : dans le corps, avec les modifications de l'éditeur.
       const params = req.method === 'POST' ? (req.body ?? {}) : req.query;
@@ -259,6 +280,24 @@ export function createThemesController(library, languages, fonts, writer) {
       const { kind: asked } = req.query;
       const kind = asked === 'popup' || asked === 'button' ? asked : 'screen';
       res.json({ data: await library.listBackgrounds(found.skin, kind) });
+    },
+
+    /**
+     * POST /api/themes/:theme/skins/:skin/backgrounds { screen, name, data } — copie une image
+     * (base64) dans le dossier du skin. La limite de 20 Mo est contrôlée par le writer (413).
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async importBackground(req, res) {
+      const { screen, name, data } = req.body ?? {};
+      const bytes = decodeBase64(data, MAX_BACKGROUND_BODY_BYTES);
+      if (typeof screen !== 'string' || !isScreenId(screen) || typeof name !== 'string' || !bytes) {
+        sendError(res, 400, 'INVALID_REQUEST', 'Invalid background import request');
+        return;
+      }
+      const found = await findThemeAndSkin(req, res, String(req.params.skin));
+      if (!found) return;
+      await runWrite(res, () => writer.importBackground(found.skin, screen, name, bytes));
     },
 
     /**

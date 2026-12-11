@@ -119,6 +119,14 @@ describe('staticPrimitives / textPrimitives', () => {
       'MainStatic2',
     ]);
     assert.equal(image.editable?.colorName, 'ColorLight');
+    assert.deepEqual(
+      image.editable && [
+        image.editable.reflection,
+        image.editable.reflectionSpacing,
+        image.editable.alpha,
+      ],
+      [true, 2, 1],
+    );
     assert.equal(staticPrimitives(bar)[0].editable, undefined, 'sans section');
     const [fill] = staticPrimitives({ ...bar, section: 'LoadingStatic1' }, { widthRatio: 0.5 });
     assert.equal(fill.editable, undefined);

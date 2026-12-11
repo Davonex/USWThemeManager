@@ -16,6 +16,8 @@ import { sectionEntries } from './iniFile.js';
 /** @typedef {Record<string, Record<string, string>>} ThemeEdits */
 
 const NAME_PATTERN = /^[A-Za-z0-9_]{1,64}$/;
+/** Nom de section, de clé ou de couleur accepté par l'éditeur. */
+export const COLOR_NAME_PATTERN = NAME_PATTERN;
 const RGB_PATTERN = /^(\d{1,3}) (\d{1,3}) (\d{1,3})$/;
 /** Un changement de police sur tout le thème touche près de 200 sections (Modern). */
 const MAX_SECTIONS = 1000;
@@ -36,6 +38,10 @@ const TEXT_RULES = Object.freeze({
   SelectW: { min: 0, max: 2000 },
   SelectH: { min: 0, max: 2000 },
   Fade: { min: 0, max: 1 },
+  // Image fixe : reflet (booléen), écart du reflet (entier) et opacité (flottant 0 à 1).
+  Reflection: { min: 0, max: 1 },
+  ReflectionSpacing: { min: 0, max: 2000 },
+  Alpha: { min: 0, max: 1, float: true },
 });
 
 /** Clés dont la valeur est un nom : couleur, texture du skin, identifiant de texte. */
@@ -51,6 +57,19 @@ const TEXT_ID = /^[A-Za-z0-9_]{0,64}$/;
  */
 function isIntegerInRange(value, { min, max }) {
   if (!/^-?\d+$/.test(value)) return false;
+  const number = Number(value);
+  return number >= min && number <= max;
+}
+
+/** Opacité (`Alpha`) : flottant 0 à 1, deux décimales au plus. */
+const FLOAT_PATTERN = /^-?\d+(\.\d{1,2})?$/;
+
+/**
+ * @param {string} value
+ * @param {{ min: number, max: number }} rule
+ */
+function isFloatInRange(value, { min, max }) {
+  if (!FLOAT_PATTERN.test(value)) return false;
   const number = Number(value);
   return number >= min && number <= max;
 }
@@ -78,7 +97,10 @@ export function isValidEdits(edits) {
       if (key === 'Type') return TEXTURE_TYPES.has(value);
       if (key === 'Text') return TEXT_ID.test(value);
       const rule = TEXT_RULES[/** @type {keyof typeof TEXT_RULES} */ (key)];
-      return rule !== undefined && isIntegerInRange(value, rule);
+      if (rule === undefined) return false;
+      return 'float' in rule && rule.float
+        ? isFloatInRange(value, rule)
+        : isIntegerInRange(value, rule);
     });
   });
 }

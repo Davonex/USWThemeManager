@@ -5,8 +5,9 @@
  * @module services/previewService
  */
 import path from 'node:path';
+import { colorSignature } from '../parsers/colorSet.js';
 import { buildColorTable, toBytes } from '../parsers/colorTable.js';
-import { hasSection, parseIni, sectionEntries } from '../parsers/iniFile.js';
+import { parseIni, sectionEntries } from '../parsers/iniFile.js';
 import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackground.js';
 import { buildLoadingScene } from '../parsers/screens/loadingScreen.js';
 import { buildMainScene } from '../parsers/screens/mainScreen.js';
@@ -189,7 +190,7 @@ export async function buildPreview(
     skin: skin.name,
     color: SKIN_COLOR_NAMES[colorIndex],
     palette,
-    themeColors: ownColors(themeIni, base?.ini ?? null, colorTable.colors),
+    themeColors: colorSignature(themeIni, base?.ini ?? null).colors,
     usesSkinColor: PALETTE_NAMES.some((name) => usedColors.has(name)),
     colors: Object.fromEntries([...colorTable.colors].map(([name, c]) => [name, toBytes(c)])),
     editableColors: Object.fromEntries(
@@ -204,25 +205,6 @@ export async function buildPreview(
     screens,
     warnings: uniqueWarnings([...warnings, ...resolver.warnings]),
   };
-}
-
-/**
- * Couleurs que le thème ajoute dans sa section [Colors] par rapport à son BaseTheme.
- * @param {import('../parsers/iniFile.js').IniFile} themeIni
- * @param {import('../parsers/iniFile.js').IniFile | null} baseIni
- * @param {Map<string, import('../parsers/colorTable.js').Rgb>} colors
- * @returns {Record<string, [number, number, number]>}
- */
-function ownColors(themeIni, baseIni, colors) {
-  if (!baseIni || !hasSection(themeIni, 'Colors')) return {};
-  const inherited = new Set(sectionEntries(baseIni, 'Colors').map(({ key }) => key));
-  /** @type {Record<string, [number, number, number]>} */
-  const result = {};
-  for (const { key } of sectionEntries(themeIni, 'Colors')) {
-    const color = colors.get(key);
-    if (!inherited.has(key) && color && !PALETTE_NAMES.includes(key)) result[key] = toBytes(color);
-  }
-  return result;
 }
 
 /**

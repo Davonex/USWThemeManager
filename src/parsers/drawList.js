@@ -46,6 +46,9 @@ const FADE_TEXTURE_CUT = 0.9;
  * @property {number} selectW
  * @property {number} selectH
  * @property {boolean} fade
+ * @property {boolean} reflection
+ * @property {number} reflectionSpacing
+ * @property {number} alpha
  * @property {{ section: string, textId: string }[]} texts  Textes du bouton (sections).
  */
 
@@ -150,6 +153,9 @@ export function staticPrimitives(element, overrides = {}) {
               selectW: 0,
               selectH: 0,
               fade: false,
+              reflection: element.reflection,
+              reflectionSpacing: element.reflectionSpacing,
+              alpha: element.alpha,
               texts: [],
             },
           }
@@ -230,6 +236,10 @@ function buttonInfo(button) {
     selectW: button.selectW,
     selectH: button.selectH,
     fade: button.fade,
+    // Reflet et opacité : réglables seulement pour une image fixe (étape 2 de PLAN.md § 8 quater).
+    reflection: false,
+    reflectionSpacing: 0,
+    alpha: 1,
     texts: button.texts.flatMap((text) =>
       text.section ? [{ section: text.section, textId: text.textId ?? '' }] : [],
     ),

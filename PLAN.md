@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | mesure de l'écart, réglages                     |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests) ; voir aussi § 8 bis à 8 quinquies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 248 tests au total avec l’import d’une image de fond) ; voir aussi § 8 bis à 8 quinquies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -185,6 +185,10 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   le **skin** ([Textures], ex. `MainBG`) ; le skin ne peut pas changer tant que ce n'est pas
   enregistré. Aperçu de l'image pas encore enregistrée : `…/textures/MainBG?file=…` (même
   contrôle que l'enregistrement).
+  **Importer une image…** (bouton sous la liste, thème du dossier de travail seulement) : PNG ou
+  JPEG copié dans le dossier du skin sous `[bg-<écran>]<nom>.<ext>` (`POST /api/themes/:theme/
+  skins/:skin/backgrounds`), puis choisi comme fond ; avertissement si pas en 4:3 ou plus petit
+  que 800×600.
 - **Quitter** : case « Afficher le menu principal dessous » (décochée : la fenêtre seule) ; le
   menu dessous n'est jamais modifiable depuis cet écran. **Fond de la fenêtre** : texture du
   skin utilisée par [CheckPopupStatic1] (`interface_dialog_background`), images `[popup…]`,
@@ -215,18 +219,18 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   autour de l'aperçu ou Échap = rien, panneau vide), en trois onglets comme draw.io
   (`public/js/tabs.js`, choix des onglets dans `editState.js`) :
 
-  | Élément    | Style                                          | Texte                                                   | Organiser                                                    |
-  | ---------- | ---------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------ |
-  | Écran      | image de fond ; fond de la fenêtre             | polices de cet écran                                    | —                                                            |
-  | Texte      | —                                              | police, style, taille, couleur de la police, alignement | X, Y (relatifs au coin du bouton : lien vers ce bouton)      |
-  | Bouton     | image, affichage, couleurs, effet de sélection | afficher le texte ; liens vers ses textes               | position, taille, taille agrandie, conserver les proportions |
-  | Image fixe | image, affichage, couleur                      | —                                                       | position, taille, conserver les proportions                  |
+  | Élément    | Style                                                        | Texte                                                   | Organiser                                                    |
+  | ---------- | ------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------ |
+  | Écran      | image de fond ; fond de la fenêtre                           | polices de cet écran                                    | —                                                            |
+  | Texte      | —                                                            | police, style, taille, couleur de la police, alignement | X, Y (relatifs au coin du bouton : lien vers ce bouton)      |
+  | Bouton     | image, affichage, couleurs, effet de sélection               | afficher le texte ; liens vers ses textes               | position, taille, taille agrandie, conserver les proportions |
+  | Image fixe | image, affichage, couleur, reflet + écart du reflet, opacité | —                                                       | position, taille, conserver les proportions                  |
 
   Un onglet sans réglage est grisé ; l'onglet choisi est gardé d'une sélection à l'autre
   quand il s'applique. Pas de rotation ni de « placer au-dessus » : USDX n'a pas de clé de
   rotation et l'ordre de dessin est fixé par le code du jeu.
-  **Étape 2 prévue** : Reflet + écart du reflet (Style) et Opacité (`Alpha`) des images fixes,
-  avec leurs règles dans `themeEdits.js`.
+  Reflet, écart du reflet et opacité (`Alpha`) ne concernent que les images fixes (pas les
+  boutons, qui ont déjà leur propre effet de sélection).
 
 ### Polices du jeu (FONTS_DIR)
 
@@ -289,6 +293,25 @@ Conception : `docs/superpowers/specs/2026-12-10-interface-drawio-design.md`.
   réglages mémorisés dans le navigateur. Dessinée sur un canvas à part.
 - **Barre d'état** : liste « Élément », écran affiché, position de la souris (800×600),
   nombre d'avertissements (liste en fenêtre), zoom.
+
+## 8 sexies. Jeux de couleurs (215 tests)
+
+Conception : `docs/superpowers/specs/2026-12-10-jeux-de-couleurs-design.md`.
+
+- **Signature de couleurs** d'un thème = ce qu'il change par rapport à son thème de base
+  (noms absents de la base + valeurs différentes) ; sans base : toutes ses couleurs.
+  Rappel USDX : la section `[Colors]` d'un thème est utilisée **seule** (sinon celle de la
+  base), d'où la copie complète des couleurs de Modern dans un thème dérivé.
+- **Bibliothèque** : un fichier `<Nom>.ini` (`[Colors]`, format USDX) par jeu dans
+  `COLOR_SETS_DIR` (défaut : `color-sets/` de l'outil, ignoré par git) ; copie dans
+  BACKUP_DIR avant de remplacer ou supprimer.
+- **Panneau Couleurs** : palette de la teinte seulement si le thème l'utilise ; couleurs du
+  thème une seule fois (signature d'abord, autres repliées) ; « Partir de… » un jeu ou un
+  autre thème → différences **par nom** (modifiées, nouvelles), « Reprendre ces couleurs » ;
+  « Enregistrer comme jeu… », « Supprimer ».
+- **Brouillon** : les couleurs changées dans le panneau se valident (Appliquer → modifications
+  en attente, écrites par Enregistrer) ou s'annulent ; fermer le panneau, changer de thème ou
+  enregistrer avec un brouillon non appliqué pose d'abord la question.
 
 ## 9. Limites connues
 

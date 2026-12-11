@@ -13,11 +13,14 @@ import {
   getPinnedEdit,
   getPreview,
   getThemes,
+  importBackground,
   importFont,
   saveTheme,
   saveThemeAs,
 } from './api.js';
 import { initAboutDialog, initLanguageItems } from './appMenu.js';
+import { backgroundPrefix, MAX_BACKGROUND_BYTES, suggestBackgroundName } from './backgroundName.js';
+import { createColorPanel } from './colorPanel.js';
 import { createEditPanel } from './editPanel.js';
 import { createEditSession, hitAt, SCREEN_SELECTION, sectionBox } from './editState.js';
 import { setGameFonts } from './fontRegistry.js';
@@ -76,6 +79,19 @@ let previewTimer;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let statusTimer;
 const session = createEditSession();
+// Panneau Thème → Couleurs : partir d'un jeu de couleurs, brouillon Appliquer / Annuler.
+const colorPanel = createColorPanel({
+  session,
+  preview: () => preview,
+  themes: () => selectors.usableThemes().map((entry) => entry.name),
+  onColorsChange() {
+    updateEditButtons();
+    schedulePreview();
+  },
+  onError: (error) => showError(error),
+  onNameError: (input, errorBox, error) => showNameError(input, errorBox, error),
+  onMessage: (text) => flashStatus(text),
+});
 /** Réglages de la grille (Paramètres → Grille), mémorisés dans le navigateur. */
 const storage = browserStorage();
 let gridSettings = readGridSettings(storage);
@@ -125,6 +141,7 @@ function renderScreen() {
   );
   renderTypography(byId('edit-typography'), screen?.elements ?? null, preview?.fontNames ?? []);
   if (preview) panel.update(preview, screen?.elements ?? [], screen, backgrounds);
+  updateBackgroundImport(fullScreen);
   shown = { screen, message };
   drawCurrent();
 }
@@ -156,10 +173,11 @@ async function loadPreview({ theme, skin, color, lang }) {
     preview = data;
     await loadBackgrounds();
     if (id !== requestId) return;
-    // Couleur du jeu sans effet : les couleurs propres au thème prennent la place des
-    // couleurs standards (ColorDark…). Sinon, standards en haut, couleurs du thème en dessous.
-    renderPalette(byId('palette'), data.usesSkinColor ? data.palette : data.themeColors);
-    renderPalette(byId('theme-colors'), data.usesSkinColor ? data.themeColors : {});
+    // Palette de la teinte (ColorDark…) seulement si le thème l'utilise ; les couleurs du
+    // thème ne sont montrées qu'une fois, dans l'éditeur du panneau Couleurs.
+    byId('tint-section').hidden = !data.usesSkinColor;
+    renderPalette(byId('palette'), data.usesSkinColor ? data.palette : {});
+    colorPanel.refresh();
     selectors.setColorUseful(data.usesSkinColor);
     showWarnings(data.warnings);
   } catch (error) {
@@ -265,6 +283,92 @@ async function submitFontImport(event) {
     await loadGameFonts();
     await loadPreview(selectors.current());
     flashStatus(t('fonts.imported', { name, n: data.index }));
+  } catch (error) {
+    const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
+    errorBox.textContent = t(`errors.${code}`);
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+// ---------- Import d'une image de fond ----------
+
+const backgroundImportDialog = Modal.getOrCreateInstance(byId('background-import-dialog'));
+const backgroundImportFile = /** @type {HTMLInputElement} */ (byId('background-import-file'));
+const backgroundImportName = /** @type {HTMLInputElement} */ (byId('background-import-name'));
+
+/** Écran (thème|skin|écran) auquel se rapporte la note affichée sous le bouton. */
+let importNoteKey = '';
+
+/**
+ * Bouton « Importer une image » : caché si l'écran n'a pas de fond, grisé pour un thème du jeu.
+ * @param {import('./api.js').ScreenPreview | null} screen
+ */
+function updateBackgroundImport(screen) {
+  const button = buttonById('edit-background-import');
+  const canWrite = preview?.isWritable ?? false;
+  button.hidden = !screen?.texture;
+  // Note du dernier import : gardée tant que l'écran, le thème et le skin ne changent pas.
+  const key = `${preview?.theme}|${preview?.skin}|${activeScreen()}`;
+  if (button.hidden || key !== importNoteKey) {
+    byId('edit-background-import-note').textContent = '';
+    importNoteKey = '';
+  }
+  button.disabled = !canWrite;
+  button.title = preview && !canWrite ? t('backgroundImport.readOnly') : '';
+}
+
+/** Nom final affiché : `[préfixe]nom.ext`, l'extension suivant le type du fichier choisi. */
+function showBackgroundFinalName() {
+  const file = backgroundImportFile.files?.[0];
+  const extension = file?.type === 'image/png' ? 'png' : 'jpg';
+  const name = backgroundImportName.value.trim();
+  byId('background-import-final').textContent = name
+    ? `[${backgroundPrefix(activeScreen())}]${name}.${extension}`
+    : '';
+}
+
+/** @param {SubmitEvent} event */
+async function submitBackgroundImport(event) {
+  event.preventDefault();
+  const file = backgroundImportFile.files?.[0];
+  const name = backgroundImportName.value.trim();
+  const errorBox = byId('background-import-error');
+  errorBox.textContent = '';
+  const texture = preview?.screens[activeScreen()]?.texture;
+  if (!preview || !texture) return;
+  if (!file || !name) {
+    errorBox.textContent = t('backgroundImport.missing');
+    return;
+  }
+  if (file.size > MAX_BACKGROUND_BYTES) {
+    errorBox.textContent = t('errors.IMAGE_TOO_LARGE');
+    return;
+  }
+  const submit = buttonById('background-import-submit');
+  submit.disabled = true;
+  try {
+    const { data } = await importBackground(
+      preview.theme,
+      preview.skin,
+      activeScreen(),
+      name,
+      await readBase64(file),
+    );
+    backgroundImportDialog.hide();
+    backgroundsKey = '';
+    await loadBackgrounds();
+    session.setBackground(texture, data.value);
+    updateEditButtons();
+    schedulePreview();
+    const warnings = data.warnings.map((code) =>
+      t(`backgroundImport.warnings.${code}`, { width: data.width, height: data.height }),
+    );
+    importNoteKey = `${preview.theme}|${preview.skin}|${activeScreen()}`;
+    byId('edit-background-import-note').textContent = [
+      t('backgroundImport.done', { file: data.value }),
+      ...warnings,
+    ].join(' ');
   } catch (error) {
     const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
     errorBox.textContent = t(`errors.${code}`);
@@ -503,12 +607,14 @@ function askUnsaved() {
  * @returns {Promise<boolean>} false : on reste où l'on est.
  */
 async function confirmLeave() {
+  await colorPanel.settle();
   if (!session.isDirty()) return true;
   const choice = await askUnsaved();
   if (choice === 'save') return save();
   if (choice === 'cancel') return false;
   // Abandon : l'aperçu contenait les modifications, on le redemande sans elles.
   session.reset();
+  colorPanel.forget();
   byId('font-apply-result').textContent = '';
   setStatus('', false);
   updateEditButtons();
@@ -666,6 +772,7 @@ async function applyFontToTheme(font, from) {
 
 /** @returns {Promise<boolean>} true si tout est enregistré. */
 async function save() {
+  await colorPanel.settle();
   if (!preview || !session.isDirty()) return true;
   isSaving = true;
   updateEditButtons();
@@ -676,6 +783,7 @@ async function save() {
       version: preview.skinVersion,
     });
     session.reset();
+    colorPanel.forget();
     byId('font-apply-result').textContent = '';
     // Les images gardées en mémoire portent les mêmes adresses qu'avant l'enregistrement :
     // on les oublie pour afficher les fonds enregistrés.
@@ -705,7 +813,9 @@ function showNameError(input, errorBox, error) {
   input.focus();
 }
 
-function openSaveAs() {
+async function openSaveAs() {
+  // Brouillon de couleurs non appliqué : la question vient avant la fenêtre.
+  await colorPanel.settle();
   if (!preview) return;
   saveAsName.value = `${preview.theme}-copie`;
   saveAsName.classList.remove('is-invalid');
@@ -725,6 +835,7 @@ async function submitSaveAs(event) {
       edits: session.skinEdits(),
     });
     session.reset();
+    colorPanel.forget();
     saveAsDialog.hide();
     // Le nouveau thème devient le thème affiché et édité.
     selectors.rememberTheme(name);
@@ -760,7 +871,23 @@ document.addEventListener('keydown', (event) => {
     viewport.fit();
     return;
   }
-  if (event.key === 'Escape' && panel.selected() && !document.querySelector('.modal.show')) {
+  // Échap dans une fenêtre : il ne ferme que la fenêtre (Bootstrap l'a déjà masquée, la
+  // classe `show` n'est plus là pour le savoir).
+  if (event.key === 'Escape' && event.target instanceof Element && event.target.closest('.modal')) {
+    return;
+  }
+  // Échap avec le panneau Thème ouvert le ferme (Bootstrap le fait déjà quand le focus est
+  // dedans) sans désélectionner l'élément.
+  if (event.key === 'Escape' && themePanel.isOpen() && !document.querySelector('.modal.show')) {
+    if (!byId('theme-panel').contains(document.activeElement)) themePanel.close();
+    return;
+  }
+  if (
+    event.key === 'Escape' &&
+    panel.selected() &&
+    !document.querySelector('.modal.show') &&
+    !themePanel.isOpen()
+  ) {
     selectText(null);
   }
 });
@@ -816,6 +943,11 @@ const panel = createEditPanel(
     buttonSelectH: /** @type {HTMLInputElement} */ (byId('edit-button-select-h')),
     buttonShowText: /** @type {HTMLInputElement} */ (byId('edit-button-show-text')),
     buttonFade: /** @type {HTMLInputElement} */ (byId('edit-button-fade')),
+    buttonReflection: /** @type {HTMLInputElement} */ (byId('edit-button-reflection')),
+    buttonReflectionSpacing: /** @type {HTMLInputElement} */ (
+      byId('edit-button-reflection-spacing')
+    ),
+    buttonAlpha: /** @type {HTMLInputElement} */ (byId('edit-button-alpha')),
     buttonHint: byId('edit-button-hint'),
     buttonTextHint: byId('edit-button-text-hint'),
     buttonTexts: byId('edit-button-texts'),
@@ -832,6 +964,7 @@ const panel = createEditPanel(
     },
     onColorChange(name, value) {
       session.set('Colors', name, value);
+      colorPanel.refresh();
       updateEditButtons();
       schedulePreview();
     },
@@ -923,7 +1056,14 @@ function openFontImport() {
 byId('font-import-open').addEventListener('click', openFontImport);
 byId('menu-font-import').addEventListener('click', openFontImport);
 // Menu Thème : panneau à droite.
-const themePanel = createThemePanel(byId('theme-panel'));
+const themePanel = createThemePanel(byId('theme-panel'), {
+  onOpen(name) {
+    if (name === 'colors') colorPanel.begin();
+  },
+  async beforeLeave(name) {
+    if (name === 'colors') await colorPanel.settle();
+  },
+});
 byId('menu-colors').addEventListener('click', () => themePanel.open('colors'));
 byId('menu-fonts').addEventListener('click', () => themePanel.open('fonts'));
 byId('menu-font-apply').addEventListener('click', () => themePanel.open('fontApply'));
@@ -990,6 +1130,23 @@ byId('new-form').addEventListener('submit', async (event) => {
     updateEditButtons();
   }
 });
+byId('edit-background-import').addEventListener('click', () => {
+  /** @type {HTMLFormElement} */ (byId('background-import-form')).reset();
+  byId('background-import-error').textContent = '';
+  byId('edit-background-import-note').textContent = '';
+  importNoteKey = '';
+  showBackgroundFinalName();
+  backgroundImportDialog.show();
+});
+backgroundImportFile.addEventListener('change', () => {
+  const file = backgroundImportFile.files?.[0];
+  if (file) backgroundImportName.value = suggestBackgroundName(file.name);
+  showBackgroundFinalName();
+});
+backgroundImportName.addEventListener('input', showBackgroundFinalName);
+byId('background-import-form').addEventListener('submit', (event) =>
+  submitBackgroundImport(/** @type {SubmitEvent} */ (event)),
+);
 byId('font-import-form').addEventListener('submit', (event) =>
   submitFontImport(/** @type {SubmitEvent} */ (event)),
 );
@@ -1000,6 +1157,7 @@ byId('show-under').addEventListener('change', (event) => {
 onLanguageChange(() => {
   selectors.translate();
   themePanel.translate();
+  colorPanel.translate();
   panel.reset();
   if (preview) selectors.setColorUseful(preview.usesSkinColor);
   if (preview) showWarnings(preview.warnings);

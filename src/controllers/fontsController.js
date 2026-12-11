@@ -3,7 +3,9 @@
  * Polices du jeu : liste avec métriques (aperçu), fichier d'un style, import.
  * @module controllers/fontsController
  */
+
 import { FontImportError, MAX_FONT_BYTES } from '../services/gameFonts.js';
+import { decodeBase64 } from '../utils/base64.js';
 
 /**
  * @param {import('express').Response} res
@@ -13,18 +15,6 @@ import { FontImportError, MAX_FONT_BYTES } from '../services/gameFonts.js';
  */
 function sendError(res, status, code, message) {
   res.status(status).json({ error: { code, message } });
-}
-
-/**
- * Fichier envoyé en base64 → octets, ou null s'il est absent / invalide / trop gros.
- * @param {unknown} value
- * @returns {Uint8Array | null}
- */
-function decodeFile(value) {
-  if (typeof value !== 'string' || value.length === 0) return null;
-  if (value.length > Math.ceil((MAX_FONT_BYTES * 4) / 3) + 4) return null;
-  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null;
-  return new Uint8Array(Buffer.from(value, 'base64'));
 }
 
 /**
@@ -67,8 +57,9 @@ export function createFontsController(fonts) {
      */
     async importFont(req, res) {
       const { name, regular, bold } = req.body ?? {};
-      const regularBytes = decodeFile(regular);
-      const boldBytes = bold === undefined || bold === null ? null : decodeFile(bold);
+      const regularBytes = decodeBase64(regular, MAX_FONT_BYTES);
+      const boldBytes =
+        bold === undefined || bold === null ? null : decodeBase64(bold, MAX_FONT_BYTES);
       if (typeof name !== 'string' || !regularBytes || (bold && !boldBytes)) {
         sendError(res, 400, 'INVALID_FONT_FILE', 'Missing or invalid font file');
         return;

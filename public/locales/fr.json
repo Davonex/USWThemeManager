@@ -52,7 +52,14 @@
     "INVALID_FONT_NAME": "Nom invalide : lettres, chiffres, espaces, - et _ (40 caractères maximum).",
     "INVALID_FONT_FILE": "Ce fichier n'est pas une police TrueType / OpenType (.ttf, .otf) ou dépasse 20 Mo.",
     "FONT_ALREADY_EXISTS": "Une police porte déjà ce nom.",
-    "FONT_NOT_FOUND": "Police introuvable."
+    "INVALID_IMAGE": "Ce fichier n'est pas une image PNG ou JPEG valide.",
+    "IMAGE_TOO_LARGE": "Cette image est trop volumineuse (20 Mo au plus).",
+    "INVALID_FILE_NAME": "Nom de fichier invalide : lettres, chiffres, espaces, - et _ seulement (40 caractères au plus).",
+    "BACKGROUND_EXISTS": "Une image porte déjà ce nom dans le dossier du skin.",
+    "FONT_NOT_FOUND": "Police introuvable.",
+    "INVALID_NAME": "Nom refusé : lettres, chiffres, espaces, - et _ seulement (40 caractères au plus).",
+    "INVALID_COLORS": "Ces couleurs ne peuvent pas être enregistrées.",
+    "COLOR_SET_NOT_FOUND": "Ce jeu de couleurs n’existe plus."
   },
   "warnings": {
     "INHERITED_SECTION_NOT_FOUND": "La section [{section}] hérite de [{parent}], introuvable.",
@@ -63,7 +70,11 @@
     "NESTED_BASE_THEME": "Le thème de base « {baseTheme} » a lui-même un BaseTheme : USDX ne le permet pas.",
     "TEXTURE_NOT_DEFINED": "La texture « {texture} » n’est pas définie dans le skin.",
     "TEXTURE_FILE_NOT_FOUND": "Image de la texture « {texture} » introuvable : {file}",
-    "VIDEO_TEXTURE": "La texture « {texture} » est une vidéo ({file}) : non affichée dans l’aperçu."
+    "VIDEO_TEXTURE": "La texture « {texture} » est une vidéo ({file}) : non affichée dans l’aperçu.",
+    "INVALID_COLOR_NAME": "Nom de couleur « {color} » invalide (lettres, chiffres et _ seulement) : ignoré.",
+    "COMPUTED_COLOR": "La couleur {color} est calculée par le jeu : ignorée dans un jeu de couleurs.",
+    "MISSING_COLORS_SECTION": "Pas de section [Colors] : jeu de couleurs vide.",
+    "UNREADABLE_COLOR_SET": "Le jeu de couleurs {colorSet} n’a pas pu être lu."
   },
   "selectors": {
     "theme": "Thème",
@@ -186,6 +197,9 @@
     "buttonSelectH": "Hauteur agrandi",
     "buttonShowText": "Afficher le texte",
     "buttonFade": "Effet de sélection (dégradé)",
+    "buttonReflection": "Reflet",
+    "buttonReflectionSpacing": "Écart du reflet",
+    "buttonAlpha": "Opacité",
     "buttonNoImage": "(aucune image)",
     "buttonHint": "Image du skin « {texture} ». Couleur White : couleurs d’origine de l’image. Ces réglages ne concernent que cet élément.",
     "buttonNoRestore": "Le texte d’origine est inconnu : il ne peut pas être réaffiché ici.",
@@ -204,6 +218,22 @@
     "unsavedTitle": "Enregistrer les modifications ?",
     "unsavedMessage": "Vos modifications ne sont pas enregistrées. Les enregistrer avant de continuer, ou les abandonner ?",
     "noElement": "(aucun)"
+  },
+  "backgroundImport": {
+    "open": "Importer une image…",
+    "readOnly": "Ce thème est dans le dossier du jeu : utilise d'abord « Enregistrer sous ».",
+    "title": "Importer une image de fond",
+    "file": "Fichier image (.png, .jpg)",
+    "name": "Nom",
+    "finalName": "Fichier enregistré dans le dossier du skin :",
+    "help": "L'image est copiée dans le dossier du skin, puis utilisée comme fond de cet écran. Idéal : format 4:3, au moins 800×600.",
+    "submit": "Importer",
+    "missing": "Choisis un fichier image et saisis un nom.",
+    "done": "Image « {file} » importée. Clique sur Enregistrer pour écrire la modification.",
+    "warnings": {
+      "NOT_4_3": "L'image fait {width}×{height} : pas en 4:3, elle sera déformée.",
+      "TOO_SMALL": "L'image fait {width}×{height} : plus petite que 800×600, elle peut paraître floue."
+    }
   },
   "fonts": {
     "importOpen": "Importer une police…",
@@ -230,6 +260,33 @@
     "colors": "Couleurs",
     "fonts": "Polices du jeu",
     "fontApply": "Police de tout le thème"
+  },
+  "colorSets": {
+    "source": "Partir de…",
+    "choose": "Choisir un jeu de couleurs ou un thème…",
+    "library": "Jeux de couleurs",
+    "themes": "Thèmes",
+    "noChange": "Aucune différence avec les couleurs du thème.",
+    "newColor": "(nouvelle)",
+    "take": "Reprendre ces couleurs",
+    "tint": "Teinte du skin",
+    "apply": "Appliquer",
+    "cancel": "Annuler",
+    "draftTitle": "Appliquer les changements de couleurs ?",
+    "draftMessage": "Les couleurs ont été changées dans le panneau Couleurs sans être appliquées. Les appliquer, ou revenir aux couleurs d’avant ?",
+    "saveOpen": "Enregistrer comme jeu…",
+    "delete": "Supprimer",
+    "empty": "Ce thème ne change aucune couleur de son thème de base : rien à enregistrer.",
+    "saveTitle": "Enregistrer comme jeu de couleurs",
+    "name": "Nom du jeu de couleurs",
+    "exists": "Un jeu porte déjà ce nom : il sera remplacé.",
+    "saveHelp": "Enregistre les couleurs que ce thème change par rapport à son thème de base (modifications en cours comprises).",
+    "save": "Enregistrer",
+    "replace": "Remplacer",
+    "saved": "Jeu de couleurs « {name} » enregistré.",
+    "deleteTitle": "Supprimer le jeu de couleurs ?",
+    "deleteMessage": "Supprimer le jeu de couleurs « {name} » ? Une copie est gardée dans le dossier des sauvegardes.",
+    "deleted": "Jeu de couleurs « {name} » supprimé."
   },
   "open": {
     "title": "Ouvrir un thème",

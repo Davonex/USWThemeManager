@@ -15,6 +15,10 @@ export const TEXT_PROPERTIES = Object.freeze(['Size', 'Color', 'Align', 'Font', 
  * @typedef {object} EditSession
  * @property {() => ThemeEdits} edits  Copie des modifications en attente.
  * @property {(section: string, key: string, value: string) => void} set
+ * @property {(section: string) => Record<string, string> | null} section  Copie des
+ *   modifications d'une section (casse ignorée), null si elle n'en a pas.
+ * @property {(section: string, keys: Record<string, string> | null) => void} replaceSection
+ *   Remplace toutes les modifications d'une section (null ou {} : la section n'en a plus).
  * @property {() => ThemeEdits} skinEdits  Copie des fonds changés ({ Textures: { MainBG: … } }).
  * @property {(texture: string, file: string) => void} setBackground
  * @property {() => boolean} isDirty  Au moins une modification depuis l'ouverture / le dernier
@@ -28,14 +32,27 @@ export function createEditSession() {
   let pending = {};
   /** @type {Record<string, string>} */
   let backgrounds = {};
+  /**
+   * Nom de la section tel qu'il est déjà dans les modifications : même section écrite avec
+   * une autre casse (« MainText1 » / « maintext1 ») = une seule entrée.
+   * @param {string} section
+   */
+  const knownName = (section) =>
+    Object.keys(pending).find((known) => known.toLowerCase() === section.toLowerCase());
   return {
     edits: () => structuredClone(pending),
     set(section, key, value) {
-      // Même section écrite avec une autre casse (« MainText1 » / « maintext1 ») : une seule entrée.
-      const name =
-        Object.keys(pending).find((known) => known.toLowerCase() === section.toLowerCase()) ??
-        section;
+      const name = knownName(section) ?? section;
       pending[name] = { ...pending[name], [key]: value };
+    },
+    section(section) {
+      const name = knownName(section);
+      return name ? { ...pending[name] } : null;
+    },
+    replaceSection(section, keys) {
+      const name = knownName(section);
+      if (name) delete pending[name];
+      if (keys && Object.keys(keys).length > 0) pending[name ?? section] = { ...keys };
     },
     skinEdits: () => (Object.keys(backgrounds).length ? { Textures: { ...backgrounds } } : {}),
     setBackground(texture, file) {

@@ -27,6 +27,11 @@ const MIN_SIZE = 1;
 const MAX_SIZE = 200;
 const MIN_POSITION = -2000;
 const MAX_POSITION = 2000;
+const MAX_REFLECTION_SPACING = 2000;
+const MIN_ALPHA = 0;
+const MAX_ALPHA = 1;
+/** Opacité : flottant 0 à 1, deux décimales au plus (même règle que `src/parsers/themeEdits.js`). */
+const ALPHA_PATTERN = /^\d+(\.\d{1,2})?$/;
 
 /** @typedef {import('./api.js').ScenePrimitive & { kind: 'text' }} TextPrimitive */
 /** @typedef {import('./api.js').EditablePreview} EditablePreview */
@@ -79,6 +84,9 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLInputElement} buttonSelectH
  * @property {HTMLInputElement} buttonShowText
  * @property {HTMLInputElement} buttonFade
+ * @property {HTMLInputElement} buttonReflection
+ * @property {HTMLInputElement} buttonReflectionSpacing
+ * @property {HTMLInputElement} buttonAlpha
  * @property {HTMLElement} buttonHint
  * @property {HTMLElement} buttonTextHint  « Texte d'origine inconnu ».
  * @property {HTMLElement} buttonTexts  Liens vers les textes du bouton.
@@ -336,6 +344,35 @@ export function createEditPanel(el, callbacks) {
       callbacks.onButtonChange(shownButton.section, 'Fade', el.buttonFade.checked ? '1' : '0');
     }
   });
+  el.buttonReflection.addEventListener('change', () => {
+    if (shownButton) {
+      callbacks.onButtonChange(
+        shownButton.section,
+        'Reflection',
+        el.buttonReflection.checked ? '1' : '0',
+      );
+    }
+  });
+  el.buttonReflectionSpacing.addEventListener('input', () => {
+    const value = Number(el.buttonReflectionSpacing.value);
+    const isValid =
+      el.buttonReflectionSpacing.value !== '' &&
+      Number.isInteger(value) &&
+      value >= 0 &&
+      value <= MAX_REFLECTION_SPACING;
+    el.buttonReflectionSpacing.classList.toggle('is-invalid', !isValid);
+    if (isValid && shownButton) {
+      callbacks.onButtonChange(shownButton.section, 'ReflectionSpacing', String(value));
+    }
+  });
+  el.buttonAlpha.addEventListener('input', () => {
+    const value = Number(el.buttonAlpha.value);
+    const isValid =
+      ALPHA_PATTERN.test(el.buttonAlpha.value) && value >= MIN_ALPHA && value <= MAX_ALPHA;
+    el.buttonAlpha.classList.toggle('is-invalid', !isValid);
+    if (isValid && shownButton)
+      callbacks.onButtonChange(shownButton.section, 'Alpha', String(value));
+  });
   el.buttonShowText.addEventListener('change', () => {
     if (!shownButton) return;
     const show = el.buttonShowText.checked;
@@ -524,6 +561,9 @@ export function createEditPanel(el, callbacks) {
     setValue(el.buttonSelectW, String(button.selectW));
     setValue(el.buttonSelectH, String(button.selectH));
     el.buttonFade.checked = button.fade;
+    el.buttonReflection.checked = button.reflection;
+    setValue(el.buttonReflectionSpacing, String(button.reflectionSpacing));
+    setValue(el.buttonAlpha, String(button.alpha));
     const isShown = button.texts.some((text) => text.textId !== '');
     const canRestore = button.texts.length > 0 && button.texts.every((text) => text.restore);
     el.buttonShowText.checked = isShown;
@@ -586,14 +626,18 @@ export function createEditPanel(el, callbacks) {
     const others = names.filter((name) => !ownNames.includes(name));
     el.noColors.hidden = names.length > 0;
     const signature = `${own.join(',')}|${others.join(',')}`;
-    if (signature !== colorNames) {
+    // Pendant un réglage (sélecteur de couleur actif), les lignes ne bougent pas : une couleur
+    // héritée qui change de valeur rejoint le haut de la liste au prochain aperçu.
+    if (signature !== colorNames && !el.colors.contains(document.activeElement)) {
       colorNames = signature;
+      const wasOpen = el.colors.querySelector('details')?.open ?? false;
       const children = own.map(colorRow);
       if (others.length > 0) {
         const more = document.createElement('details');
         more.className = 'edit-more-colors';
-        // Pas de couleur propre : les autres sont les seules, on les montre.
-        more.open = own.length === 0;
+        // Pas de couleur propre : les autres sont les seules, on les montre ; sinon le bloc
+        // reste comme l'utilisateur l'a laissé.
+        more.open = own.length === 0 || wasOpen;
         const summary = document.createElement('summary');
         summary.textContent = t('edit.otherColors', { n: others.length });
         more.append(summary, ...others.map(colorRow));

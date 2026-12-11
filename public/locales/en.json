@@ -52,7 +52,14 @@
     "INVALID_FONT_NAME": "Invalid name: letters, digits, spaces, - and _ (40 characters max).",
     "INVALID_FONT_FILE": "This file is not a TrueType / OpenType font (.ttf, .otf) or is larger than 20 MB.",
     "FONT_ALREADY_EXISTS": "A font with this name already exists.",
-    "FONT_NOT_FOUND": "Font not found."
+    "INVALID_IMAGE": "This file is not a valid PNG or JPEG image.",
+    "IMAGE_TOO_LARGE": "This image is too large (20 MB at most).",
+    "INVALID_FILE_NAME": "Invalid file name: letters, digits, spaces, - and _ only (40 characters at most).",
+    "BACKGROUND_EXISTS": "An image with this name already exists in the skin folder.",
+    "FONT_NOT_FOUND": "Font not found.",
+    "INVALID_NAME": "Name not allowed: letters, digits, spaces, - and _ only (40 characters at most).",
+    "INVALID_COLORS": "These colors cannot be saved.",
+    "COLOR_SET_NOT_FOUND": "This color set no longer exists."
   },
   "warnings": {
     "INHERITED_SECTION_NOT_FOUND": "Section [{section}] inherits from [{parent}], which cannot be found.",
@@ -63,7 +70,11 @@
     "NESTED_BASE_THEME": "Base theme “{baseTheme}” has its own BaseTheme: USDX does not allow this.",
     "TEXTURE_NOT_DEFINED": "Texture “{texture}” is not defined in the skin.",
     "TEXTURE_FILE_NOT_FOUND": "Image of texture “{texture}” not found: {file}",
-    "VIDEO_TEXTURE": "Texture “{texture}” is a video ({file}): not shown in the preview."
+    "VIDEO_TEXTURE": "Texture “{texture}” is a video ({file}): not shown in the preview.",
+    "INVALID_COLOR_NAME": "Color name “{color}” is not valid (letters, digits and _ only): ignored.",
+    "COMPUTED_COLOR": "Color {color} is computed by the game: ignored in a color set.",
+    "MISSING_COLORS_SECTION": "No [Colors] section: empty color set.",
+    "UNREADABLE_COLOR_SET": "Color set {colorSet} could not be read."
   },
   "selectors": {
     "theme": "Theme",
@@ -186,6 +197,9 @@
     "buttonSelectH": "Selected height",
     "buttonShowText": "Show the text",
     "buttonFade": "Selection effect (gradient)",
+    "buttonReflection": "Reflection",
+    "buttonReflectionSpacing": "Reflection spacing",
+    "buttonAlpha": "Opacity",
     "buttonNoImage": "(no image)",
     "buttonHint": "Skin image “{texture}”. Color White: the image’s own colors. These settings only affect this element.",
     "buttonNoRestore": "The original text is unknown: it cannot be shown again here.",
@@ -204,6 +218,22 @@
     "unsavedTitle": "Save your changes?",
     "unsavedMessage": "Your changes have not been saved. Save them before leaving, or discard them?",
     "noElement": "(none)"
+  },
+  "backgroundImport": {
+    "open": "Import an image…",
+    "readOnly": "This theme is in the game folder: use “Save as” first.",
+    "title": "Import a background image",
+    "file": "Image file (.png, .jpg)",
+    "name": "Name",
+    "finalName": "File saved in the skin folder:",
+    "help": "The image is copied into the skin folder, then used as this screen's background. Best size: 4:3, at least 800×600.",
+    "submit": "Import",
+    "missing": "Choose an image file and enter a name.",
+    "done": "Image “{file}” imported. Click Save to write the change.",
+    "warnings": {
+      "NOT_4_3": "The image is {width}×{height}: not 4:3, it will be stretched.",
+      "TOO_SMALL": "The image is {width}×{height}: smaller than 800×600, it may look blurry."
+    }
   },
   "fonts": {
     "importOpen": "Import a font…",
@@ -230,6 +260,33 @@
     "colors": "Colors",
     "fonts": "Game fonts",
     "fontApply": "Font for the whole theme"
+  },
+  "colorSets": {
+    "source": "Start from…",
+    "choose": "Choose a color set or a theme…",
+    "library": "Color sets",
+    "themes": "Themes",
+    "noChange": "No difference with the theme colors.",
+    "newColor": "(new)",
+    "take": "Take these colors",
+    "tint": "Skin tint",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "draftTitle": "Apply the color changes?",
+    "draftMessage": "The colors were changed in the Colors panel but not applied. Apply them, or go back to the colors you had before?",
+    "saveOpen": "Save as color set…",
+    "delete": "Delete",
+    "empty": "This theme changes no color of its base theme: nothing to save.",
+    "saveTitle": "Save as color set",
+    "name": "Name of the color set",
+    "exists": "A color set already has this name: it will be replaced.",
+    "saveHelp": "Saves the colors this theme changes compared with its base theme (changes in progress included).",
+    "save": "Save",
+    "replace": "Replace",
+    "saved": "Color set “{name}” saved.",
+    "deleteTitle": "Delete the color set?",
+    "deleteMessage": "Delete the color set “{name}”? A copy is kept in the backup folder.",
+    "deleted": "Color set “{name}” deleted."
   },
   "open": {
     "title": "Open a theme",

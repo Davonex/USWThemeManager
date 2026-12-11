@@ -296,3 +296,55 @@ export const getFonts = () => getJson('/fonts');
  */
 export const importFont = (name, regular, bold) =>
   sendJson('POST', '/fonts', { name, regular, ...(bold ? { bold } : {}) });
+
+/**
+ * Importe une image (PNG ou JPEG, en base64) comme fond d'un écran : copiée dans le dossier
+ * du skin. `value` est le nom du fichier créé.
+ * @param {string} theme
+ * @param {string} skin
+ * @param {string} screen
+ * @param {string} name  Nom choisi, sans préfixe ni extension.
+ * @param {string} data  Fichier image en base64.
+ * @returns {Promise<{ data: { value: string, width: number, height: number,
+ *   warnings: ('NOT_4_3' | 'TOO_SMALL')[] } }>}
+ */
+export const importBackground = (theme, skin, screen, name, data) =>
+  sendJson(
+    'POST',
+    `/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/backgrounds`,
+    { screen, name, data },
+  );
+
+/** @typedef {Record<string, [number, number, number]>} ColorSet  Nom de couleur → R V B. */
+/**
+ * @typedef {object} ColorSetList
+ * @property {{ name: string, colors: ColorSet }[]} sets
+ * @property {ThemeWarning[]} warnings  Fichiers de jeu illisibles ou lignes ignorées.
+ */
+
+/**
+ * Jeu de couleurs d'un thème : ce qu'il change par rapport à son thème de base.
+ * @param {string} theme
+ * @returns {Promise<{ data: { colors: ColorSet, warnings: ThemeWarning[] } }>}
+ */
+export const getThemeColors = (theme) => getJson(`/themes/${encodeURIComponent(theme)}/colors`);
+
+/** @returns {Promise<{ data: ColorSetList }>} */
+export const getColorSets = () => getJson('/color-sets');
+
+/**
+ * Crée ou remplace un jeu de la bibliothèque.
+ * @param {string} name
+ * @param {ColorSet} colors
+ * @returns {Promise<{ data: { name: string } }>}
+ */
+export const saveColorSet = (name, colors) =>
+  sendJson('PUT', `/color-sets/${encodeURIComponent(name)}`, { colors });
+
+/**
+ * Supprime un jeu de la bibliothèque (corps JSON vide : exigé par la garde des requêtes).
+ * @param {string} name
+ * @returns {Promise<{ data: { name: string } }>}
+ */
+export const deleteColorSet = (name) =>
+  sendJson('DELETE', `/color-sets/${encodeURIComponent(name)}`, {});

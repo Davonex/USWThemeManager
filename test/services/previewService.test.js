@@ -82,11 +82,16 @@ describe('buildPreview', () => {
     assert.equal(new Set(codes).size, codes.length);
   });
 
-  it('couleurs propres au thème et effet du sélecteur « Couleur »', async () => {
+  it('signature de couleurs du thème et effet du sélecteur « Couleur »', async () => {
     const derived = await preview('NouvelAn', 'Brown');
     assert.deepEqual(derived.themeColors, { NA_Principal: [212, 175, 55] });
     const modern = await preview('Modern', 'Blue');
-    assert.deepEqual(modern.themeColors, {});
+    assert.deepEqual(modern.themeColors, {
+      White: [255, 255, 255],
+      DarkRed: [155, 113, 113],
+      Black: [0, 0, 0],
+      Gold: [255, 223, 31],
+    });
     assert.equal(modern.usesSkinColor, true);
   });
 
