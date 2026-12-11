@@ -7,6 +7,16 @@
 /** Taille maximale d'une image de fond importée : 20 Mo. */
 export const MAX_BACKGROUND_BYTES = 20 * 1024 * 1024;
 
+/**
+ * Nom de fichier d'une image de bouton importée : `[button]nom.png` (préfixe à la manière
+ * des fichiers d'USDX, ex. « [main]button.png »).
+ * @param {string} name
+ * @returns {string}
+ */
+export function buttonImageFileName(name) {
+  return `[button]${name}.png`;
+}
+
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 /**

@@ -14,6 +14,7 @@ import {
   getPreview,
   getThemes,
   importBackground,
+  importButtonImage,
   importFont,
   saveTheme,
   saveThemeAs,
@@ -142,6 +143,7 @@ function renderScreen() {
   renderTypography(byId('edit-typography'), screen?.elements ?? null, preview?.fontNames ?? []);
   if (preview) panel.update(preview, screen?.elements ?? [], screen, backgrounds);
   updateBackgroundImport(fullScreen);
+  updateButtonImageImport();
   shown = { screen, message };
   drawCurrent();
 }
@@ -291,7 +293,7 @@ async function submitFontImport(event) {
   }
 }
 
-// ---------- Import d'une image de fond ----------
+// ---------- Import d'une image (fond de l'écran, ou image d'un bouton / d'une image fixe) ----------
 
 const backgroundImportDialog = Modal.getOrCreateInstance(byId('background-import-dialog'));
 const backgroundImportFile = /** @type {HTMLInputElement} */ (byId('background-import-file'));
@@ -299,6 +301,10 @@ const backgroundImportName = /** @type {HTMLInputElement} */ (byId('background-i
 
 /** Écran (thème|skin|écran) auquel se rapporte la note affichée sous le bouton. */
 let importNoteKey = '';
+/** Élément (thème|skin|section) auquel se rapporte la note sous l'image du bouton. */
+let buttonImportNoteKey = '';
+/** Section du bouton ou de l'image fixe visé par la fenêtre ; vide : fond de l'écran. */
+let importSection = '';
 
 /**
  * Bouton « Importer une image » : caché si l'écran n'a pas de fond, grisé pour un thème du jeu.
@@ -318,14 +324,58 @@ function updateBackgroundImport(screen) {
   button.title = preview && !canWrite ? t('backgroundImport.readOnly') : '';
 }
 
+/** Bouton « Importer une image » du groupe Image (bouton ou image fixe sélectionné). */
+function updateButtonImageImport() {
+  const button = buttonById('edit-button-image-import');
+  const canWrite = preview?.isWritable ?? false;
+  // Note du dernier import : gardée tant que le même élément reste sélectionné.
+  if (`${preview?.theme}|${preview?.skin}|${panel.selected()}` !== buttonImportNoteKey) {
+    byId('edit-button-image-import-note').textContent = '';
+    buttonImportNoteKey = '';
+  }
+  button.disabled = !canWrite;
+  button.title = preview && !canWrite ? t('backgroundImport.readOnly') : '';
+}
+
+/**
+ * Ouvre la fenêtre d'import, pour le fond de l'écran (section vide) ou pour l'image d'un
+ * bouton / d'une image fixe (PNG seulement).
+ * @param {string} section
+ */
+function openImageImport(section) {
+  importSection = section;
+  const isButton = section !== '';
+  /** @type {[string, string][]} */
+  const texts = [
+    ['background-import-title', isButton ? 'buttonImageImport.title' : 'backgroundImport.title'],
+    ['background-import-file-label', isButton ? 'buttonImageImport.file' : 'backgroundImport.file'],
+    ['background-import-help', isButton ? 'buttonImageImport.help' : 'backgroundImport.help'],
+  ];
+  // data-i18n changé aussi : textes justes après un changement de langue.
+  for (const [id, key] of texts) {
+    byId(id).dataset.i18n = key;
+    byId(id).textContent = t(key);
+  }
+  backgroundImportFile.accept = isButton ? '.png' : '.png,.jpg,.jpeg';
+  /** @type {HTMLFormElement} */ (byId('background-import-form')).reset();
+  byId('background-import-error').textContent = '';
+  const note = isButton ? 'edit-button-image-import-note' : 'edit-background-import-note';
+  byId(note).textContent = '';
+  if (isButton) buttonImportNoteKey = '';
+  else importNoteKey = '';
+  showBackgroundFinalName();
+  backgroundImportDialog.show();
+}
+
 /** Nom final affiché : `[préfixe]nom.ext`, l'extension suivant le type du fichier choisi. */
 function showBackgroundFinalName() {
   const file = backgroundImportFile.files?.[0];
   const extension = file?.type === 'image/png' ? 'png' : 'jpg';
   const name = backgroundImportName.value.trim();
-  byId('background-import-final').textContent = name
-    ? `[${backgroundPrefix(activeScreen())}]${name}.${extension}`
-    : '';
+  const finalName = importSection
+    ? `[button]${name}.png`
+    : `[${backgroundPrefix(activeScreen())}]${name}.${extension}`;
+  byId('background-import-final').textContent = name ? finalName : '';
 }
 
 /** @param {SubmitEvent} event */
@@ -336,7 +386,7 @@ async function submitBackgroundImport(event) {
   const errorBox = byId('background-import-error');
   errorBox.textContent = '';
   const texture = preview?.screens[activeScreen()]?.texture;
-  if (!preview || !texture) return;
+  if (!preview || (!importSection && !texture)) return;
   if (!file || !name) {
     errorBox.textContent = t('backgroundImport.missing');
     return;
@@ -345,36 +395,77 @@ async function submitBackgroundImport(event) {
     errorBox.textContent = t('errors.IMAGE_TOO_LARGE');
     return;
   }
+  // Contrôlé aussi par le serveur (contenu du fichier) : ici, pour éviter un envoi inutile.
+  if (importSection && file.type !== 'image/png') {
+    errorBox.textContent = t('errors.PNG_REQUIRED');
+    return;
+  }
   const submit = buttonById('background-import-submit');
   submit.disabled = true;
   try {
-    const { data } = await importBackground(
-      preview.theme,
-      preview.skin,
-      activeScreen(),
-      name,
-      await readBase64(file),
-    );
-    backgroundImportDialog.hide();
-    backgroundsKey = '';
-    await loadBackgrounds();
-    session.setBackground(texture, data.value);
-    updateEditButtons();
-    schedulePreview();
-    const warnings = data.warnings.map((code) =>
-      t(`backgroundImport.warnings.${code}`, { width: data.width, height: data.height }),
-    );
-    importNoteKey = `${preview.theme}|${preview.skin}|${activeScreen()}`;
-    byId('edit-background-import-note').textContent = [
-      t('backgroundImport.done', { file: data.value }),
-      ...warnings,
-    ].join(' ');
+    if (importSection) {
+      await submitButtonImage(importSection, name, await readBase64(file));
+    } else if (texture) {
+      await submitScreenBackground(texture, name, await readBase64(file));
+    }
   } catch (error) {
     const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
     errorBox.textContent = t(`errors.${code}`);
   } finally {
     submit.disabled = false;
   }
+}
+
+/**
+ * Fond de l'écran affiché : image copiée dans le skin, puis choisie comme fond.
+ * @param {string} texture  Texture du skin (ex. « MainBG »).
+ * @param {string} name
+ * @param {string} data  Fichier en base64.
+ */
+async function submitScreenBackground(texture, name, data) {
+  if (!preview) return;
+  const { data: result } = await importBackground(
+    preview.theme,
+    preview.skin,
+    activeScreen(),
+    name,
+    data,
+  );
+  backgroundImportDialog.hide();
+  backgroundsKey = '';
+  await loadBackgrounds();
+  session.setBackground(texture, result.value);
+  updateEditButtons();
+  schedulePreview();
+  const warnings = result.warnings.map((code) =>
+    t(`backgroundImport.warnings.${code}`, { width: result.width, height: result.height }),
+  );
+  importNoteKey = `${preview.theme}|${preview.skin}|${activeScreen()}`;
+  byId('edit-background-import-note').textContent = [
+    t('backgroundImport.done', { file: result.value }),
+    ...warnings,
+  ].join(' ');
+}
+
+/**
+ * Image d'un bouton ou d'une image fixe : PNG copié dans le skin, puis choisi pour cet
+ * élément seulement (comme un choix dans la liste).
+ * @param {string} section
+ * @param {string} name
+ * @param {string} data  Fichier PNG en base64.
+ */
+async function submitButtonImage(section, name, data) {
+  if (!preview) return;
+  const { data: result } = await importButtonImage(preview.theme, preview.skin, name, data);
+  backgroundImportDialog.hide();
+  backgroundsKey = '';
+  await loadBackgrounds();
+  await setButtonImage(section, result.value);
+  buttonImportNoteKey = `${preview.theme}|${preview.skin}|${section}`;
+  byId('edit-button-image-import-note').textContent = t('buttonImageImport.done', {
+    file: result.value,
+    section,
+  });
 }
 
 /** (Re)lit la liste des thèmes sur le serveur. */
@@ -1130,13 +1221,10 @@ byId('new-form').addEventListener('submit', async (event) => {
     updateEditButtons();
   }
 });
-byId('edit-background-import').addEventListener('click', () => {
-  /** @type {HTMLFormElement} */ (byId('background-import-form')).reset();
-  byId('background-import-error').textContent = '';
-  byId('edit-background-import-note').textContent = '';
-  importNoteKey = '';
-  showBackgroundFinalName();
-  backgroundImportDialog.show();
+byId('edit-background-import').addEventListener('click', () => openImageImport(''));
+byId('edit-button-image-import').addEventListener('click', () => {
+  const section = panel.selected();
+  if (section && panel.editable(section)) openImageImport(section);
 });
 backgroundImportFile.addEventListener('change', () => {
   const file = backgroundImportFile.files?.[0];

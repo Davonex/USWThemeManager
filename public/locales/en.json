@@ -55,6 +55,7 @@
     "INVALID_IMAGE": "This file is not a valid PNG or JPEG image.",
     "IMAGE_TOO_LARGE": "This image is too large (20 MB at most).",
     "INVALID_FILE_NAME": "Invalid file name: letters, digits, spaces, - and _ only (40 characters at most).",
+    "PNG_REQUIRED": "Button images must be PNG files (for transparency).",
     "BACKGROUND_EXISTS": "An image with this name already exists in the skin folder.",
     "FONT_NOT_FOUND": "Font not found.",
     "INVALID_NAME": "Name not allowed: letters, digits, spaces, - and _ only (40 characters at most).",
@@ -234,6 +235,12 @@
       "NOT_4_3": "The image is {width}×{height}: not 4:3, it will be stretched.",
       "TOO_SMALL": "The image is {width}×{height}: smaller than 800×600, it may look blurry."
     }
+  },
+  "buttonImageImport": {
+    "title": "Import a button image",
+    "file": "Image file (.png)",
+    "help": "The PNG image is copied into the skin folder, then used by this element only. Transparency is kept.",
+    "done": "Image “{file}” imported for {section}. Click Save to write the change."
   },
   "fonts": {
     "importOpen": "Import a font…",

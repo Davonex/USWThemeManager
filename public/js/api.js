@@ -315,6 +315,22 @@ export const importBackground = (theme, skin, screen, name, data) =>
     { screen, name, data },
   );
 
+/**
+ * Importe une image PNG (en base64) pour un bouton ou une image fixe : copiée dans le dossier
+ * du skin sous `[button]<nom>.png`. `value` est le nom du fichier créé.
+ * @param {string} theme
+ * @param {string} skin
+ * @param {string} name  Nom choisi, sans préfixe ni extension.
+ * @param {string} data  Fichier PNG en base64.
+ * @returns {Promise<{ data: { value: string, width: number, height: number } }>}
+ */
+export const importButtonImage = (theme, skin, name, data) =>
+  sendJson(
+    'POST',
+    `/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/button-images`,
+    { name, data },
+  );
+
 /** @typedef {Record<string, [number, number, number]>} ColorSet  Nom de couleur → R V B. */
 /**
  * @typedef {object} ColorSetList

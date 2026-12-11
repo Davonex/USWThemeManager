@@ -10,7 +10,12 @@
  */
 import { copyFile, mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { backgroundWarnings, MAX_BACKGROUND_BYTES, readImageInfo } from '../parsers/imageFile.js';
+import {
+  backgroundWarnings,
+  buttonImageFileName,
+  MAX_BACKGROUND_BYTES,
+  readImageInfo,
+} from '../parsers/imageFile.js';
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
 import { backgroundFileName } from '../parsers/screenBackground.js';
 import { decodeText, EncodingError, encodeText } from '../parsers/textEncoding.js';
@@ -81,6 +86,9 @@ function encodeOrFail(text, encoding) {
  *   screen: import('../parsers/screenBackground.js').ScreenId, name: string,
  *   bytes: Uint8Array) => Promise<{ value: string, width: number, height: number,
  *   warnings: string[] }>} importBackground
+ * @property {(skin: import('./themeLibrary.js').SkinEntry, name: string,
+ *   bytes: Uint8Array) => Promise<{ value: string, width: number, height: number }>}
+ *   importButtonImage
  */
 
 /**
@@ -175,26 +183,9 @@ export function createThemeWriter({ library, themesDir, backupDir, now = () => n
     },
 
     async importBackground(skin, screen, name, bytes) {
-      // Ordre des contrôles : droits, taille, contenu, nom, puis existence du fichier.
-      if (!skin.isWritable) {
-        throw new ThemeWriteError('THEME_READ_ONLY', 403, 'Skin is outside THEMES_DIR');
-      }
-      if (bytes.byteLength > MAX_BACKGROUND_BYTES) {
-        throw new ThemeWriteError('IMAGE_TOO_LARGE', 413, 'Image is too large');
-      }
-      const info = readImageInfo(bytes);
-      if (!info) throw new ThemeWriteError('INVALID_IMAGE', 400, 'Not a PNG or JPEG image');
-      if (!isSafeFileName(name)) {
-        throw new ThemeWriteError('INVALID_FILE_NAME', 400, 'Invalid file name');
-      }
-      const value = backgroundFileName(screen, name, info.format);
-      const target = resolveInside(skin.dir, value);
-      if (!target) throw new ThemeWriteError('INVALID_FILE_NAME', 400, 'Invalid file name');
-      // Jamais d'écrasement : pas de sauvegarde à faire, rien n'est remplacé.
-      if (await exists(target)) {
-        throw new ThemeWriteError('BACKGROUND_EXISTS', 409, 'A file with this name exists');
-      }
-      await writeAtomic(target, bytes);
+      const { value, info } = await importImage(skin, name, bytes, (format) =>
+        backgroundFileName(screen, name, format),
+      );
       return {
         value,
         width: info.width,
@@ -202,7 +193,49 @@ export function createThemeWriter({ library, themesDir, backupDir, now = () => n
         warnings: backgroundWarnings(info),
       };
     },
+
+    async importButtonImage(skin, name, bytes) {
+      const { value, info } = await importImage(skin, name, bytes, (format) => {
+        // PNG seulement : transparence des boutons, et seules images proposées dans la liste.
+        if (format !== 'png') throw new ThemeWriteError('PNG_REQUIRED', 400, 'Not a PNG image');
+        return buttonImageFileName(name);
+      });
+      return { value, width: info.width, height: info.height };
+    },
   };
+}
+
+/**
+ * Copie une image importée dans le dossier du skin, sans jamais remplacer un fichier.
+ * Ordre des contrôles : droits, taille, contenu, nom, puis existence du fichier.
+ * @param {import('./themeLibrary.js').SkinEntry} skin
+ * @param {string} name  Nom choisi, sans préfixe ni extension.
+ * @param {Uint8Array} bytes
+ * @param {(format: 'png' | 'jpeg') => string} fileNameOf  Nom du fichier créé (peut refuser
+ *   le format en levant une ThemeWriteError).
+ * @returns {Promise<{ value: string, info: import('../parsers/imageFile.js').ImageInfo }>}
+ */
+async function importImage(skin, name, bytes, fileNameOf) {
+  if (!skin.isWritable) {
+    throw new ThemeWriteError('THEME_READ_ONLY', 403, 'Skin is outside THEMES_DIR');
+  }
+  if (bytes.byteLength > MAX_BACKGROUND_BYTES) {
+    throw new ThemeWriteError('IMAGE_TOO_LARGE', 413, 'Image is too large');
+  }
+  const info = readImageInfo(bytes);
+  if (!info) throw new ThemeWriteError('INVALID_IMAGE', 400, 'Not a PNG or JPEG image');
+  if (!isSafeFileName(name)) {
+    throw new ThemeWriteError('INVALID_FILE_NAME', 400, 'Invalid file name');
+  }
+  const value = fileNameOf(info.format);
+  const target = resolveInside(skin.dir, value);
+  if (!target) throw new ThemeWriteError('INVALID_FILE_NAME', 400, 'Invalid file name');
+  // Jamais d'écrasement : pas de sauvegarde à faire, rien n'est remplacé.
+  if (await exists(target)) {
+    throw new ThemeWriteError('BACKGROUND_EXISTS', 409, 'A file with this name exists');
+  }
+  await writeAtomic(target, bytes);
+  return { value, info };
 }
 
 /**

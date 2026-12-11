@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   backgroundWarnings,
+  buttonImageFileName,
   MAX_BACKGROUND_BYTES,
   readImageInfo,
 } from '../../src/parsers/imageFile.js';
@@ -67,5 +68,11 @@ describe('backgroundWarnings', () => {
 
   it('limite de taille : 20 Mo', () => {
     assert.equal(MAX_BACKGROUND_BYTES, 20 * 1024 * 1024);
+  });
+});
+
+describe('buttonImageFileName', () => {
+  it('préfixe [button] et extension .png', () => {
+    assert.equal(buttonImageFileName('Doré'), '[button]Doré.png');
   });
 });

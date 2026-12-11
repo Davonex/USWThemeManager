@@ -331,4 +331,65 @@ describe('themeWriter', () => {
       assert.deepEqual(result.warnings, ['NOT_4_3']);
     });
   });
+
+  describe('importButtonImage', () => {
+    /** PNG minimal : signature + bloc IHDR (taille seule). */
+    const png = (/** @type {number} */ width, /** @type {number} */ height) => {
+      const bytes = new Uint8Array(8 + 4 + 4 + 8 + 5);
+      bytes.set([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52,
+      ]);
+      const view = new DataView(bytes.buffer);
+      view.setUint32(16, width);
+      view.setUint32(20, height);
+      return bytes;
+    };
+    /** JPEG minimal : SOI puis SOF0 (hauteur, largeur). */
+    const jpeg = () =>
+      new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 50, 0, 200, 3, 0, 0, 0, 0]);
+    const folder = () => path.join(dirs.workDir, 'NouvelAn');
+    const skinOf = (/** @type {string} */ name) => theme(name).skins[0];
+
+    it('copie le PNG dans le dossier du skin sous [button]<nom>.png', async () => {
+      const skin = skinOf('NouvelAn');
+      const skinBefore = await readFile(skin.file, 'utf8');
+      const bytes = png(200, 50);
+      const result = await writer.importButtonImage(skin, 'Dore', bytes);
+      assert.deepEqual(result, { value: '[button]Dore.png', width: 200, height: 50 });
+      assert.deepEqual(
+        new Uint8Array(await readFile(path.join(folder(), '[button]Dore.png'))),
+        bytes,
+      );
+      assert.equal(await readFile(skin.file, 'utf8'), skinBefore);
+    });
+
+    it('refuse un JPEG (400 PNG_REQUIRED) sans créer de fichier', async () => {
+      const before = await readdir(folder());
+      await assert.rejects(writer.importButtonImage(skinOf('NouvelAn'), 'Photo', jpeg()), {
+        code: 'PNG_REQUIRED',
+        status: 400,
+      });
+      assert.deepEqual(await readdir(folder()), before);
+    });
+
+    it('refuse un fichier déjà présent (409), un nom dangereux (400), un skin du jeu (403)', async () => {
+      const skin = skinOf('NouvelAn');
+      await writer.importButtonImage(skin, 'Double', png(10, 10));
+      await assert.rejects(writer.importButtonImage(skin, 'Double', png(20, 20)), {
+        code: 'BACKGROUND_EXISTS',
+        status: 409,
+      });
+      await assert.rejects(writer.importButtonImage(skin, '../Dore', png(10, 10)), {
+        code: 'INVALID_FILE_NAME',
+        status: 400,
+      });
+      const modernDir = path.join(dirs.usdxThemes, 'Modern');
+      const before = await readdir(modernDir);
+      await assert.rejects(writer.importButtonImage(skinOf('Modern'), 'Dore', png(10, 10)), {
+        code: 'THEME_READ_ONLY',
+        status: 403,
+      });
+      assert.deepEqual(await readdir(modernDir), before);
+    });
+  });
 });
