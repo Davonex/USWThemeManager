@@ -59,4 +59,19 @@ Inherits = B
       C: { Type: 'Plain' },
     });
   });
+
+  it('idem pour le reflet et l’opacité d’une image fixe (Reflection = 0, Alpha = 1)', () => {
+    const ini = parseIni(`[A]
+[B]
+Inherits = A
+`);
+    assert.deepEqual(pinnedEdit(ini, null, 'A', 'Reflection', '1'), {
+      A: { Reflection: '1' },
+      B: { Reflection: '0' },
+    });
+    assert.deepEqual(pinnedEdit(ini, null, 'A', 'Alpha', '0.5'), {
+      A: { Alpha: '0.5' },
+      B: { Alpha: '1' },
+    });
+  });
 });

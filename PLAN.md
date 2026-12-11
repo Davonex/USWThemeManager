@@ -223,14 +223,14 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   | ---------- | ---------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------ |
   | Écran      | image de fond ; fond de la fenêtre             | polices de cet écran                                    | —                                                            |
   | Texte      | —                                              | police, style, taille, couleur de la police, alignement | X, Y (relatifs au coin du bouton : lien vers ce bouton)      |
-  | Bouton     | image, affichage, couleurs, effet de sélection | afficher le texte ; liens vers ses textes               | position, taille, taille agrandie, conserver les proportions |
-  | Image fixe | image, affichage, couleur                      | —                                                       | position, taille, conserver les proportions                  |
+  | Bouton     | image, affichage, couleurs, effet de sélection             | afficher le texte ; liens vers ses textes               | position, taille, taille agrandie, conserver les proportions |
+  | Image fixe | image, affichage, couleur, reflet + écart du reflet, opacité | —                                                      | position, taille, conserver les proportions                  |
 
   Un onglet sans réglage est grisé ; l'onglet choisi est gardé d'une sélection à l'autre
   quand il s'applique. Pas de rotation ni de « placer au-dessus » : USDX n'a pas de clé de
   rotation et l'ordre de dessin est fixé par le code du jeu.
-  **Étape 2 prévue** : Reflet + écart du reflet (Style) et Opacité (`Alpha`) des images fixes,
-  avec leurs règles dans `themeEdits.js`.
+  Reflet, écart du reflet et opacité (`Alpha`) ne concernent que les images fixes (pas les
+  boutons, qui ont déjà leur propre effet de sélection).
 
 ### Polices du jeu (FONTS_DIR)
 

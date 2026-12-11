@@ -64,6 +64,9 @@ const PINNED_KEYS = new Set([
   'SelectW',
   'SelectH',
   'Fade',
+  'Reflection',
+  'ReflectionSpacing',
+  'Alpha',
 ]);
 
 /** Textes affichés tels quels quand aucun fichier de langue n'est disponible. */

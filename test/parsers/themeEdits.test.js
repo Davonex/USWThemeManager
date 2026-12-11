@@ -114,6 +114,17 @@ describe('isValidEdits', () => {
     assert.equal(isValidSkinEdits({ Textures: { Button: '[options]jeu.png' } }), false);
   });
 
+  it('accepte le reflet et l’opacité d’une image fixe', () => {
+    assert.ok(
+      isValidEdits({ MainStatic2: { Reflection: '1', ReflectionSpacing: '20', Alpha: '0.5' } }),
+    );
+    assert.ok(isValidEdits({ MainStatic2: { Alpha: '1' } }));
+    assert.equal(isValidEdits({ MainStatic2: { Alpha: '1.5' } }), false, 'hors plage');
+    assert.equal(isValidEdits({ MainStatic2: { Alpha: '0.123' } }), false, 'trois décimales');
+    assert.equal(isValidEdits({ MainStatic2: { ReflectionSpacing: '2001' } }), false, 'hors plage');
+    assert.equal(isValidEdits({ MainStatic2: { Reflection: '2' } }), false, 'pas un booléen');
+  });
+
   it('refuse le reste', () => {
     const invalid = [
       null,

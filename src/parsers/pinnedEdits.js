@@ -26,6 +26,9 @@ const DEFAULTS = {
   Fade: () => '0',
   SelectW: (list) => readInherited(list, 'W', '0'),
   SelectH: (list) => readInherited(list, 'H', '0'),
+  Reflection: () => '0',
+  ReflectionSpacing: () => '15',
+  Alpha: () => '1',
 };
 
 /**

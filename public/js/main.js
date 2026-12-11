@@ -943,6 +943,11 @@ const panel = createEditPanel(
     buttonSelectH: /** @type {HTMLInputElement} */ (byId('edit-button-select-h')),
     buttonShowText: /** @type {HTMLInputElement} */ (byId('edit-button-show-text')),
     buttonFade: /** @type {HTMLInputElement} */ (byId('edit-button-fade')),
+    buttonReflection: /** @type {HTMLInputElement} */ (byId('edit-button-reflection')),
+    buttonReflectionSpacing: /** @type {HTMLInputElement} */ (
+      byId('edit-button-reflection-spacing')
+    ),
+    buttonAlpha: /** @type {HTMLInputElement} */ (byId('edit-button-alpha')),
     buttonHint: byId('edit-button-hint'),
     buttonTextHint: byId('edit-button-text-hint'),
     buttonTexts: byId('edit-button-texts'),
