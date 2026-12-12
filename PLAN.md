@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | mesure de l'écart, réglages                     |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 248 tests au total avec l’import d’une image de fond) ; voir aussi § 8 bis à 8 quinquies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 302 tests au total avec les images de note) ; voir aussi § 8 bis à 8 octies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -206,6 +206,13 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   à chanter / ligne suivante), portée, notes en trois morceaux teintées, score et barre de note.
   Fond : celui du thème (dans le jeu, l'image ou la vidéo de la chanson).
 - **Score** : un joueur, fin de l'animation ; barres empilées, image de la note, cases et textes.
+  **Note affichée** (liste sous les écrans, Score seulement) : les 8 notes du jeu, de
+  « Casserole » à « Ultrastar » ; score d'exemple, barres, texte et image suivent (choix
+  d'aperçu, jamais écrit ; note 5 par défaut ; paramètre `rating` de l'aperçu).
+  **Image de la note** : clic sur l'image (prioritaire sur un cadre dessiné par-dessus) →
+  bloc « Image de la note », onglet Style : liste des images PNG et « Importer une image… »
+  (`[score]`) ; le choix est écrit dans `Rating_<n>` du skin pour la note affichée (même
+  circuit que les fonds). L'image n'est pas déplaçable : le jeu la centre dans sa zone.
 - Couleurs des joueurs P1Dark / P1Light / P1Lightest … P6 ajoutées à la table des couleurs.
 - Pas encore : affichages Échiquier et Liste, plusieurs joueurs, égaliseur, bulle des paroles.
 - **Popups ajoutés** (onglet Popups, case « Afficher l'écran dessous ») :
@@ -291,7 +298,8 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   (`Fade`), texte affiché.
 - Images fixes (sections Static lues par l'aperçu, ex. bandeaux de la barre du bas) : mêmes
   réglages sauf ceux propres aux boutons. Pas les images que l'aperçu recolore ou remplace
-  (avatar, fond du score de chant, image de la note, copie remplie des barres de chargement).
+  (avatar, fond du score de chant, copie remplie des barres de chargement). L'image de la
+  note a son propre bloc (voir § 8 ter, Score).
 - Déplacement à la souris : glisser l'élément déjà sélectionné (bouton, image fixe ou texte) ;
   X et Y sont écrits au relâchement (boutons et images : même règle « ce seul élément » ;
   textes : comme les champs X / Y, relatifs au bouton pour un texte de bouton).
