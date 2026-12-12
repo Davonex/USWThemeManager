@@ -24,6 +24,7 @@ const DEFAULT_REFLECTION_SPACING = 15;
  * @property {Map<string, import('./colorTable.js').Rgb>} colors
  * @property {(id: string) => string} translate  Textes du jeu (fichier de langue).
  * @property {Set<string>} [usedColors]  Rempli avec les noms de couleurs réellement utilisés.
+ * @property {unknown} [rating]  Écran Score : note à montrer (0 à 7, voir ratingIndex).
  */
 
 /**

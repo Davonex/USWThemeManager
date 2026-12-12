@@ -147,6 +147,50 @@ describe('écran de score', () => {
     assert.deepEqual(ratingFor(8460), { index: 5, text: 'SING_SCORE_LEAD_SINGER' });
     assert.deepEqual(ratingFor(10000), { index: 7, text: 'SING_SCORE_ULTRASTAR' });
   });
+
+  /** Contexte avec la zone de l'image de la note (absente de la fixture Modern). */
+  async function ratingContext() {
+    const { parseIni } = await import('../../../src/parsers/iniFile.js');
+    const { createSectionResolver } = await import('../../../src/parsers/sectionResolver.js');
+    const ini = parseIni('[ScoreStaticRatingPicture1]\nX = 100\nY = 200\nW = 120\nH = 120\n');
+    return { ...(await createThemeContext()), resolver: createSectionResolver(ini, null) };
+  }
+
+  it('un score d’exemple par note, dans les paliers du jeu', async () => {
+    const { ratingFor, sampleScores } = await import('../../../src/parsers/screens/scoreScreen.js');
+    for (let rating = 0; rating < 8; rating += 1) {
+      const { notes, line, golden } = sampleScores(rating);
+      assert.equal(ratingFor(notes + line + golden).index, rating, `note ${rating}`);
+    }
+    assert.deepEqual(sampleScores(5), { notes: 6230, line: 1580, golden: 650 });
+  });
+
+  it('note demandée : entier de 0 à 7, sinon 5', async () => {
+    const { ratingIndex } = await import('../../../src/parsers/screens/scoreScreen.js');
+    assert.deepEqual([0, 7, '3'].map(ratingIndex), [0, 7, 3]);
+    assert.deepEqual(
+      [undefined, 'abc', -1, 8, 2.5, null, '', ' 2'].map(ratingIndex),
+      [5, 5, 5, 5, 5, 5, 5, 5],
+    );
+  });
+
+  it('image et texte de la note choisie ; image sélectionnable (type rating)', async () => {
+    const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
+    const scene = buildScoreScene({ ...(await ratingContext()), rating: 2 });
+    const picture = scene.find((p) => p.kind === 'image' && p.texture === 'Rating_2');
+    assert.ok(picture?.kind === 'image');
+    assert.deepEqual(
+      [picture.editable?.kind, picture.editable?.section, picture.editable?.texture],
+      ['rating', 'ScoreStaticRatingPicture1', 'Rating_2'],
+    );
+    assert.ok(!scene.some((p) => p.kind === 'image' && p.texture === 'Rating_5'));
+  });
+
+  it('sans note demandée : note 5 (aperçu inchangé)', async () => {
+    const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
+    const scene = buildScoreScene(await ratingContext());
+    assert.ok(scene.some((p) => p.kind === 'image' && p.texture === 'Rating_5'));
+  });
 });
 
 describe('fenêtre Recherche', () => {
