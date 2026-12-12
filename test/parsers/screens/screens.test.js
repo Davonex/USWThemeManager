@@ -200,6 +200,23 @@ describe('écran de score', () => {
     assert.deepEqual([picture.x, picture.y, picture.w, picture.h], [100, 180, 120, 120]);
   });
 
+  it('avatar du joueur : sélectionnable (type avatar), dessiné à sa taille W × H', async () => {
+    const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
+    const { parseIni } = await import('../../../src/parsers/iniFile.js');
+    const { createSectionResolver } = await import('../../../src/parsers/sectionResolver.js');
+    const ini = parseIni('[ScorePlayer1Avatar]\nX = 40\nY = 90\nW = 100\nH = 80\nAlpha = 0.5\n');
+    const context = { ...(await createThemeContext()), resolver: createSectionResolver(ini, null) };
+    const avatar = buildScoreScene(context).find(
+      (p) => p.kind === 'image' && p.texture === 'NoAvatar_P1',
+    );
+    assert.ok(avatar?.kind === 'image' && avatar.editable);
+    assert.equal(avatar.editable.kind, 'avatar');
+    assert.equal(avatar.editable.section, 'ScorePlayer1Avatar');
+    const { x, y, w, h, alpha } = avatar.editable;
+    assert.deepEqual([x, y, w, h, alpha], [40, 90, 100, 80, 0.5]);
+    assert.deepEqual([avatar.x, avatar.y, avatar.w, avatar.h], [40, 90, 100, 80]);
+  });
+
   it('sans note demandée : note 5 (aperçu inchangé)', async () => {
     const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
     const scene = buildScoreScene(await ratingContext());

@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | mesure de l'écart, réglages                     |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 302 tests au total avec les images de note) ; voir aussi § 8 bis à 8 octies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 305 tests au total avec l’avatar du score) ; voir aussi § 8 bis à 8 octies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -214,6 +214,9 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   (`[score]`) ; le choix est écrit dans `Rating_<n>` du skin pour la note affichée (même
   circuit que les fonds). Onglet Organiser : X, Y et une seule **Taille** (écrit `W` et `H` :
   le jeu dessine l'image carrée, de côté `W`, centrée dans sa zone) ; glisser la déplace.
+  **Avatar** (`[ScorePlayer1Avatar]`) : sélectionnable, onglet Style : opacité seulement
+  (dans le jeu, l'image est l'avatar du joueur, ou `NoAvatar_P1` du skin) ; onglet
+  Organiser : position, largeur × hauteur (dessiné à cette taille), proportions, glisser.
 - Couleurs des joueurs P1Dark / P1Light / P1Lightest … P6 ajoutées à la table des couleurs.
 - Pas encore : affichages Échiquier et Liste, plusieurs joueurs, égaliseur, bulle des paroles.
 - **Popups ajoutés** (onglet Popups, case « Afficher l'écran dessous ») :
@@ -299,8 +302,8 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   (`Fade`), texte affiché.
 - Images fixes (sections Static lues par l'aperçu, ex. bandeaux de la barre du bas) : mêmes
   réglages sauf ceux propres aux boutons. Pas les images que l'aperçu recolore ou remplace
-  (avatar, fond du score de chant, copie remplie des barres de chargement). L'image de la
-  note a son propre bloc (voir § 8 ter, Score).
+  (avatar du chant, fond du score de chant, copie remplie des barres de chargement). L'image
+  de la note et l'avatar de l'écran Score ont leurs propres réglages (voir § 8 ter, Score).
 - Déplacement à la souris : glisser l'élément déjà sélectionné (bouton, image fixe ou texte) ;
   X et Y sont écrits au relâchement (boutons et images : même règle « ce seul élément » ;
   textes : comme les champs X / Y, relatifs au bouton pour un texte de bouton).

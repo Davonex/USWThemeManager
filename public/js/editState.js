@@ -87,14 +87,15 @@ export function createEditSession() {
 
 /** @typedef {'style' | 'text' | 'arrange'} PropertyTab */
 /**
- * @typedef {'none' | 'screen' | 'text' | 'button' | 'static' | 'selectSlide' | 'rating'} SelectionKind
+ * @typedef {'none' | 'screen' | 'text' | 'button' | 'static' | 'selectSlide' | 'rating' | 'avatar'} SelectionKind
  *   « none » : rien de sélectionné (panneau vide) ; « screen » : le fond de l'écran (clic dans
  *   le vide de l'aperçu) ; « selectSlide » : une liste de choix (sa zone des choix).
  */
 
 /**
- * @typedef {'button' | 'static' | 'selectSlide' | 'rating'} ImageKind  « rating » : image de la
- *   note (écran Score), seule son image du skin (Rating_<n>) se change.
+ * @typedef {'button' | 'static' | 'selectSlide' | 'rating' | 'avatar'} ImageKind  « rating » :
+ *   image de la note (écran Score) ; « avatar » : avatar du joueur (écran Score), image fournie
+ *   par le jeu, seules sa position, sa taille et son opacité se règlent.
  */
 
 /** Sélection « Écran » (fond de l'écran). Aucune section USDX ne commence par « @ ». */
@@ -123,7 +124,8 @@ export const PROPERTY_TABS = /** @type {readonly PropertyTab[]} */ (
  * - écran : fond (Style), polices de l'écran (Texte), rien à organiser ;
  * - texte : la couleur de la police est dans Texte, comme dans draw.io : rien dans Style ;
  * - image fixe : pas de texte ;
- * - image de la note : son image (Style), sa position et sa taille (Organiser).
+ * - image de la note : son image (Style), sa position et sa taille (Organiser) ;
+ * - avatar : son opacité (Style), sa position et sa taille (Organiser).
  */
 const TABS_BY_KIND = Object.freeze({
   none: [],
@@ -133,6 +135,7 @@ const TABS_BY_KIND = Object.freeze({
   static: ['style', 'arrange'],
   selectSlide: ['style', 'text', 'arrange'],
   rating: ['style', 'arrange'],
+  avatar: ['style', 'arrange'],
 });
 
 /**

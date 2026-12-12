@@ -522,9 +522,10 @@
           </details>
 
           <!-- Bouton, image fixe ou liste de choix : image, affichage, couleurs -->
-          <details class="prop-group" open data-for="button static selectSlide">
+          <!-- Bouton, image fixe, liste de choix ; avatar : opacité seulement -->
+          <details class="prop-group" open data-for="button static selectSlide avatar">
             <summary data-i18n="edit.buttonImage">Image</summary>
-            <div class="prop-body">
+            <div class="prop-body" data-for="button static selectSlide">
               <select id="edit-button-image" class="form-select form-select-sm"
                 data-i18n-aria-label="edit.buttonImage" aria-label="Image"></select>
               <button id="edit-button-image-import" type="button"
@@ -532,7 +533,7 @@
                 data-i18n="backgroundImport.open">Import an image…</button>
               <p id="edit-button-image-import-note" class="edit-hint" role="status"></p>
             </div>
-            <div class="prop-body prop-grid">
+            <div class="prop-body prop-grid" data-for="button static selectSlide">
               <label class="form-label" for="edit-button-type" data-i18n="edit.buttonType">
                 Display
               </label>
@@ -546,7 +547,7 @@
               <select id="edit-button-dcolor" class="form-select form-select-sm"
                 data-for="button selectSlide"></select>
             </div>
-            <div class="prop-body">
+            <div class="prop-body" data-for="button static selectSlide">
               <label class="show-under form-check" data-for="button">
                 <input id="edit-button-fade" class="form-check-input" type="checkbox" />
                 <span class="form-check-label" data-i18n="edit.buttonFade">Selection effect</span>
@@ -557,17 +558,21 @@
               </label>
               <p id="edit-button-hint" class="edit-hint"></p>
             </div>
-            <div class="prop-body prop-grid" data-for="static">
-              <label class="form-label" for="edit-button-reflection-spacing"
+            <div class="prop-body prop-grid" data-for="static avatar">
+              <label class="form-label" for="edit-button-reflection-spacing" data-for="static"
                 data-i18n="edit.buttonReflectionSpacing">Reflection spacing</label>
               <input id="edit-button-reflection-spacing" class="form-control form-control-sm"
-                type="number" min="0" max="2000" step="1" inputmode="numeric" />
+                type="number" min="0" max="2000" step="1" inputmode="numeric" data-for="static" />
               <label class="form-label" for="edit-button-alpha" data-i18n="edit.buttonAlpha">
                 Opacity
               </label>
               <input id="edit-button-alpha" class="form-control form-control-sm" type="number"
                 min="0" max="1" step="0.05" />
             </div>
+            <p class="edit-hint prop-note" data-for="avatar" data-i18n="edit.avatarHint">
+              In the game this is the player's avatar: the theme only sets its place, size and
+              opacity.
+            </p>
           </details>
         </div>
 
@@ -659,7 +664,7 @@
           </details>
 
           <!-- Bouton, image fixe, liste de choix ou image de la note (carrée : un seul champ) -->
-          <details class="prop-group" open data-for="button static selectSlide rating">
+          <details class="prop-group" open data-for="button static selectSlide rating avatar">
             <summary data-i18n="edit.groupSizePosition">Size / Position</summary>
             <div class="prop-body prop-grid">
               <label class="form-label" for="edit-button-x" data-i18n="edit.buttonPosition">
@@ -677,10 +682,10 @@
                 <input id="edit-button-w" class="form-control form-control-sm" type="number"
                   min="0" max="2000" step="1" inputmode="numeric" data-i18n-aria-label="edit.buttonW"
                   aria-label="Width" />
-                <span aria-hidden="true" data-for="button static selectSlide">×</span>
+                <span aria-hidden="true" data-for="button static selectSlide avatar">×</span>
                 <input id="edit-button-h" class="form-control form-control-sm" type="number"
                   min="0" max="2000" step="1" inputmode="numeric" data-i18n-aria-label="edit.buttonH"
-                  aria-label="Height" data-for="button static selectSlide" />
+                  aria-label="Height" data-for="button static selectSlide avatar" />
               </div>
               <label class="form-label" for="edit-button-select-w" data-for="button"
                 data-i18n="edit.buttonSelectSize">Selected</label>
@@ -695,7 +700,7 @@
               </div>
             </div>
             <div class="prop-body">
-              <label class="show-under form-check" data-for="button static selectSlide">
+              <label class="show-under form-check" data-for="button static selectSlide avatar">
                 <input id="edit-keep-ratio" class="form-check-input" type="checkbox" />
                 <span class="form-check-label" data-i18n="edit.keepRatio">Keep proportions</span>
               </label>

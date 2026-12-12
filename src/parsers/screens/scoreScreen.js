@@ -210,14 +210,23 @@ export function buildScoreScene(context) {
     ...optionalStatic('ScoreStaticBoxLightest1'),
     ...optionalStatic('ScoreStaticBoxLight1'),
     ...optionalStatic('ScoreStaticBoxDark1'),
+    // Avatar : image du joueur fournie par le jeu (ici celle « sans avatar » du skin) ;
+    // sélectionnable pour X, Y, W, H et Alpha seulement (type « avatar »).
     ...(avatar.w > 0
       ? staticPrimitives({
           ...avatar,
-          section: '',
+          section: 'ScorePlayer1Avatar',
           texture: 'NoAvatar_P1',
           type: 'transparent',
           color: [1, 1, 1],
-        })
+        }).map((primitive) =>
+          primitive.kind === 'image' && primitive.editable
+            ? {
+                ...primitive,
+                editable: { ...primitive.editable, kind: /** @type {const} */ ('avatar') },
+              }
+            : primitive,
+        )
       : []),
     ...texts('ScoreText'),
     ...text('ScoreTextArtist', 'Indochine'),
