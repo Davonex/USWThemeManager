@@ -106,6 +106,13 @@ const SECTION_PREFIXES = [
   ['Default', null],
 ];
 
+/**
+ * Sections dont le jeu remplace l'image du thème par son code : leur « Tex » n'est qu'une
+ * valeur de remplissage, jamais cherchée dans le skin. UScreenEditSub.OnShow : le fond de
+ * l'éditeur devient l'image de fond de la chanson (Tex_PrevBackground).
+ */
+const CODE_REPLACED_SECTIONS = new Set(['editsubbackgroundimage']);
+
 /** Clés qui désignent une texture : Tex, TexSBG, FadeTex, DTex, FirstTexture… (pas Text). */
 const TEXTURE_KEY = /(?:tex|texsbg|texture)$/i;
 
@@ -207,7 +214,7 @@ export function textureUses(themeIni, baseIni) {
 
   for (const name of names) {
     const screen = screenOfSection(name);
-    if (screen === null) continue;
+    if (screen === null || CODE_REPLACED_SECTIONS.has(name.toLowerCase())) continue;
     const chain = resolver.sectionList(name);
     const keys = new Set(
       chain.flatMap((ref) =>

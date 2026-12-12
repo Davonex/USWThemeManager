@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 335 tests au total avec la vérification des images) ; voir aussi § 8 bis à 8 octies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 336 tests au total avec la vérification des images) ; voir aussi § 8 bis à 8 octies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -508,6 +508,8 @@ sauf Actualiser les scores et Joker (mode Fête, noms des équipes).
   - **Sans effet** : déclarée dans le skin, mais rien ne la demande (ex. restes d'un ancien
     skin).
   - Noms de texture comparés en respectant la casse, comme `TSkin.GetTextureFileName`.
+  - Exception : `[EditSubBackgroundImage]` (son `Tex = prevbackground` est remplacé par le
+    fond de la chanson dans UScreenEditSub) ne compte pas comme un usage.
 
 ## 9. Limites connues
 

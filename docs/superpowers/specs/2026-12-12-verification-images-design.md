@@ -60,6 +60,8 @@ corriger depuis la liste.
    PLAN § 8 septies (`SongJumpto` avant `Song`, `OptionsSub` avant `Options`, `ScoreFourP` →
    Score…). Section `Default…` : « commun » + les écrans des sections qui en héritent
    (`Inherits`). Préfixe inconnu : « autre » avec le nom de la section.
+   Exception (relecture finale) : `[EditSubBackgroundImage]` n'est pas un usage, le jeu
+   remplace son image par le fond de la chanson (UScreenEditSub.OnShow).
 5. **Demandée mais non déclarée** (mon choix, gratuit avec la même analyse) : une texture
    demandée par une section mais absente du `[Textures]` du skin est aussi **À corriger**.
 6. Un skin illisible produit un avertissement (règle 2 de CLAUDE.md), jamais d'erreur 500.

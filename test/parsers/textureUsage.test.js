@@ -76,6 +76,15 @@ describe('textureUses', () => {
     assert.equal(uses.has('1'), false);
   });
 
+  it('texture remplacée par le code du jeu (fond de l’éditeur) : pas un usage', () => {
+    const editor = textureUses(
+      parseIni('[EditSubBackgroundImage]\nTex = prevbackground\n[EditSubStatic1]\nTex = Bar\n'),
+      null,
+    );
+    assert.equal(editor.has('prevbackground'), false);
+    assert.deepEqual(editor.get('Bar'), [{ screen: 'editor', section: 'EditSubStatic1' }]);
+  });
+
   it('textures chargées par le code du jeu', () => {
     assert.deepEqual(uses.get('Rating_3'), [{ screen: 'score', section: null }]);
     assert.deepEqual(uses.get('SongCover'), [
