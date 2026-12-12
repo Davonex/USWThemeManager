@@ -33,6 +33,7 @@ import {
   createEditSession,
   hitAt,
   ownTexture,
+  raiseHits,
   SCREEN_SELECTION,
   sectionBox,
   themeKey,
@@ -118,6 +119,11 @@ let gridSettings = readGridSettings(storage);
 let backgrounds = { screen: [], popup: [], button: [] };
 /** Écran « Quitter » : menu principal visible sous la fenêtre (sinon la fenêtre seule). */
 let showUnder = false;
+/**
+ * Écran « Score » : note montrée (0 à 7). Gardée d'un thème à l'autre, jamais écrite dans le
+ * thème. 5 = DEFAULT_RATING de src/parsers/screens/scoreScreen.js (« Chanteur vedette »).
+ */
+let scoreRating = 5;
 let backgroundsKey = '';
 
 // ---------- Aperçu ----------
@@ -137,6 +143,23 @@ function visiblePart(screen) {
   };
 }
 
+/**
+ * Liste « Note » de l'écran Score (masquée ailleurs) : les 8 notes dans la langue du jeu.
+ * @param {string[]} labels  Vide : liste masquée.
+ */
+function fillScoreRatings(labels) {
+  const select = selectById('score-rating');
+  byId('score-rating-field').hidden = labels.length === 0;
+  const signature = labels.join('\n');
+  if (select.dataset.signature !== signature) {
+    select.dataset.signature = signature;
+    select.replaceChildren(
+      ...labels.map((label, index) => new Option(`${index} · ${label}`, String(index))),
+    );
+  }
+  select.value = String(scoreRating);
+}
+
 function renderScreen() {
   const screenId = activeScreen();
 
@@ -144,6 +167,7 @@ function renderScreen() {
   const screen = visiblePart(fullScreen);
   // Fenêtre par-dessus un écran (« Quitter », « Recherche ») : case « écran dessous ».
   byId('show-under-field').hidden = !fullScreen?.elements?.some((element) => element.under);
+  fillScoreRatings(screenId === 'score' ? (preview?.scoreRatings ?? []) : []);
   byId('status-screen').textContent = screenTitle(screenId);
   const message = preview ? t('preview.noBackground') : t('preview.noTheme');
   canvas.setAttribute(
@@ -175,7 +199,15 @@ function drawCurrent() {
   drawPreview(canvas, shown.screen, shown.message)
     .then((boxes) => {
       if (!boxes) return;
-      hits = boxes;
+      // Image de la note : cliquable même sous le cadre dessiné par-dessus.
+      const ratings = new Set(
+        (shown?.screen?.elements ?? []).flatMap((element) =>
+          element.kind === 'image' && element.editable?.kind === 'rating'
+            ? [element.editable.section]
+            : [],
+        ),
+      );
+      hits = raiseHits(boxes, ratings);
       showSelection();
     })
     .catch(console.error);
@@ -205,8 +237,16 @@ async function loadPreview({ theme, skin, color, lang }) {
   const id = ++requestId;
   try {
     const { data } = session.isDirty()
-      ? await getEditedPreview(theme, skin, color, lang, session.edits(), session.skinEdits())
-      : await getPreview(theme, skin, color, lang);
+      ? await getEditedPreview(
+          theme,
+          skin,
+          color,
+          lang,
+          session.edits(),
+          session.skinEdits(),
+          scoreRating,
+        )
+      : await getPreview(theme, skin, color, lang, scoreRating);
     if (id !== requestId) return;
     preview = data;
     session.setCreations(creationsOf(data));
@@ -375,17 +415,32 @@ function updateBackgroundImport(screen) {
   button.title = preview && !canWrite ? t('backgroundImport.readOnly') : '';
 }
 
-/** Bouton « Importer une image » du groupe Image (bouton ou image fixe sélectionné). */
+/**
+ * Note de l'import d'une image d'élément : bloc « Image de la note » ou bloc « Image ».
+ * @param {string} section
+ */
+function buttonImportNoteId(section) {
+  return panel.imageKind(section) === 'rating'
+    ? 'edit-rating-import-note'
+    : 'edit-button-image-import-note';
+}
+
+/**
+ * Boutons « Importer une image » des blocs Image et Image de la note (élément sélectionné).
+ */
 function updateButtonImageImport() {
-  const button = buttonById('edit-button-image-import');
   const canWrite = preview?.isWritable ?? false;
   // Note du dernier import : gardée tant que le même élément reste sélectionné.
   if (`${preview?.theme}|${preview?.skin}|${panel.selected()}` !== buttonImportNoteKey) {
     byId('edit-button-image-import-note').textContent = '';
+    byId('edit-rating-import-note').textContent = '';
     buttonImportNoteKey = '';
   }
-  button.disabled = !canWrite;
-  button.title = preview && !canWrite ? t('backgroundImport.readOnly') : '';
+  for (const id of ['edit-button-image-import', 'edit-rating-import']) {
+    const button = buttonById(id);
+    button.disabled = !canWrite;
+    button.title = preview && !canWrite ? t('backgroundImport.readOnly') : '';
+  }
 }
 
 /**
@@ -410,7 +465,7 @@ function openImageImport(section) {
   backgroundImportFile.accept = isButton ? '.png' : '.png,.jpg,.jpeg';
   /** @type {HTMLFormElement} */ (byId('background-import-form')).reset();
   byId('background-import-error').textContent = '';
-  const note = isButton ? 'edit-button-image-import-note' : 'edit-background-import-note';
+  const note = isButton ? buttonImportNoteId(section) : 'edit-background-import-note';
   byId(note).textContent = '';
   if (isButton) buttonImportNoteKey = '';
   else importNoteKey = '';
@@ -520,7 +575,7 @@ async function submitButtonImage(section, name, data) {
   await setButtonImage(section, panel.imageKind(section) ?? 'button', result.value);
   buttonImportNoteKey = `${preview.theme}|${preview.skin}|${section}`;
   const message = result.reused ? 'buttonImageImport.reused' : 'buttonImageImport.done';
-  byId('edit-button-image-import-note').textContent = t(message, {
+  byId(buttonImportNoteId(section)).textContent = t(message, {
     file: result.value,
     section,
   });
@@ -862,6 +917,15 @@ async function moveElement(section, x, y) {
  * @param {string} file
  */
 async function setButtonImage(section, kind, file) {
+  // Image de la note : seule sa texture du skin (Rating_<n>) change, rien dans le thème.
+  if (kind === 'rating') {
+    const texture = panel.editable(section)?.texture;
+    if (!texture) return;
+    session.setBackground(texture, file);
+    updateEditButtons();
+    schedulePreview();
+    return;
+  }
   const texture = ownTexture(kind, section);
   try {
     await addPinnedEdit(section, themeKey(kind, 'Tex'), texture);
@@ -1178,6 +1242,9 @@ const panel = createEditPanel(
     body: byId('edit-panel-body'),
     background: selectById('edit-background'),
     backgroundTexture: byId('edit-background-texture'),
+    rating: selectById('edit-rating'),
+    ratingTexture: byId('edit-rating-texture'),
+    ratingHint: byId('edit-rating-hint'),
     screenBackgroundField: byId('edit-screen-bg-field'),
     dialogField: byId('edit-dialog-field'),
     dialog: selectById('edit-dialog'),
@@ -1404,9 +1471,16 @@ byId('new-form').addEventListener('submit', async (event) => {
   }
 });
 byId('edit-background-import').addEventListener('click', () => openImageImport(''));
-byId('edit-button-image-import').addEventListener('click', () => {
-  const section = panel.selected();
-  if (section && panel.editable(section)) openImageImport(section);
+for (const id of ['edit-button-image-import', 'edit-rating-import']) {
+  byId(id).addEventListener('click', () => {
+    const section = panel.selected();
+    if (section && panel.editable(section)) openImageImport(section);
+  });
+}
+// Note de l'écran Score : un choix d'aperçu, les modifications en attente sont gardées.
+selectById('score-rating').addEventListener('change', (event) => {
+  scoreRating = Number(/** @type {HTMLSelectElement} */ (event.target).value);
+  loadPreview(selectors.current());
 });
 backgroundImportFile.addEventListener('change', () => {
   const file = backgroundImportFile.files?.[0];

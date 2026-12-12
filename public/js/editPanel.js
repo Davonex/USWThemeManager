@@ -37,6 +37,7 @@ const PICK_LABELS = Object.freeze({
   button: 'edit.pickButton',
   static: 'edit.pickImage',
   selectSlide: 'edit.pickList',
+  rating: 'edit.pickRating',
 });
 const ALPHA_PATTERN = /^\d+(\.\d{1,2})?$/;
 
@@ -55,6 +56,9 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLElement} panel
  * @property {HTMLSelectElement} background  Image de fond de l'écran affiché.
  * @property {HTMLElement} backgroundTexture  Nom de la texture (« MainBG »).
+ * @property {HTMLSelectElement} rating  Image de la note montrée (écran Score).
+ * @property {HTMLElement} ratingTexture  Nom de la texture (« Rating_5 »).
+ * @property {HTMLElement} ratingHint
  * @property {HTMLElement} screenBackgroundField  Fond de l'écran (masqué sur « Quitter » :
  *   c'est celui du menu principal, à changer dans son onglet).
  * @property {HTMLElement} dialogField  Fond de la fenêtre (écran « Quitter » seulement).
@@ -431,7 +435,8 @@ export function createEditPanel(el, callbacks) {
     const link = /** @type {HTMLElement} */ (event.target).closest('button[value]');
     if (link) callbacks.onSelect(/** @type {HTMLButtonElement} */ (link).value);
   });
-  for (const select of [el.background, el.dialog]) {
+  // Fond, fond des fenêtres, image d'une note : texture du skin, changée comme un fond.
+  for (const select of [el.background, el.dialog, el.rating]) {
     select.addEventListener('change', () => {
       const texture = textureOf.get(select);
       if (texture && select.value) callbacks.onBackgroundChange(texture, select.value);
@@ -751,6 +756,25 @@ export function createEditPanel(el, callbacks) {
   }
 
   /**
+   * Image de la note montrée (écran Score) : fichier de `Rating_<n>` dans le skin.
+   * @param {import('./api.js').EditablePreview | null} rating  null : autre sélection.
+   * @param {import('./api.js').ThemePreview} preview
+   * @param {import('./api.js').BackgroundChoice[]} images  Images PNG du skin.
+   */
+  function fillRating(rating, preview, images) {
+    fillImageSelect(
+      el.rating,
+      el.ratingTexture,
+      rating ? { texture: rating.texture, file: rating.file } : null,
+      images,
+    );
+    const index = Number(rating?.texture.replace('Rating_', ''));
+    el.ratingHint.textContent = rating
+      ? t('edit.ratingHint', { rating: preview.scoreRatings[index] ?? rating.texture })
+      : '';
+  }
+
+  /**
    * Polices du jeu (fonts.ini), dans l'ordre : le numéro est la valeur de « Font = ».
    * @param {string[]} names
    */
@@ -822,6 +846,8 @@ export function createEditPanel(el, callbacks) {
     },
     position(section) {
       const image = buttonMap.get(section);
+      // Image de la note : placée par le jeu au centre de sa zone, pas de déplacement.
+      if (image?.kind === 'rating') return null;
       if (image) return { kind: 'image', x: image.x, y: image.y, baseX: 0, baseY: 0 };
       const text = shownTexts.find((element) => element.section === section);
       if (!text) return null;
@@ -898,7 +924,10 @@ export function createEditPanel(el, callbacks) {
       tabs.select(currentTab);
       fillElementList(texts, buttons);
       fillFields(texts.find((text) => text.section === selected) ?? null, preview);
-      fillButton(selected ? (buttonMap.get(selected) ?? null) : null, preview, backgrounds.button);
+      const shown = selected ? (buttonMap.get(selected) ?? null) : null;
+      const rating = shown?.kind === 'rating' ? shown : null;
+      fillButton(rating ? null : shown, preview, backgrounds.button);
+      fillRating(rating, preview, backgrounds.button);
       fillColors(preview.editableColors, Object.keys(preview.themeColors));
       fillFonts(preview.fontNames);
       showFullTexts();

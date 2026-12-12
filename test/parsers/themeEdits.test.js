@@ -161,6 +161,15 @@ describe('isValidEdits', () => {
 });
 
 describe('isValidSkinEdits', () => {
+  it('accepte les images des 8 notes de l’écran Score (Rating_0 à Rating_7)', () => {
+    for (let index = 0; index < 8; index += 1) {
+      assert.ok(isValidSkinEdits({ Textures: { [`Rating_${index}`]: '[score]rating.png' } }));
+    }
+    for (const key of ['Rating_8', 'Rating_10', 'Rating_', 'rating_1']) {
+      assert.equal(isValidSkinEdits({ Textures: { [key]: '[score]rating.png' } }), false, key);
+    }
+  });
+
   it('accepte un fond du skin, d’un thème voisin ou de la racine', () => {
     assert.equal(isValidSkinEdits({}), true);
     for (const value of ['[bg-main]2026.jpg', '../Modern/[bg-main]blue.JPG', '../[bg-load]x.png']) {

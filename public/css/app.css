@@ -778,6 +778,14 @@ html {
   float: none;
 }
 
+/* Écran Score : note montrée, sous les onglets d'écrans. */
+.score-rating {
+  display: grid;
+  gap: 0.25rem;
+  font-size: var(--text-small);
+  color: var(--coulisse);
+}
+
 .edit-texture-name {
   margin-inline-start: 0.25rem;
   font-variant-numeric: tabular-nums;

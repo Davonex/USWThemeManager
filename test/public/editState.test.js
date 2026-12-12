@@ -11,6 +11,7 @@ import {
   kindOfSelection,
   ownTexture,
   PROPERTY_TABS,
+  raiseHits,
   rgbToHex,
   SCREEN_SELECTION,
   sectionBox,
@@ -81,6 +82,12 @@ describe('editState', () => {
     assert.equal(ownTexture('selectSlide', 'SongMenuSelectSlide3'), 'SongMenuSelectSlide3SBGImg');
   });
 
+  it('image de la note : seulement l’onglet Style', () => {
+    assert.deepEqual(availableTabs('rating'), ['style']);
+    assert.equal(chooseTab('arrange', 'rating'), 'style');
+    assert.equal(kindOfSelection('ScoreStaticRatingPicture1', 'rating'), 'rating');
+  });
+
   it('chooseTab : onglet conservé s’il s’applique, sinon le premier qui s’applique', () => {
     assert.equal(chooseTab('arrange', 'button'), 'arrange');
     assert.equal(chooseTab('arrange', 'static'), 'arrange');
@@ -93,6 +100,21 @@ describe('editState', () => {
     assert.equal(keepRatio(200, 100, 300), 150);
     assert.equal(keepRatio(3, 1, 10), 3);
     assert.equal(keepRatio(0, 40, 300), 40);
+  });
+
+  it('raiseHits : les zones choisies passent au-dessus, l’ordre des autres est gardé', () => {
+    const hits = [
+      { section: 'Note', x: 0, y: 0, w: 75, h: 75 },
+      { section: 'Cadre', x: 0, y: 0, w: 75, h: 75 },
+      { section: 'Texte', x: 0, y: 80, w: 75, h: 10 },
+    ];
+    const raised = raiseHits(hits, new Set(['Note']));
+    assert.deepEqual(
+      raised.map((box) => box.section),
+      ['Cadre', 'Texte', 'Note'],
+    );
+    assert.equal(hitAt(raised, 10, 10)?.section, 'Note');
+    assert.equal(raiseHits(hits, new Set()), hits);
   });
 
   it('hitAt : texte le plus haut sous le point, avec une marge ; sectionBox englobe', () => {

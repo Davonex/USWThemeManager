@@ -126,6 +126,8 @@ export function isValidEdits(edits) {
 const BACKGROUND_TEXTURE = /^(?:[A-Za-z0-9_]{1,62}BG|interface_dialog_background\d?)$/;
 /** Image d'un bouton choisie dans l'éditeur : texture propre au bouton (« OptionsButtonGameImg »). */
 const BUTTON_TEXTURE = /^[A-Za-z0-9_]{1,61}Img$/;
+/** Image d'une des 8 notes de l'écran Score (`Rating_0` à `Rating_7`, UGraphic.LoadTextures). */
+const RATING_TEXTURE = /^Rating_[0-7]$/;
 /**
  * Fond : image fixe du dossier du skin, d'un dossier de thème voisin (« ../Modern/… ») ou de
  * la racine des thèmes (« ../… »). Pas de chemin absolu, pas de remontée plus haute.
@@ -152,7 +154,7 @@ export function isValidSkinEdits(edits) {
     entries.length <= MAX_SKIN_EDITS &&
     entries.every(
       ([key, value]) =>
-        (BACKGROUND_TEXTURE.test(key) || BUTTON_TEXTURE.test(key)) &&
+        (BACKGROUND_TEXTURE.test(key) || BUTTON_TEXTURE.test(key) || RATING_TEXTURE.test(key)) &&
         typeof value === 'string' &&
         BACKGROUND_VALUE.test(value) &&
         !value.split('/').includes('..', 1),

@@ -87,12 +87,15 @@ export function createEditSession() {
 
 /** @typedef {'style' | 'text' | 'arrange'} PropertyTab */
 /**
- * @typedef {'none' | 'screen' | 'text' | 'button' | 'static' | 'selectSlide'} SelectionKind
+ * @typedef {'none' | 'screen' | 'text' | 'button' | 'static' | 'selectSlide' | 'rating'} SelectionKind
  *   « none » : rien de sélectionné (panneau vide) ; « screen » : le fond de l'écran (clic dans
  *   le vide de l'aperçu) ; « selectSlide » : une liste de choix (sa zone des choix).
  */
 
-/** @typedef {'button' | 'static' | 'selectSlide'} ImageKind */
+/**
+ * @typedef {'button' | 'static' | 'selectSlide' | 'rating'} ImageKind  « rating » : image de la
+ *   note (écran Score), seule son image du skin (Rating_<n>) se change.
+ */
 
 /** Sélection « Écran » (fond de l'écran). Aucune section USDX ne commence par « @ ». */
 export const SCREEN_SELECTION = '@screen';
@@ -128,6 +131,7 @@ const TABS_BY_KIND = Object.freeze({
   button: ['style', 'text', 'arrange'],
   static: ['style', 'arrange'],
   selectSlide: ['style', 'text', 'arrange'],
+  rating: ['style'],
 });
 
 /**
@@ -242,6 +246,22 @@ export function hitAt(hits, x, y, margin = 3) {
     }
   }
   return null;
+}
+
+/**
+ * Zones de ces sections remises au-dessus des autres pour le clic, sans changer le dessin :
+ * l'image de la note de l'écran Score est souvent recouverte par un cadre (image fixe dessinée
+ * après elle, comme dans le jeu) et doit rester cliquable.
+ * @param {HitBox[]} hits  Dans l'ordre de dessin.
+ * @param {ReadonlySet<string>} sections
+ * @returns {HitBox[]} `hits` lui-même s'il n'y a rien à remonter.
+ */
+export function raiseHits(hits, sections) {
+  if (sections.size === 0) return hits;
+  return [
+    ...hits.filter((box) => !sections.has(box.section)),
+    ...hits.filter((box) => sections.has(box.section)),
+  ];
 }
 
 /**

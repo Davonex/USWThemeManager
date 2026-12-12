@@ -417,6 +417,11 @@
           </label>
           </div>
         </div>
+        <!-- Écran « Score » : note montrée (texte, barres et image suivent) ; rien n'est écrit -->
+        <div id="score-rating-field" class="score-rating" hidden>
+          <label class="form-label mb-0" for="score-rating" data-i18n="screens.scoreRating">Rating</label>
+          <select id="score-rating" class="form-select form-select-sm"></select>
+        </div>
       </aside>
 
       <!-- Aperçu 1024×768 (écran virtuel USDX 800×600 × 1,28), aussi grand que possible -->
@@ -496,6 +501,23 @@
                 <select id="edit-dialog" class="form-select form-select-sm"></select>
                 <p id="edit-dialog-hint" class="edit-hint"></p>
               </div>
+            </div>
+          </details>
+
+          <!-- Image de la note (écran Score) : image Rating_<n> du skin pour la note montrée -->
+          <details class="prop-group" open data-for="rating">
+            <summary data-i18n="edit.ratingTitle">Rating image</summary>
+            <div class="prop-body">
+              <label class="form-label" for="edit-rating">
+                <span data-i18n="edit.ratingImage">Image</span>
+                <span id="edit-rating-texture" class="edit-texture-name"></span>
+              </label>
+              <select id="edit-rating" class="form-select form-select-sm"></select>
+              <button id="edit-rating-import" type="button"
+                class="btn btn-sm btn-outline-secondary mt-2"
+                data-i18n="backgroundImport.open">Import an image…</button>
+              <p id="edit-rating-import-note" class="edit-hint" role="status"></p>
+              <p id="edit-rating-hint" class="edit-hint"></p>
             </div>
           </details>
 
