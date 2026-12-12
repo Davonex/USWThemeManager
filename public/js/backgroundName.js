@@ -144,15 +144,20 @@ export function suggestBackgroundName(fileName) {
  * (« OptionsButtonGameImg » → « ButtonGameImg », d'où « [options]ButtonGameImg.png »), puis
  * les mêmes nettoyages que `suggestBackgroundName`. Texture d'un autre écran ou sans préfixe
  * (« Rating_5 ») : gardée entière.
+ * Les skins d'un thème partagent un dossier : pour un thème à plusieurs skins, le nom du skin
+ * est ajouté (« ButtonGameImg-flower »), sinon l'import pour un skin remplacerait l'image
+ * d'un autre.
  * @param {string} screen
  * @param {string} texture
+ * @param {string} [skin]  Nom du skin à ajouter ('' : aucun).
  * @returns {string}
  */
-export function suggestElementImageName(screen, texture) {
+export function suggestElementImageName(screen, texture, skin = '') {
   const prefix = Object.hasOwn(ELEMENT_SECTION_PREFIXES, screen)
     ? ELEMENT_SECTION_PREFIXES[/** @type {keyof typeof ELEMENT_SECTION_PREFIXES} */ (screen)]
     : '';
   const isPrefixed = prefix !== '' && texture.toLowerCase().startsWith(prefix.toLowerCase());
+  const base = isPrefixed ? texture.slice(prefix.length) : texture;
   // Extension factice : suggestBackgroundName retire ce qui suit le dernier point.
-  return suggestBackgroundName(`${isPrefixed ? texture.slice(prefix.length) : texture}.png`);
+  return suggestBackgroundName(`${skin ? `${base}-${skin}` : base}.png`);
 }

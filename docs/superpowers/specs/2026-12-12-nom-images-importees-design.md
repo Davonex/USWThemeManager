@@ -39,7 +39,9 @@ sert. Davo veut un nom tiré de l'élément : `OptionsButtonGameImg = [options]B
    texture (casse ignorée) — `Loading`, `Main`, `Options`, `SongRoulette`, `Sing`, `Score`,
    `CheckPopup`, `SongJumpto`, `ErrorPopup`, `PausePopUp`, `SongMenu` ; sinon rien n'est
    retiré. Puis mêmes nettoyages que `suggestBackgroundName` (caractères, 40 au plus).
-3. Remplacement : seulement pour `importButtonImage` (boutons, images fixes, listes, note) ;
+3. Thème à plusieurs skins (relecture finale, choix de Davo) : les skins partagent le dossier
+   du thème, donc le nom du skin est ajouté (`ButtonGameImg-flower`) ; un seul skin : rien.
+4. Remplacement : seulement pour `importButtonImage` (boutons, images fixes, listes, note) ;
    écriture atomique ; sauvegarde datée avant.
 
 ## Laissé au constructeur

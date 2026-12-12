@@ -92,4 +92,18 @@ describe('préfixes des modes du menu de la chanson', () => {
     // Préfixe d'un autre écran : rien n'est retiré.
     assert.equal(suggestElementImageName('options', 'MainButtonSoloImg'), 'MainButtonSoloImg');
   });
+
+  it('thème à plusieurs skins (même dossier) : nom du skin ajouté', () => {
+    assert.equal(
+      suggestElementImageName('options', 'OptionsButtonGameImg', 'flower'),
+      'ButtonGameImg-flower',
+    );
+    assert.equal(
+      suggestElementImageName('main', 'MainButtonSoloImg', 'blue sensation'),
+      'ButtonSoloImg-blue sensation',
+    );
+    // Nom du skin nettoyé comme le reste (accents, caractères interdits).
+    assert.equal(suggestElementImageName('score', 'Rating_5', 'Noël/2026'), 'Rating_5-Noel-2026');
+    assert.equal(suggestElementImageName('options', 'OptionsButtonGameImg', ''), 'ButtonGameImg');
+  });
 });

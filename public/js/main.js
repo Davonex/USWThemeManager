@@ -489,14 +489,16 @@ function openImageImport(section) {
 
 /**
  * Nom proposé pour l'image d'un élément : sa texture (celle de la note, ou la texture propre
- * créée pour lui) sans le préfixe de l'écran.
+ * créée pour lui) sans le préfixe de l'écran, suivie du skin si le thème en a plusieurs.
  * @param {string} section
  */
 function elementImageName(section) {
   const kind = panel.imageKind(section) ?? 'button';
   const texture =
     kind === 'rating' ? (panel.editable(section)?.texture ?? '') : ownTexture(kind, section);
-  return suggestElementImageName(activeScreen(), texture);
+  // Plusieurs skins dans le dossier du thème : nom du skin ajouté (pas de remplacement croisé).
+  const skin = preview && selectors.skinCount(preview.theme) > 1 ? preview.skin : '';
+  return suggestElementImageName(activeScreen(), texture, skin);
 }
 
 /** Nom final affiché : `[préfixe]nom.ext`, l'extension suivant le type du fichier choisi. */
