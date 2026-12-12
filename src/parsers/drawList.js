@@ -77,6 +77,8 @@ const FADE_TEXTURE_CUT = 0.9;
  * @property {Rgb01} color
  * @property {number} alpha
  * @property {{ spacing: number } | null} reflection
+ * @property {Record<string, Record<string, string>>} [create]  Texte ajouté par le jeu (pas
+ *   encore dans le thème) : modifications qui l'y écrivent (voir ThemeText.create).
  */
 
 /**
@@ -198,6 +200,37 @@ export function textPrimitives(element, offset = {}) {
       color: element.color,
       alpha: 1,
       reflection: element.reflection ? { spacing: element.reflectionSpacing } : null,
+      ...(element.create ? { create: element.create } : {}),
+    },
+  ];
+}
+
+/**
+ * Zone cliquable d'un élément modifiable sans image (bouton sans `Tex`, liste sans `TexSBG`) :
+ * rien n'est dessiné (texture vide), mais l'éditeur peut le sélectionner et le déplacer.
+ * @param {number} x
+ * @param {number} y
+ * @param {number} w
+ * @param {number} h
+ * @param {EditableImage} editable
+ * @returns {ImagePrimitive[]}
+ */
+function hitZone(x, y, w, h, editable) {
+  if (w <= 0 || h <= 0) return [];
+  return [
+    {
+      kind: 'image',
+      texture: '',
+      type: 'plain',
+      x,
+      y,
+      w,
+      h,
+      color: [1, 1, 1],
+      alpha: 0,
+      crop: [0, 0, 1, 1],
+      reflection: null,
+      editable,
     },
   ];
 }
@@ -319,6 +352,8 @@ export function buttonPrimitives(button, isSelected) {
       reflection: button.reflection ? { spacing } : null,
       ...(button.section ? { editable: buttonInfo(button) } : {}),
     });
+  } else if (button.section && !fadeImage) {
+    primitives.push(...hitZone(mainX, mainY, mainW, mainH, buttonInfo(button)));
   }
   // Le dégradé fait partie du bouton : un clic dessus sélectionne aussi le bouton.
   if (fadeImage) {
@@ -403,9 +438,11 @@ export function selectSlidePrimitives(slide, { isSelected, option, hasPrevious, 
   /** @type {Primitive[]} */
   const primitives = [
     ...image(slide.texture, slide.type, slide.x, slide.w, colorOf(slide.colors.main)),
-    ...image(slide.textureSBG, slide.typeSBG, zoneX, slide.sbgW, colorOf(slide.colors.sbg)).map(
-      (primitive) => ({ ...primitive, editable }),
-    ),
+    ...(slide.textureSBG === ''
+      ? hitZone(zoneX, slide.y, slide.sbgW, slide.h, editable)
+      : image(slide.textureSBG, slide.typeSBG, zoneX, slide.sbgW, colorOf(slide.colors.sbg)).map(
+          (primitive) => ({ ...primitive, editable }),
+        )),
   ];
   const isEditable = primitives.some(
     (primitive) => primitive.kind === 'image' && primitive.editable,

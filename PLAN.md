@@ -228,6 +228,14 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
     élément sélectionné (Interaction), dans le cas le plus courant (medley commencé, au moins
     une playlist, pas d'onglets de catégories, aucune playlist ouverte). « Actualiser les
     scores » n'est pas montré (dépend des comptes en ligne).
+  - **Recherche** (touche J) : le champ de saisie est un bouton
+    (`[SongJumptoButtonSearchText]`), sélectionné, avec une recherche d'exemple « Queen » (vide
+    à l'ouverture dans le jeu) ; la liste du type de recherche est dessinée comme les autres
+    listes de choix. Les deux sont modifiables, même sans image : zone cliquable invisible.
+    Un bouton de fenêtre sans texte dans le thème reçoit du jeu un texte en 14 / 20, police 0,
+    taille 30, blanc (AddButtonText) : à sa première modification, l'outil l'écrit dans le
+    thème (`Texts = 1` et `[<Bouton>Text1]` avec ces valeurs). Les clés `Size`, `Font`,
+    `Align` écrites directement dans la section du bouton sont ignorées par le jeu.
   - Images importées : préfixes `[popup-error]`, `[popup-songmenu]` (tous les modes du menu
     sauf « Ajouter à une playlist »), `[popup-pause]`, `[popup-playlist]`.
 

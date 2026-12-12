@@ -24,6 +24,9 @@ export const TEXT_PROPERTIES = Object.freeze(['Size', 'Color', 'Align', 'Font', 
  * @property {() => boolean} isDirty  Au moins une modification depuis l'ouverture / le dernier
  *   enregistrement.
  * @property {() => void} reset  Oublie les modifications (enregistrées ou abandonnées).
+ * @property {(creations: Record<string, ThemeEdits>) => void} setCreations  Sections pas
+ *   encore dans le thème (texte ajouté par le jeu à un bouton) : modifications qui les
+ *   écrivent, ajoutées avant la première modification de la section (clé : nom de section).
  */
 
 /** @returns {EditSession} */
@@ -32,6 +35,8 @@ export function createEditSession() {
   let pending = {};
   /** @type {Record<string, string>} */
   let backgrounds = {};
+  /** @type {Map<string, ThemeEdits>} */
+  let creations = new Map();
   /**
    * Nom de la section tel qu'il est déjà dans les modifications : même section écrite avec
    * une autre casse (« MainText1 » / « maintext1 ») = une seule entrée.
@@ -42,6 +47,13 @@ export function createEditSession() {
   return {
     edits: () => structuredClone(pending),
     set(section, key, value) {
+      const creation = knownName(section) ? null : creations.get(section.toLowerCase());
+      // Première modification d'un texte ajouté par le jeu : il est d'abord écrit avec ses
+      // valeurs actuelles (sans écraser une modification déjà en attente).
+      for (const [target, keys] of Object.entries(creation ?? {})) {
+        const known = knownName(target) ?? target;
+        pending[known] = { ...keys, ...pending[known] };
+      }
       const name = knownName(section) ?? section;
       pending[name] = { ...pending[name], [key]: value };
     },
@@ -62,6 +74,11 @@ export function createEditSession() {
     reset() {
       pending = {};
       backgrounds = {};
+    },
+    setCreations(next) {
+      creations = new Map(
+        Object.entries(next).map(([section, edits]) => [section.toLowerCase(), edits]),
+      );
     },
   };
 }

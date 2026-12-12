@@ -181,6 +181,25 @@ function drawCurrent() {
     .catch(console.error);
 }
 
+/**
+ * Textes ajoutés par le jeu (pas encore dans le thème), de tous les écrans de l'aperçu :
+ * section → modifications qui l'écrivent.
+ * @param {import('./api.js').ThemePreview} data
+ * @returns {Record<string, import('./api.js').ThemeEdits>}
+ */
+function creationsOf(data) {
+  /** @type {Record<string, import('./api.js').ThemeEdits>} */
+  const creations = {};
+  for (const screen of Object.values(data.screens)) {
+    for (const element of screen?.elements ?? []) {
+      if (element.kind === 'text' && element.section && element.create) {
+        creations[element.section] = element.create;
+      }
+    }
+  }
+  return creations;
+}
+
 /** @param {import('./themeSelectors.js').Selection} selection */
 async function loadPreview({ theme, skin, color, lang }) {
   const id = ++requestId;
@@ -190,6 +209,7 @@ async function loadPreview({ theme, skin, color, lang }) {
       : await getPreview(theme, skin, color, lang);
     if (id !== requestId) return;
     preview = data;
+    session.setCreations(creationsOf(data));
     await loadBackgrounds();
     if (id !== requestId) return;
     // Palette de la teinte (ColorDark…) seulement si le thème l'utilise ; les couleurs du

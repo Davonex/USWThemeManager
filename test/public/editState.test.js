@@ -129,3 +129,40 @@ describe('editState', () => {
     assert.equal(session.section('Colors'), null);
   });
 });
+
+describe('editState — texte ajouté par le jeu', () => {
+  const creations = {
+    SongJumptoButtonSearchTextText1: {
+      SongJumptoButtonSearchText: { Texts: '1' },
+      SongJumptoButtonSearchTextText1: { X: '14', Y: '20', Size: '30' },
+    },
+  };
+
+  it('première modification : la section est d’abord écrite avec ses valeurs', () => {
+    const session = createEditSession();
+    session.setCreations(creations);
+    session.set('SongJumptoButtonSearchTextText1', 'Size', '40');
+    assert.deepEqual(session.edits(), {
+      SongJumptoButtonSearchText: { Texts: '1' },
+      SongJumptoButtonSearchTextText1: { X: '14', Y: '20', Size: '40' },
+    });
+  });
+
+  it('ne remplace pas une modification déjà en attente', () => {
+    const session = createEditSession();
+    session.set('SongJumptoButtonSearchText', 'X', '300');
+    session.setCreations(creations);
+    session.set('SongJumptoButtonSearchTextText1', 'Y', '25');
+    assert.deepEqual(session.edits(), {
+      SongJumptoButtonSearchText: { X: '300', Texts: '1' },
+      SongJumptoButtonSearchTextText1: { X: '14', Y: '25', Size: '30' },
+    });
+  });
+
+  it('les autres sections ne sont pas concernées', () => {
+    const session = createEditSession();
+    session.setCreations(creations);
+    session.set('MainText1', 'Size', '20');
+    assert.deepEqual(session.edits(), { MainText1: { Size: '20' } });
+  });
+});

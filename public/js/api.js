@@ -98,7 +98,8 @@ export const getHealth = () => getJson('/health');
  *   | { kind: 'text', text: string, x: number, y: number, size: number, font: number,
  *     style: number, align: number, color: [number, number, number], alpha: number,
  *     reflection: { spacing: number } | null, section: string | null, colorName: string,
- *     w?: number, h?: number, themeX?: number, themeY?: number, relative?: boolean }
+ *     w?: number, h?: number, themeX?: number, themeY?: number, relative?: boolean,
+ *     create?: ThemeEdits }
  *   | { kind: 'rect', x: number, y: number, w: number, h: number,
  *     color: [number, number, number], alpha: number }
  *   | { kind: 'lyric', x: number, y: number, w: number, h: number, size: number, font: number,

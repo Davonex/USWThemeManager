@@ -192,3 +192,19 @@ describe('isValidSkinEdits', () => {
     }
   });
 });
+
+describe('isValidEdits — texte ajouté par le jeu', () => {
+  it('accepte Texts et la couleur en composantes 0 à 1', () => {
+    assert.ok(
+      isValidEdits({
+        SongJumptoButtonSearchText: { Texts: '1' },
+        SongJumptoButtonSearchTextText1: { ColR: '1', ColG: '0.5', ColB: '0' },
+      }),
+    );
+  });
+
+  it('refuse une composante hors de 0 à 1, ou trop de textes', () => {
+    assert.equal(isValidEdits({ A: { ColR: '2' } }), false);
+    assert.equal(isValidEdits({ A: { Texts: '21' } }), false);
+  });
+});

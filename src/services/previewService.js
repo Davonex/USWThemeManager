@@ -257,7 +257,8 @@ async function withUrls(primitives, textures, describe) {
       result.push(primitive);
       continue;
     }
-    const url = await textures(primitive.texture);
+    // Texture vide : zone cliquable d'un élément sans image (rien à chercher dans le skin).
+    const url = primitive.texture === '' ? null : await textures(primitive.texture);
     const { editable, ...image } = primitive;
     // Élément modifiable sans image dessinable : gardé (non dessiné) pour rester sélectionnable.
     if (url || editable) {

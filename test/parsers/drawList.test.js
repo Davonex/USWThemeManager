@@ -239,12 +239,41 @@ describe('selectSlidePrimitives', () => {
     assert.deepEqual(zone.editable.optionText, { size: 20, colorName: 'White' });
   });
 
-  it('sans fond de zone des choix : rien de modifiable', () => {
+  it('sans fond de zone des choix : zone cliquable invisible, flèches modifiables', () => {
     const primitives = selectSlidePrimitives(
       { ...slide, textureSBG: '' },
       { isSelected: false, option: 'Titre', hasPrevious: true, hasNext: true },
     );
-    assert.ok(primitives.every((p) => p.kind !== 'image' || !p.editable));
+    const editable = primitives.filter((p) => p.kind === 'image' && p.editable);
+    assert.deepEqual(
+      editable.map((p) => (p.kind === 'image' ? [p.texture, p.alpha] : null)),
+      [
+        ['', 0],
+        ['Select_ArrowLeft', 1],
+        ['Select_ArrowRight', 1],
+      ],
+    );
+    const [zone] = editable;
+    if (zone.kind !== 'image') return;
+    assert.deepEqual(
+      [zone.x, zone.y, zone.w, zone.h],
+      [slide.x + slide.w + slide.skipX, slide.y, slide.sbgW, slide.h],
+    );
+  });
+
+  it('bouton sans image : zone cliquable invisible à sa place', () => {
+    const button = {
+      ...fadeButton(),
+      section: 'SongJumptoButtonSearchText',
+      texture: '',
+      fade: false,
+      texts: [],
+    };
+    const primitives = buttonPrimitives(button, false);
+    assert.equal(primitives.length, 1);
+    const [zone] = primitives;
+    if (zone.kind !== 'image') return assert.fail('zone attendue');
+    assert.deepEqual([zone.texture, zone.alpha, zone.editable?.section], ['', 0, button.section]);
   });
 
   it('non sélectionnée : DColor, TDColor, SBGDColor ; le choix affiché garde STColor', () => {

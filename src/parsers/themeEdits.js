@@ -45,6 +45,12 @@ const TEXT_RULES = Object.freeze({
   // Liste de choix : largeur du fond de la zone des choix, taille des textes.
   SBGW: { min: 0, max: 2000 },
   TextSize: { min: 1, max: 200 },
+  // Texte ajouté par le jeu à un bouton, écrit dans le thème (nombre de textes du bouton,
+  // couleur en composantes 0 à 1).
+  Texts: { min: 0, max: 20 },
+  ColR: { min: 0, max: 1, float: true },
+  ColG: { min: 0, max: 1, float: true },
+  ColB: { min: 0, max: 1, float: true },
 });
 
 /**

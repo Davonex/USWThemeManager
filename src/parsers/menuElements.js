@@ -58,6 +58,10 @@ const DEFAULT_REFLECTION_SPACING = 15;
  * @property {number} h  Hauteur : si les lignes dépassent, la taille diminue (0 = libre).
  * @property {string} text   Déjà traduit.
  * @property {string} [textId]  Valeur de `Text` dans le thème (identifiant de traduction).
+ * @property {Record<string, Record<string, string>>} [create]  Texte ajouté par le jeu à un
+ *   bouton qui n'en a pas (AddButtonText) : modifications qui l'écrivent dans le thème avec
+ *   ses valeurs actuelles (`Texts` du bouton, section `<Bouton>Text1`). L'éditeur les ajoute
+ *   avant la première modification de ce texte.
  * @property {Rgb01} color
  * @property {boolean} reflection
  * @property {number} reflectionSpacing
