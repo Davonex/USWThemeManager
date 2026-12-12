@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 318 tests au total avec l'écran Score à plusieurs joueurs) ; voir aussi § 8 bis à 8 octies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 335 tests au total avec la vérification des images) ; voir aussi § 8 bis à 8 octies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -485,7 +485,8 @@ sauf Actualiser les scores et Joker (mode Fête, noms des équipes).
     est remplacé en entier (copie complète à côté, puis échange).
   - Images `../Modern/…` des skins absentes à côté du thème copié : ajoutées au même endroit
     relatif (USDX les cherche par rapport au dossier du skin) ; introuvables ou hors du
-    dossier des thèmes : listées dans le compte rendu.
+    dossier des thèmes : listées dans le compte rendu, chacune avec sa gravité (voir
+    « Vérifier les images » ci-dessous).
   - Le jeu lit la liste des thèmes au démarrage : le relancer.
 - **Paramètres → Taille du texte** : Petite (10 px, d'origine), Moyenne, Grande, Très grande ;
   change `--ui-scale` (toute l'interface est en rem), mémorisée dans le navigateur.
@@ -494,6 +495,19 @@ sauf Actualiser les scores et Joker (mode Fête, noms des équipes).
   (`themeKey` dans `editState.js`), X / Y / H de la liste.
   Onglet Texte : taille des textes (`TextSize`) et couleur du choix affiché (`STColor`). Pas
   de police : TSelectSlide écrit toujours en police 0, style normal (`SetFontFamily(0)`).
+- **Thème → Vérifier les images…** (`GET /api/themes/:theme/image-check`,
+  `services/imageCheck.js`, `parsers/textureUsage.js`) : pour chaque skin, les images
+  manquantes avec leur gravité. Porte sur la **version enregistrée**.
+  - **À corriger** : utilisée par une section du thème ou de son BaseTheme (clés `Tex`,
+    `TexSBG`, `FadeTex`, `DTex`, `…Texture`, en suivant `Inherits` ; une section `Default…`
+    ne compte qu'à travers celles qui en héritent) ou chargée par le code du jeu (`Cursor`,
+    notes du chant, `Rating_0…7`, `ScoreLevel_*`, `SongCover`, `NoAvatar_P1…6`,
+    `ProgressBar`, `Picker`… relevé dans UGraphic.pas et les écrans). Écran déduit du
+    préfixe le plus long de la section (tableau du § 8 septies) ; aussi pour les écrans que
+    l'outil ne dessine pas. Une texture demandée mais absente du skin est aussi à corriger.
+  - **Sans effet** : déclarée dans le skin, mais rien ne la demande (ex. restes d'un ancien
+    skin).
+  - Noms de texture comparés en respectant la casse, comme `TSkin.GetTextureFileName`.
 
 ## 9. Limites connues
 
