@@ -139,7 +139,8 @@
     "colors": "Couleurs…",
     "fonts": "Polices du jeu…",
     "fontApply": "Police de tout le thème…",
-    "grid": "Grille…"
+    "grid": "Grille…",
+    "imageCheck": "Vérifier les images…"
   },
   "about": {
     "description": "Aperçu des thèmes d’UltraStar Deluxe.",
@@ -380,8 +381,47 @@
     "copied": "Le thème « {theme} » a été copié dans le dossier des thèmes du jeu.",
     "replaced": "Le thème « {theme} » a été remplacé dans le dossier des thèmes du jeu (ancienne version sauvegardée).",
     "added": "Images d'un autre thème, ajoutées à côté :",
-    "missing": "Images introuvables (le jeu ne les affichera pas) :",
+    "missing": "Images introuvables :",
     "restart": "Relance UltraStar Deluxe, puis choisis le thème dans Options → Thèmes.",
-    "readOnly": "Seul un thème du dossier de travail peut être copié : le jeu voit déjà ses propres thèmes."
+    "readOnly": "Seul un thème du dossier de travail peut être copié : le jeu voit déjà ses propres thèmes.",
+    "harmless": "sans effet"
+  },
+  "imageCheck": {
+    "title": "Images du thème",
+    "hint": "Version enregistrée du thème.",
+    "fix": "À corriger ({n}) : le jeu n'affichera pas ces images",
+    "harmless": "Sans effet ({n}) : rien ne les utilise",
+    "allFound": "Toutes les images sont trouvées.",
+    "undeclared": "absente du skin",
+    "skin": "Skin {name}"
+  },
+  "gameScreens": {
+    "all": "Tous les écrans",
+    "loading": "Chargement",
+    "main": "Menu principal",
+    "name": "Noms des joueurs",
+    "songSelection": "Choix des chansons",
+    "sing": "Chant",
+    "score": "Score",
+    "highScores": "Meilleurs scores",
+    "options": "Options",
+    "optionsSub": "Sous-écrans d'options",
+    "stats": "Statistiques",
+    "about": "À propos",
+    "jukebox": "Jukebox",
+    "jukeboxPlaylist": "Jukebox : playlist",
+    "editor": "Éditeur",
+    "party": "Mode Fête",
+    "partyTournament": "Tournoi",
+    "popupCheck": "Fenêtre de question",
+    "popupError": "Fenêtre d'erreur",
+    "popupSearch": "Recherche",
+    "popupSongMenu": "Menu de la chanson",
+    "popupPause": "Pause",
+    "popupHelp": "Aide",
+    "popupInsertUser": "Nouvel utilisateur",
+    "popupSendScore": "Envoi du score",
+    "popupScoreDownload": "Téléchargement des scores",
+    "other": "Autre"
   }
 }

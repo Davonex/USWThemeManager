@@ -42,6 +42,8 @@ import {
 import { setGameFonts } from './fontRegistry.js';
 import { snapDrag } from './grid.js';
 import { initI18n, onLanguageChange, t } from './i18n.js';
+import { openImageCheck } from './imageCheck.js';
+import { describeUses } from './imageCheckText.js';
 import { clearImageCache, drawPreview, USDX_HEIGHT, USDX_WIDTH } from './previewCanvas.js';
 import { renderPalette, renderWarningCount, renderWarnings } from './previewInfo.js';
 import { initScreenTabs } from './screenTabs.js';
@@ -855,6 +857,8 @@ function updateEditButtons() {
   const gameCopy = buttonById('menu-game-copy');
   gameCopy.disabled = isSaving || !canWrite;
   gameCopy.title = preview && !canWrite ? t('gameCopy.readOnly') : '';
+  // Vérifier les images : tout thème affiché (porte sur sa version enregistrée).
+  buttonById('menu-image-check').disabled = !preview;
   if (isDirty) {
     clearTimeout(statusTimer);
     setStatus(t('edit.unsaved'), true);
@@ -1168,9 +1172,10 @@ function fillImageList(titleId, listId, title, images) {
 }
 
 /**
- * Compte rendu de la copie.
+ * Compte rendu de la copie. Chaque image introuvable dit si c'est grave : les écrans qui
+ * l'utilisent, ou « sans effet ».
  * @param {{ theme: string, replaced: boolean, addedImages: string[],
- *   missingImages: string[] }} result
+ *   missingImages: import('./api.js').MissingImage[] }} result
  */
 function showGameCopyResult(result) {
   showGameCopyMode('result');
@@ -1183,7 +1188,10 @@ function showGameCopyResult(result) {
     'game-copy-missing',
     'game-copy-missing-list',
     t('gameCopy.missing'),
-    result.missingImages,
+    result.missingImages.map(
+      ({ file, verdict, uses }) =>
+        `${file} — ${verdict === 'fix' ? describeUses(uses, t) : t('gameCopy.harmless')}`,
+    ),
   );
   gameCopyDialog.show();
 }
@@ -1264,6 +1272,9 @@ async function submitSaveAs(event) {
 editButtons.save.addEventListener('click', save);
 editButtons.saveAs.addEventListener('click', openSaveAs);
 buttonById('menu-game-copy').addEventListener('click', testInGame);
+buttonById('menu-image-check').addEventListener('click', () => {
+  if (preview) openImageCheck(preview.theme).catch(showError);
+});
 byId('save-as-form').addEventListener('submit', (event) =>
   submitSaveAs(/** @type {SubmitEvent} */ (event)),
 );

@@ -49,6 +49,9 @@
             data-i18n="menu.fonts">Game fonts…</button></li>
           <li><button id="menu-font-apply" type="button" class="dropdown-item"
             data-i18n="menu.fontApply">Font for the whole theme…</button></li>
+          <li><hr class="dropdown-divider" /></li>
+          <li><button id="menu-image-check" type="button" class="dropdown-item" disabled
+            data-i18n="menu.imageCheck">Check images…</button></li>
         </ul>
       </div>
       <div class="dropdown">
@@ -1018,6 +1021,37 @@
               data-i18n="edit.create">Create</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Vérifier les images : images manquantes des skins et leur gravité -->
+    <div
+      id="image-check-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="image-check-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 id="image-check-title" class="modal-title fs-5" data-i18n="imageCheck.title">
+              Theme images
+            </h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+              data-i18n-aria-label="about.close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="edit-hint mb-2" data-i18n="imageCheck.hint">Saved version of the theme.</p>
+            <!-- Rempli par imageCheck.js -->
+            <div id="image-check-body"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-save" data-bs-dismiss="modal"
+              data-i18n="gameCopy.ok">OK</button>
+          </div>
+        </div>
       </div>
     </div>
 

@@ -868,6 +868,13 @@ html {
   display: none;
 }
 
+/* Vérifier les images : la fenêtre défile, la liste garde toute sa hauteur. */
+.image-check-list {
+  margin-bottom: 0.75rem;
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
 .warning-text {
   color: var(--fausse-note);
 }

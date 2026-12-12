@@ -139,7 +139,8 @@
     "colors": "Colors…",
     "fonts": "Game fonts…",
     "fontApply": "Font for the whole theme…",
-    "grid": "Grid…"
+    "grid": "Grid…",
+    "imageCheck": "Check images…"
   },
   "about": {
     "description": "Preview of UltraStar Deluxe themes.",
@@ -380,8 +381,47 @@
     "copied": "The theme “{theme}” has been copied to the game's themes folder.",
     "replaced": "The theme “{theme}” has been replaced in the game's themes folder (old version backed up).",
     "added": "Images from another theme, added next to it:",
-    "missing": "Images not found (the game will not show them):",
+    "missing": "Images not found:",
     "restart": "Restart UltraStar Deluxe, then choose the theme in Options → Themes.",
-    "readOnly": "Only a theme of the working folder can be copied: the game already sees its own themes."
+    "readOnly": "Only a theme of the working folder can be copied: the game already sees its own themes.",
+    "harmless": "no effect"
+  },
+  "imageCheck": {
+    "title": "Theme images",
+    "hint": "Saved version of the theme.",
+    "fix": "To fix ({n}): the game will not show these images",
+    "harmless": "No effect ({n}): nothing uses them",
+    "allFound": "All images were found.",
+    "undeclared": "not in the skin",
+    "skin": "Skin {name}"
+  },
+  "gameScreens": {
+    "all": "All screens",
+    "loading": "Loading",
+    "main": "Main menu",
+    "name": "Player names",
+    "songSelection": "Song selection",
+    "sing": "Singing",
+    "score": "Score",
+    "highScores": "High scores",
+    "options": "Options",
+    "optionsSub": "Option sub-screens",
+    "stats": "Statistics",
+    "about": "About",
+    "jukebox": "Jukebox",
+    "jukeboxPlaylist": "Jukebox: playlist",
+    "editor": "Editor",
+    "party": "Party mode",
+    "partyTournament": "Tournament",
+    "popupCheck": "Question popup",
+    "popupError": "Error popup",
+    "popupSearch": "Search",
+    "popupSongMenu": "Song menu",
+    "popupPause": "Pause",
+    "popupHelp": "Help",
+    "popupInsertUser": "New user",
+    "popupSendScore": "Score upload",
+    "popupScoreDownload": "Score download",
+    "other": "Other"
   }
 }

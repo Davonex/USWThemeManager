@@ -270,11 +270,37 @@ export const saveThemeAs = (theme, name, edits, skinChange) =>
   });
 
 /**
+ * Endroit où une texture est utilisée (section null : chargée par le code du jeu).
+ * @typedef {{ screen: string, section: string | null }} TextureUse
+ */
+
+/**
+ * Image signalée par « Vérifier les images » (file null : demandée mais absente du skin).
+ * @typedef {object} ImageCheckItem
+ * @property {string} texture
+ * @property {string | null} file
+ * @property {'fix' | 'harmless'} verdict
+ * @property {TextureUse[]} uses
+ */
+
+/**
+ * Image introuvable du compte rendu de « Tester dans le jeu », avec sa gravité.
+ * @typedef {{ file: string, verdict: 'fix' | 'harmless', uses: TextureUse[] }} MissingImage
+ */
+
+/**
+ * « Vérifier les images » : images manquantes de chaque skin (version enregistrée).
+ * @param {string} theme
+ * @returns {Promise<{ data: { skins: Array<{ skin: string, images: ImageCheckItem[] }> } }>}
+ */
+export const getImageCheck = (theme) => getJson(`/themes/${encodeURIComponent(theme)}/image-check`);
+
+/**
  * « Tester dans le jeu » : copie le thème enregistré dans le dossier des thèmes du jeu.
  * @param {string} theme
  * @param {boolean} replace  Remplacer le thème du même nom déjà présent (refus 409 sinon).
  * @returns {Promise<{ data: { theme: string, replaced: boolean, addedImages: string[],
- *   missingImages: string[] } }>}
+ *   missingImages: MissingImage[] } }>}
  */
 export const copyThemeToGame = (theme, replace) =>
   sendJson('POST', `/themes/${encodeURIComponent(theme)}/game-copy`, { replace });
