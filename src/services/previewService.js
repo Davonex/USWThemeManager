@@ -131,8 +131,9 @@ export const textureUrl = (theme, skin, texture) =>
  *   enregistrées, appliquées au texte du fichier comme le ferait l'enregistrement.
  * @param {import('../parsers/themeEdits.js').ThemeEdits} [skinEdits]  Idem pour le skin
  *   (fonds dans [Textures]).
- * @param {{ rating?: unknown }} [options]  `rating` : note montrée par l'écran Score (0 à 7,
- *   sinon la note par défaut).
+ * @param {{ rating?: unknown, players?: unknown }} [options]  Écran Score : `rating` = note
+ *   montrée (0 à 7, sinon la note par défaut), `players` = nombre de joueurs (1, 2, 3, 4 ou 6,
+ *   sinon 1).
  * @returns {Promise<ThemePreview>}
  */
 export async function buildPreview(
@@ -169,6 +170,7 @@ export async function buildPreview(
     translate,
     usedColors,
     rating: options.rating,
+    players: options.players,
   };
   // Textes de bouton masqués (Text vide) : valeur à remettre, lue dans les fichiers enregistrés.
   const savedResolver = createSectionResolver(theme.ini, base?.ini ?? null);

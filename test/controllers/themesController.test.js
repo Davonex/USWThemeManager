@@ -55,6 +55,43 @@ describe('API des thèmes', () => {
     assert.deepEqual(await ratingTextures(''), ['Rating_5']);
   });
 
+  /** @param {any} res @returns {string[]} Sections des images de note de l'écran Score. */
+  const ratingSections = (res) =>
+    res.json.data.screens.score.elements
+      .filter((/** @type {any} */ p) => p.editable?.kind === 'rating')
+      .map((/** @type {any} */ p) => p.editable.section);
+
+  it('GET /preview ?players= : disposition demandée, 1 joueur si la valeur est invalide', async () => {
+    const two = await request(app.baseUrl, '/api/themes/NouvelAn/preview?players=2');
+    assert.equal(two.status, 200);
+    assert.deepEqual(ratingSections(two), [
+      'ScoreStaticRatingPicture2',
+      'ScoreStaticRatingPicture3',
+    ]);
+    for (const query of ['?players=5', '?players=abc', '?players=', '?players=2&players=3', '']) {
+      const res = await request(app.baseUrl, `/api/themes/NouvelAn/preview${query}`);
+      assert.equal(res.status, 200, query);
+      assert.deepEqual(ratingSections(res), ['ScoreStaticRatingPicture1'], query);
+    }
+  });
+
+  it('POST /preview { players, edits } : disposition demandée avec les modifications', async () => {
+    const res = await request(app.baseUrl, '/api/themes/NouvelAn/preview', {
+      method: 'POST',
+      headers: { 'x-uswtm-request': '1' },
+      body: { players: 2, edits: { ScoreStaticRatingPicture3: { X: '600' } } },
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(ratingSections(res), [
+      'ScoreStaticRatingPicture2',
+      'ScoreStaticRatingPicture3',
+    ]);
+    const third = res.json.data.screens.score.elements.find(
+      (/** @type {any} */ p) => p.editable?.section === 'ScoreStaticRatingPicture3',
+    );
+    assert.equal(third.editable.x, 600);
+  });
+
   it('GET /preview : erreurs 400 / 404', async () => {
     const cases = [
       ['/api/themes/NouvelAn/preview?color=Champagne', 400, 'INVALID_COLOR_NAME'],

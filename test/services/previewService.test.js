@@ -45,6 +45,24 @@ describe('buildPreview', () => {
     assert.equal(result.scoreRatings[0], 'SING_SCORE_TONE_DEAF');
   });
 
+  it('nombre de joueurs de l’écran Score (options.players)', async () => {
+    const theme = /** @type {any} */ (library.findTheme('NouvelAn'));
+    const result = await buildPreview(
+      library,
+      theme,
+      theme.skins[0],
+      skinColorIndex('Brown'),
+      (id) => id,
+      {},
+      {},
+      { rating: 3, players: 2 },
+    );
+    const pictures = result.screens.score.elements?.flatMap((p) =>
+      p.kind === 'image' && p.editable?.kind === 'rating' ? [p.editable.texture] : [],
+    );
+    assert.deepEqual(pictures, ['Rating_3', 'Rating_2']);
+  });
+
   it('palette calculée à partir de la teinte', async () => {
     const result = await preview('NouvelAn', 'Brown');
     assert.equal(result.color, 'Brown');

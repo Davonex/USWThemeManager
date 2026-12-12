@@ -228,8 +228,9 @@ export function createThemesController(library, languages, fonts, writer, deploy
         translate ?? identity,
         edits,
         skinEdits,
-        // Note de l'écran Score : valeur invalide ou absente = note par défaut (ratingIndex).
-        { rating: params.rating },
+        // Écran Score : note et nombre de joueurs ; valeur invalide ou absente = valeur par
+        // défaut (ratingIndex, playerCount).
+        { rating: params.rating, players: params.players },
       );
       res.json({ data: { ...preview, fontNames: await fonts.names() } });
     },
