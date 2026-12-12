@@ -141,9 +141,9 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 4   | Écran **Chargement**                                                          | comparaison avec une capture du jeu             |
 | 5   | Écran **Menu principal**                                                      | idem                                            |
 | 6   | Écran **Options**                                                             | idem                                            |
-| 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | mesure de l'écart, réglages                     |
+| 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 308 tests au total avec les flèches du clavier) ; voir aussi § 8 bis à 8 octies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 318 tests au total avec l'écran Score à plusieurs joueurs) ; voir aussi § 8 bis à 8 octies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -218,7 +218,31 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   (dans le jeu, l'image est l'avatar du joueur, ou `NoAvatar_P1` du skin) ; onglet
   Organiser : position, largeur × hauteur (dessiné à cette taille), proportions, glisser.
 - Couleurs des joueurs P1Dark / P1Light / P1Lightest … P6 ajoutées à la table des couleurs.
-- Pas encore : affichages Échiquier et Liste, plusieurs joueurs, égaliseur, bulle des paroles.
+- **Score à plusieurs joueurs** : liste **Joueurs** (sous les écrans, Score seulement, comme
+  « Note affichée » : choix d'aperçu, jamais écrit ; 1 par défaut ; paramètre `players` de
+  l'aperçu, valeur invalide = 1). USDX propose 1, 2, 3, 4 ou 6 joueurs (`IPlayers`, UIni.pas),
+  et la disposition change complètement selon ce nombre. Il y a **5 dispositions** dans le
+  thème (UThemes.pas, `ThemeScoreLoad` ; UScreenScore.pas, `MapPlayersToPosition`) :
+
+  | Joueurs | Préfixe       | Numéros des sections       |
+  | ------- | ------------- | -------------------------- |
+  | 1       | aucun         | `…1`                       |
+  | 2       | aucun         | `…2`, `…3`                 |
+  | 3       | aucun         | `…4` à `…6`                |
+  | 4       | `ScoreFourP…` | `…1` à `…4`, un seul écran |
+  | 6       | `ScoreSixP…`  | `…1` à `…6`, un seul écran |
+
+  Sections concernées : `ScorePlayer<n>Static`, `…Text`, `…Avatar`, `ScoreTextName<n>`,
+  `ScoreTextScore<n>`, `ScoreStaticBox…<n>`, `ScoreStaticLevel…<n>`, `ScoreStaticBackLevel<n>`
+  et `ScoreStaticRatingPicture<n>` (`parsers/screens/scoreScreen.js`, `scoreLayout`). Les
+  avatars suivent la même numérotation (sur un seul écran, `ArrayStartModifier` y revient) ;
+  image `NoAvatar_P<joueur>`. Barres aux couleurs du **joueur** (P1 à P6), pas de sa place.
+  Notes d'exemple : le joueur 1 a la note choisie, chaque joueur suivant une de moins (après
+  « Casserole », on repart d'« Ultrastar »). Section absente (Modern à 6 joueurs : ni barres,
+  ni cases, ni image de note) : rien n'est dessiné, comme dans le jeu. En 4 et 6 joueurs avec
+  2 écrans (`Screens = 2`), le jeu utilise les dispositions 2 et 3 sur chaque écran : l'outil
+  se limite à un seul écran.
+- Pas encore : affichages Échiquier et Liste, égaliseur, bulle des paroles.
 - **Popups ajoutés** (onglet Popups, case « Afficher l'écran dessous ») :
   - **Fenêtre d'erreur** (`ErrorPopup…`, TScreenPopupError) par-dessus le menu principal,
     message « Chansons introuvables » (ERROR_NO_SONGS), titre MSG_ERROR_TITLE imposé au

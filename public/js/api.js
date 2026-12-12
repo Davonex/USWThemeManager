@@ -187,14 +187,16 @@ export const getGameLanguages = () => getJson('/languages');
  * @param {string} color
  * @param {string} lang  Langue du jeu ; vide = langue par défaut du serveur.
  * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
+ * @param {number} [players]  Nombre de joueurs de l'écran Score (1, 2, 3, 4 ou 6).
  * @returns {Promise<{ data: ThemePreview }>}
  */
-export const getPreview = (theme, skin, color, lang, rating) => {
+export const getPreview = (theme, skin, color, lang, rating, players) => {
   const query = new URLSearchParams({
     skin,
     color,
     ...(lang ? { lang } : {}),
     ...(rating === undefined ? {} : { rating: String(rating) }),
+    ...(players === undefined ? {} : { players: String(players) }),
   });
   return getJson(`/themes/${encodeURIComponent(theme)}/preview?${query}`);
 };
@@ -208,9 +210,10 @@ export const getPreview = (theme, skin, color, lang, rating) => {
  * @param {ThemeEdits} edits
  * @param {ThemeEdits} skinEdits  Fonds changés (section Textures du skin).
  * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
+ * @param {number} [players]  Nombre de joueurs de l'écran Score (1, 2, 3, 4 ou 6).
  * @returns {Promise<{ data: ThemePreview }>}
  */
-export const getEditedPreview = (theme, skin, color, lang, edits, skinEdits, rating) =>
+export const getEditedPreview = (theme, skin, color, lang, edits, skinEdits, rating, players) =>
   sendJson('POST', `/themes/${encodeURIComponent(theme)}/preview`, {
     skin,
     color,
@@ -218,6 +221,7 @@ export const getEditedPreview = (theme, skin, color, lang, edits, skinEdits, rat
     edits,
     skinEdits,
     ...(rating === undefined ? {} : { rating }),
+    ...(players === undefined ? {} : { players }),
   });
 
 /**

@@ -125,6 +125,8 @@ let showUnder = false;
  * thème. 5 = DEFAULT_RATING de src/parsers/screens/scoreScreen.js (« Chanteur vedette »).
  */
 let scoreRating = 5;
+/** Écran « Score » : nombre de joueurs montré (1, 2, 3, 4 ou 6), choix d'aperçu comme la note. */
+let scorePlayers = 1;
 let backgroundsKey = '';
 
 // ---------- Aperçu ----------
@@ -159,6 +161,7 @@ function fillScoreRatings(labels) {
     );
   }
   select.value = String(scoreRating);
+  selectById('score-players').value = String(scorePlayers);
 }
 
 function renderScreen() {
@@ -250,8 +253,9 @@ async function loadPreview({ theme, skin, color, lang }) {
           session.edits(),
           session.skinEdits(),
           scoreRating,
+          scorePlayers,
         )
-      : await getPreview(theme, skin, color, lang, scoreRating);
+      : await getPreview(theme, skin, color, lang, scoreRating, scorePlayers);
     if (id !== requestId) return;
     preview = data;
     session.setCreations(creationsOf(data));
@@ -1583,6 +1587,11 @@ for (const id of ['edit-button-image-import', 'edit-rating-import']) {
 // Note de l'écran Score : un choix d'aperçu, les modifications en attente sont gardées.
 selectById('score-rating').addEventListener('change', (event) => {
   scoreRating = Number(/** @type {HTMLSelectElement} */ (event.target).value);
+  loadPreview(selectors.current());
+});
+// Nombre de joueurs de l'écran Score : idem, la disposition du thème pour ce nombre.
+selectById('score-players').addEventListener('change', (event) => {
+  scorePlayers = Number(/** @type {HTMLSelectElement} */ (event.target).value);
   loadPreview(selectors.current());
 });
 backgroundImportFile.addEventListener('change', () => {

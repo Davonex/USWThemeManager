@@ -417,10 +417,20 @@
           </label>
           </div>
         </div>
-        <!-- Écran « Score » : note montrée (texte, barres et image suivent) ; rien n'est écrit -->
+        <!-- Écran « Score » : note montrée (texte, barres et image suivent) et nombre de joueurs
+             (disposition du thème pour ce nombre) ; rien n'est écrit -->
         <div id="score-rating-field" class="score-rating" hidden>
           <label class="form-label mb-0" for="score-rating" data-i18n="screens.scoreRating">Rating</label>
           <select id="score-rating" class="form-select form-select-sm"></select>
+          <label class="form-label mb-0" for="score-players" data-i18n="screens.scorePlayers">Players</label>
+          <!-- Nombres de joueurs d'USDX : PLAYER_COUNTS de src/parsers/screens/scoreScreen.js -->
+          <select id="score-players" class="form-select form-select-sm">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="6">6</option>
+          </select>
         </div>
       </aside>
 
