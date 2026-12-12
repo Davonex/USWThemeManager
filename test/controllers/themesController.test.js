@@ -168,4 +168,20 @@ describe('API des thèmes', () => {
       assert.equal(res.status, 404, texture);
     }
   });
+
+  it('GET /image-check : verdicts par skin, sans chemin du disque', async () => {
+    const res = await request(app.baseUrl, '/api/themes/NouvelAn/image-check');
+    assert.equal(res.status, 200);
+    const [report] = res.json.data.skins;
+    assert.equal(report.skin, '2026');
+    const optionsBg = report.images.find((/** @type {any} */ i) => i.texture === 'OptionsBG');
+    assert.equal(optionsBg.verdict, 'fix');
+    assert.equal(res.text.includes(dirs.workDir), false);
+  });
+
+  it('GET /image-check : thème inconnu → 404', async () => {
+    const res = await request(app.baseUrl, '/api/themes/Inconnu/image-check');
+    assert.equal(res.status, 404);
+    assert.equal(res.json.error.code, 'THEME_NOT_FOUND');
+  });
 });

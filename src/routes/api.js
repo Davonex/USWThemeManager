@@ -17,11 +17,20 @@ import { createThemesController } from '../controllers/themesController.js';
  * @param {import('../services/themeWriter.js').ThemeWriter} deps.writer
  * @param {import('../services/colorSets.js').ColorSets} deps.colorSets
  * @param {import('../services/gameDeploy.js').GameDeploy} deps.deployer
+ * @param {import('../services/imageCheck.js').ImageCheck} deps.imageChecker
  * @returns {import('express').Router}
  */
-export function createApiRouter({ library, languages, fonts, writer, colorSets, deployer }) {
+export function createApiRouter({
+  library,
+  languages,
+  fonts,
+  writer,
+  colorSets,
+  deployer,
+  imageChecker,
+}) {
   const router = Router();
-  const themes = createThemesController(library, languages, fonts, writer, deployer);
+  const themes = createThemesController(library, languages, fonts, writer, deployer, imageChecker);
   const sets = createColorSetsController(colorSets);
 
   router.get('/health', getHealth);
@@ -33,6 +42,7 @@ export function createApiRouter({ library, languages, fonts, writer, colorSets, 
   router.put('/themes/:theme', themes.save);
   router.post('/themes/:theme/copies', themes.saveAs);
   router.post('/themes/:theme/game-copy', themes.gameCopy);
+  router.get('/themes/:theme/image-check', themes.imageCheck);
   router.post('/themes/:theme/font-change', themes.fontChange);
   router.post('/themes/:theme/pinned-edit', themes.pinnedEdit);
   router.get('/themes/:theme/skins/:skin/backgrounds', themes.backgrounds);

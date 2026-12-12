@@ -86,8 +86,9 @@ const identity = (/** @type {string} */ id) => id;
  * @param {import('../services/gameFonts.js').GameFonts} fonts
  * @param {import('../services/themeWriter.js').ThemeWriter} writer
  * @param {import('../services/gameDeploy.js').GameDeploy} deployer
+ * @param {import('../services/imageCheck.js').ImageCheck} imageChecker
  */
-export function createThemesController(library, languages, fonts, writer, deployer) {
+export function createThemesController(library, languages, fonts, writer, deployer, imageChecker) {
   /**
    * Exécute un enregistrement ; les refus prévus deviennent des réponses d'erreur.
    * @param {import('express').Response} res
@@ -395,6 +396,22 @@ export function createThemesController(library, languages, fonts, writer, deploy
       const found = await findThemeAndSkin(req, res, undefined);
       if (!found) return;
       await runWrite(res, () => deployer.deploy(found.theme, replace));
+    },
+
+    /**
+     * GET /api/themes/:theme/image-check — images manquantes de chaque skin, avec leur
+     * gravité (version enregistrée du thème).
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async imageCheck(req, res) {
+      await library.ensureLoaded();
+      const theme = library.findTheme(String(req.params.theme));
+      if (!theme) {
+        sendError(res, 404, 'THEME_NOT_FOUND', 'Theme not found');
+        return;
+      }
+      res.json({ data: { skins: await imageChecker.check(theme) } });
     },
 
     /**
