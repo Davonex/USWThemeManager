@@ -30,6 +30,7 @@ import {
 import { createColorPanel } from './colorPanel.js';
 import { createEditPanel } from './editPanel.js';
 import {
+  arrowStep,
   createEditSession,
   hitAt,
   ownTexture,
@@ -209,6 +210,10 @@ function drawCurrent() {
       );
       hits = raiseHits(boxes, ratings);
       showSelection();
+      // Déplacement au clavier : écrit et redessiné, la prochaine flèche repart de la nouvelle
+      // position ; encore en attente, son cadre reste à la position visée.
+      if (nudge?.timer) placeNudgeBox(nudge);
+      else nudge = null;
     })
     .catch(console.error);
 }
@@ -635,6 +640,7 @@ function usdxPoint(event) {
 
 /** @param {string | null} section */
 function selectText(section) {
+  flushNudge();
   panel.select(section);
   renderScreen();
 }
@@ -708,6 +714,18 @@ window.addEventListener('mouseup', () => {
     return;
   }
   skipClick = true;
+  commitMove(section, origin, dx, dy);
+});
+
+/**
+ * Écrit la nouvelle position d'un élément déplacé (souris ou clavier).
+ * @param {string} section
+ * @param {{ kind: 'image' | 'text', x: number, y: number }} origin  Position avant le geste.
+ * @param {number} dx
+ * @param {number} dy
+ * @returns {Promise<void>}
+ */
+async function commitMove(section, origin, dx, dy) {
   if (origin.kind === 'text') {
     // Texte : comme les champs X / Y du groupe « Position ».
     session.set(section, 'X', String(origin.x + dx));
@@ -715,9 +733,74 @@ window.addEventListener('mouseup', () => {
     updateEditButtons();
     schedulePreview();
   } else {
-    moveElement(section, origin.x + dx, origin.y + dy);
+    await moveElement(section, origin.x + dx, origin.y + dy);
   }
-});
+}
+
+/**
+ * Déplacement au clavier de l'élément sélectionné. Les flèches s'additionnent ; X et Y sont
+ * écrits `NUDGE_DELAY` ms après la dernière (pas une requête par touche maintenue). Le
+ * déplacement reste ouvert jusqu'au redessin de l'aperçu : une flèche appuyée entre-temps
+ * repart de la même origine (valeurs écrites absolues, jamais d'écart perdu).
+ * @type {{ section: string, origin: { kind: 'image' | 'text', x: number, y: number },
+ *   box: { x: number, y: number, w: number, h: number }, dx: number, dy: number,
+ *   timer: number } | null}
+ */
+let nudge = null;
+const NUDGE_DELAY = 400;
+
+/** @param {NonNullable<typeof nudge>} move */
+function placeNudgeBox(move) {
+  placeBox(selectionBox, { ...move.box, x: move.box.x + move.dx, y: move.box.y + move.dy });
+}
+
+/**
+ * @param {number} dx
+ * @param {number} dy
+ * @returns {boolean}  L'élément sélectionné peut se déplacer.
+ */
+function nudgeSelection(dx, dy) {
+  const section = panel.selected();
+  if (nudge && nudge.section !== section) flushNudge();
+  if (!nudge) {
+    const origin = section ? panel.position(section) : null;
+    const box = origin && section ? sectionBox(hits, section) : null;
+    if (!section || !origin || !box) return false;
+    nudge = { section, origin, box, dx: 0, dy: 0, timer: 0 };
+  }
+  const move = nudge;
+  move.dx += dx;
+  move.dy += dy;
+  placeNudgeBox(move);
+  clearTimeout(move.timer);
+  move.timer = window.setTimeout(() => {
+    move.timer = 0;
+    commitMove(move.section, move.origin, move.dx, move.dy);
+  }, NUDGE_DELAY);
+  return true;
+}
+
+/**
+ * Écrit tout de suite un déplacement au clavier en attente (changement de sélection,
+ * Enregistrer).
+ * @returns {Promise<void>}
+ */
+function flushNudge() {
+  const move = nudge;
+  if (!move?.timer) return Promise.resolve();
+  clearTimeout(move.timer);
+  move.timer = 0;
+  return commitMove(move.section, move.origin, move.dx, move.dy);
+}
+
+/**
+ * Les flèches déplacent l'élément seulement quand le focus n'est sur aucun contrôle (champ,
+ * liste, onglet, menu) : après un clic dans l'aperçu, le focus est sur la page.
+ * @param {EventTarget | null} target
+ */
+function isFreeFocus(target) {
+  return target === document.body || target === canvas;
+}
 
 canvas.addEventListener('click', (event) => {
   if (skipClick) {
@@ -1187,7 +1270,27 @@ document.addEventListener('keydown', (event) => {
   if (event.ctrlKey && event.key.toLowerCase() === 's') {
     event.preventDefault();
     // Pas pendant une fenêtre (ex. Ouvrir un thème : son choix n'est pas encore appliqué).
-    if (!editButtons.save.disabled && !document.querySelector('.modal.show')) save();
+    if (!document.querySelector('.modal.show')) {
+      // Un déplacement au clavier en attente fait partie de ce qu'on enregistre.
+      flushNudge().then(() => {
+        if (!editButtons.save.disabled) save();
+      });
+    }
+    return;
+  }
+  // Flèches : déplacer l'élément sélectionné (Maj : un pas de la grille).
+  const step = arrowStep(event.key, event.shiftKey, gridSettings.step);
+  if (
+    step &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.metaKey &&
+    !drag &&
+    isFreeFocus(event.target) &&
+    !document.querySelector('.modal.show') &&
+    nudgeSelection(step.dx, step.dy)
+  ) {
+    event.preventDefault();
     return;
   }
   // Ctrl+0 : aperçu ajusté à la zone centrale.

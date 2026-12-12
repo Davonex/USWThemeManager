@@ -255,7 +255,7 @@
     "buttonTexts": "Textes de ce bouton",
     "groupSizePosition": "Taille / Position",
     "keepRatio": "Conserver les proportions",
-    "dragHint": "On peut aussi faire glisser l’élément sélectionné dans l’aperçu.",
+    "dragHint": "On peut aussi faire glisser l’élément sélectionné dans l’aperçu, ou le déplacer avec les flèches du clavier après un clic dans l’aperçu (Maj : un pas de la grille).",
     "tabs": {
       "style": "Style",
       "text": "Texte",

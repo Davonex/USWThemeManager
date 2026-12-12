@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  arrowStep,
   availableTabs,
   chooseTab,
   createEditSession,
@@ -191,5 +192,24 @@ describe('editState — texte ajouté par le jeu', () => {
     session.setCreations(creations);
     session.set('MainText1', 'Size', '20');
     assert.deepEqual(session.edits(), { MainText1: { Size: '20' } });
+  });
+});
+
+describe('arrowStep', () => {
+  it('flèche seule : 1 unité dans sa direction', () => {
+    assert.deepEqual(arrowStep('ArrowLeft', false, 10), { dx: -1, dy: 0 });
+    assert.deepEqual(arrowStep('ArrowRight', false, 10), { dx: 1, dy: 0 });
+    assert.deepEqual(arrowStep('ArrowUp', false, 10), { dx: 0, dy: -1 });
+    assert.deepEqual(arrowStep('ArrowDown', false, 10), { dx: 0, dy: 1 });
+  });
+
+  it('Maj + flèche : un pas de la grille', () => {
+    assert.deepEqual(arrowStep('ArrowDown', true, 25), { dx: 0, dy: 25 });
+    assert.deepEqual(arrowStep('ArrowLeft', true, 10), { dx: -10, dy: 0 });
+  });
+
+  it('autre touche : rien', () => {
+    assert.equal(arrowStep('a', false, 10), null);
+    assert.equal(arrowStep('Enter', true, 10), null);
   });
 });

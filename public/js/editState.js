@@ -283,3 +283,26 @@ export function sectionBox(hits, section) {
   const bottom = Math.max(...boxes.map((box) => box.y + box.h));
   return { x: left, y: top, w: right - left, h: bottom - top };
 }
+
+/** Flèches du clavier → sens du déplacement. */
+const ARROW_DIRECTIONS = Object.freeze({
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+});
+
+/**
+ * Déplacement de l'élément sélectionné pour une touche : 1 unité du thème par flèche, un pas
+ * de la grille avec Maj (comme draw.io) ; null pour une autre touche.
+ * @param {string} key        `KeyboardEvent.key`
+ * @param {boolean} shiftKey
+ * @param {number} gridStep   Pas de la grille (coordonnées du thème).
+ * @returns {{ dx: number, dy: number } | null}
+ */
+export function arrowStep(key, shiftKey, gridStep) {
+  const direction = ARROW_DIRECTIONS[/** @type {keyof typeof ARROW_DIRECTIONS} */ (key)];
+  if (!direction) return null;
+  const distance = shiftKey ? gridStep : 1;
+  return { dx: direction[0] * distance, dy: direction[1] * distance };
+}

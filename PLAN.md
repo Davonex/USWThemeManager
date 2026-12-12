@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | mesure de l'écart, réglages                     |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 305 tests au total avec l’avatar du score) ; voir aussi § 8 bis à 8 octies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 308 tests au total avec les flèches du clavier) ; voir aussi § 8 bis à 8 octies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -304,6 +304,9 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   réglages sauf ceux propres aux boutons. Pas les images que l'aperçu recolore ou remplace
   (avatar du chant, fond du score de chant, copie remplie des barres de chargement). L'image
   de la note et l'avatar de l'écran Score ont leurs propres réglages (voir § 8 ter, Score).
+- **Flèches du clavier** (focus hors des champs, ex. après un clic dans l'aperçu) : déplacent
+  l'élément sélectionné de 1, Maj + flèche d'un pas de la grille ; X et Y écrits 0,4 s après la
+  dernière touche (écrits tout de suite avant un changement de sélection ou Ctrl+S).
 - Déplacement à la souris : glisser l'élément déjà sélectionné (bouton, image fixe ou texte) ;
   X et Y sont écrits au relâchement (boutons et images : même règle « ce seul élément » ;
   textes : comme les champs X / Y, relatifs au bouton pour un texte de bouton).

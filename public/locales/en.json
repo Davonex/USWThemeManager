@@ -255,7 +255,7 @@
     "buttonTexts": "Texts of this button",
     "groupSizePosition": "Size / Position",
     "keepRatio": "Keep proportions",
-    "dragHint": "You can also drag the selected element in the preview.",
+    "dragHint": "You can also drag the selected element in the preview, or move it with the arrow keys after clicking the preview (Shift: one grid step).",
     "tabs": {
       "style": "Style",
       "text": "Text",
