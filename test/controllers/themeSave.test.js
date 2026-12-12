@@ -147,7 +147,7 @@ describe('API d’enregistrement des thèmes', () => {
     });
     const main = preview.json.data.screens.main;
     assert.equal(main.file, '../Modern/[bg-main]blue.jpg');
-    assert.match(main.url, /\?file=\.\.%2FModern%2F%5Bbg-main%5Dblue\.jpg$/);
+    assert.match(main.url, /\?file=\.\.%2FModern%2F%5Bbg-main%5Dblue\.jpg&t=\d+$/);
     const image = await request(app.baseUrl, main.url);
     assert.equal(image.status, 200);
     const evil = await request(

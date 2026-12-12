@@ -4,6 +4,7 @@
  * thème, un skin et une teinte donnés.
  * @module services/previewService
  */
+import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { colorSignature } from '../parsers/colorSet.js';
 import { buildColorTable, toBytes } from '../parsers/colorTable.js';
@@ -334,19 +335,23 @@ async function resolveTextureUrl(library, theme, skin, texture, warnings) {
     warnings.push(themeWarning('VIDEO_TEXTURE', 'Video texture not previewed', { texture, file }));
     return null;
   }
-  if (!(await library.locateTexture(skin, file))) {
+  const located = await library.locateTexture(skin, file);
+  if (!located) {
     warnings.push(
       themeWarning('TEXTURE_FILE_NOT_FOUND', 'Texture file not found', { texture, file }),
     );
     return null;
   }
   const url = textureUrl(theme.header.name, skin.name, texture);
+  // &t= : date du fichier image. Une image remplacée sous le même nom (import d'une image
+  // d'élément) change d'adresse, sinon le navigateur garderait l'ancienne en mémoire.
+  const imageDate = `t=${Math.round((await stat(located)).mtimeMs)}`;
   // Fond changé dans l'éditeur, pas encore enregistré : l'image est désignée par son fichier.
   const savedSkin = library.findSkin(theme, skin.name) ?? skin;
   if (textureFile(savedSkin.skin, texture) !== file) {
-    return `${url}?file=${encodeURIComponent(file)}`;
+    return `${url}?file=${encodeURIComponent(file)}&${imageDate}`;
   }
   // ?v= : date du skin. Après un enregistrement l'adresse change, sinon le navigateur
   // garderait l'ancienne image en mémoire.
-  return `${url}?v=${Math.round(savedSkin.mtimeMs)}`;
+  return `${url}?v=${Math.round(savedSkin.mtimeMs)}&${imageDate}`;
 }

@@ -1,5 +1,7 @@
 // @ts-check
 import assert from 'node:assert/strict';
+import { utimes } from 'node:fs/promises';
+import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { skinColorIndex } from '../../src/parsers/skinFile.js';
 import { buildPreview } from '../../src/services/previewService.js';
@@ -73,14 +75,25 @@ describe('buildPreview', () => {
     });
   });
 
+  it('image remplacée sous le même nom : l’adresse change (pas d’image périmée)', async () => {
+    const before = (await preview('NouvelAn', 'Brown')).screens.main.url;
+    const file = path.join(dirs.workDir, 'NouvelAn', '[bg-main]2026.jpg');
+    const later = new Date('2027-01-01T00:00:00Z');
+    await utimes(file, later, later);
+    const after = (await preview('NouvelAn', 'Brown')).screens.main.url;
+    assert.notEqual(after, before);
+    assert.match(after ?? '', new RegExp(`&t=${later.getTime()}$`));
+  });
+
   it('fonds : image du skin, image de Modern via ../Modern, vidéo signalée', async () => {
     const { screens, warnings } = await preview('NouvelAn', 'Brown');
-    // ?v= : date du skin (l'adresse change après un enregistrement, pas d'image périmée).
+    // ?v= : date du skin (l'adresse change après un enregistrement, pas d'image périmée) ;
+    // &t= : date du fichier image (l'adresse change quand l'image est remplacée).
     assert.match(
       screens.main.url ?? '',
-      /^\/api\/themes\/NouvelAn\/skins\/2026\/textures\/MainBG\?v=\d+$/,
+      /^\/api\/themes\/NouvelAn\/skins\/2026\/textures\/MainBG\?v=\d+&t=\d+$/,
     );
-    assert.match(screens.loading.url ?? '', /\/textures\/LoadingBG\?v=\d+$/);
+    assert.match(screens.loading.url ?? '', /\/textures\/LoadingBG\?v=\d+&t=\d+$/);
     assert.equal(
       screens.main.file,
       '[bg-main]2026.jpg',
