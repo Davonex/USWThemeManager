@@ -62,6 +62,34 @@ const BUTTON_IMAGE_PREFIXES = Object.freeze({
   songMenuJukebox: 'popup-songmenu',
 });
 
+/**
+ * Début des sections des éléments de chaque écran ou popup (« OptionsButtonGame »,
+ * « SongJumptoStatic1 ») : retiré du nom proposé pour une image d'élément.
+ */
+const ELEMENT_SECTION_PREFIXES = Object.freeze({
+  loading: 'Loading',
+  main: 'Main',
+  options: 'Options',
+  song: 'SongRoulette',
+  sing: 'Sing',
+  score: 'Score',
+  quit: 'CheckPopup',
+  search: 'SongJumpto',
+  error: 'ErrorPopup',
+  pause: 'PausePopUp',
+  songMenu: 'SongMenu',
+  playlist: 'SongMenu',
+  songMenuMain: 'SongMenu',
+  songMenuMedley: 'SongMenu',
+  songMenuPlaylist: 'SongMenu',
+  songMenuPlaylistNew: 'SongMenu',
+  songMenuPlaylistLoad: 'SongMenu',
+  songMenuPlaylistDel: 'SongMenu',
+  songMenuPlaylistDelItem: 'SongMenu',
+  songMenuParty: 'SongMenu',
+  songMenuJukebox: 'SongMenu',
+});
+
 const MAX_NAME_LENGTH = 40;
 
 /**
@@ -109,4 +137,22 @@ export function suggestBackgroundName(fileName) {
     .replace(/^[^A-Za-z0-9]+/, '')
     .trimEnd();
   return name || 'image';
+}
+
+/**
+ * Nom proposé pour l'image d'un élément : sa texture sans le préfixe de section de l'écran
+ * (« OptionsButtonGameImg » → « ButtonGameImg », d'où « [options]ButtonGameImg.png »), puis
+ * les mêmes nettoyages que `suggestBackgroundName`. Texture d'un autre écran ou sans préfixe
+ * (« Rating_5 ») : gardée entière.
+ * @param {string} screen
+ * @param {string} texture
+ * @returns {string}
+ */
+export function suggestElementImageName(screen, texture) {
+  const prefix = Object.hasOwn(ELEMENT_SECTION_PREFIXES, screen)
+    ? ELEMENT_SECTION_PREFIXES[/** @type {keyof typeof ELEMENT_SECTION_PREFIXES} */ (screen)]
+    : '';
+  const isPrefixed = prefix !== '' && texture.toLowerCase().startsWith(prefix.toLowerCase());
+  // Extension factice : suggestBackgroundName retire ce qui suit le dernier point.
+  return suggestBackgroundName(`${isPrefixed ? texture.slice(prefix.length) : texture}.png`);
 }

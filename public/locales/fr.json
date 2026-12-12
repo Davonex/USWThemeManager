@@ -287,9 +287,10 @@
   "buttonImageImport": {
     "title": "Importer une image de bouton",
     "file": "Fichier image (.png)",
-    "help": "L'image PNG est copiée dans le dossier du skin, puis utilisée par cet élément seulement. La transparence est conservée.",
+    "help": "L'image PNG est copiée dans le dossier du skin, puis utilisée par cet élément seulement. La transparence est conservée. Une image du même nom est remplacée ; l'ancienne est sauvegardée.",
     "done": "Image « {file} » importée pour {section}. Clique sur Enregistrer pour écrire la modification.",
-    "reused": "Image « {file} » déjà présente dans le dossier du skin : elle est réutilisée pour {section}. Clique sur Enregistrer pour écrire la modification."
+    "reused": "Image « {file} » déjà présente dans le dossier du skin : elle est réutilisée pour {section}. Clique sur Enregistrer pour écrire la modification.",
+    "replaced": "Image « {file} » remplacée pour {section} (ancienne version sauvegardée). Clique sur Enregistrer pour écrire la modification."
   },
   "fonts": {
     "importOpen": "Importer une police…",

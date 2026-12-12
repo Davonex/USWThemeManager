@@ -26,6 +26,7 @@ import {
   buttonImagePrefix,
   MAX_BACKGROUND_BYTES,
   suggestBackgroundName,
+  suggestElementImageName,
 } from './backgroundName.js';
 import { createColorPanel } from './colorPanel.js';
 import { createEditPanel } from './editPanel.js';
@@ -475,6 +476,8 @@ function openImageImport(section) {
   }
   backgroundImportFile.accept = isButton ? '.png' : '.png,.jpg,.jpeg';
   /** @type {HTMLFormElement} */ (byId('background-import-form')).reset();
+  // Image d'élément : nom tiré de l'élément (« [options]ButtonGameImg.png »), modifiable.
+  if (isButton) backgroundImportName.value = elementImageName(section);
   byId('background-import-error').textContent = '';
   const note = isButton ? buttonImportNoteId(section) : 'edit-background-import-note';
   byId(note).textContent = '';
@@ -482,6 +485,18 @@ function openImageImport(section) {
   else importNoteKey = '';
   showBackgroundFinalName();
   backgroundImportDialog.show();
+}
+
+/**
+ * Nom proposé pour l'image d'un élément : sa texture (celle de la note, ou la texture propre
+ * créée pour lui) sans le préfixe de l'écran.
+ * @param {string} section
+ */
+function elementImageName(section) {
+  const kind = panel.imageKind(section) ?? 'button';
+  const texture =
+    kind === 'rating' ? (panel.editable(section)?.texture ?? '') : ownTexture(kind, section);
+  return suggestElementImageName(activeScreen(), texture);
 }
 
 /** Nom final affiché : `[préfixe]nom.ext`, l'extension suivant le type du fichier choisi. */
@@ -583,9 +598,15 @@ async function submitButtonImage(section, name, data) {
   backgroundImportDialog.hide();
   backgroundsKey = '';
   await loadBackgrounds();
+  // Fichier remplacé : même nom, nouveau contenu ; l'aperçu ne doit pas garder l'ancienne image.
+  if (result.replaced) clearImageCache();
   await setButtonImage(section, panel.imageKind(section) ?? 'button', result.value);
   buttonImportNoteKey = `${preview.theme}|${preview.skin}|${section}`;
-  const message = result.reused ? 'buttonImageImport.reused' : 'buttonImageImport.done';
+  const message = result.replaced
+    ? 'buttonImageImport.replaced'
+    : result.reused
+      ? 'buttonImageImport.reused'
+      : 'buttonImageImport.done';
   byId(buttonImportNoteId(section)).textContent = t(message, {
     file: result.value,
     section,
@@ -1607,7 +1628,8 @@ selectById('score-players').addEventListener('change', (event) => {
 });
 backgroundImportFile.addEventListener('change', () => {
   const file = backgroundImportFile.files?.[0];
-  if (file) backgroundImportName.value = suggestBackgroundName(file.name);
+  // Fond seulement : le nom d'une image d'élément vient de l'élément, pas du fichier.
+  if (file && !importSection) backgroundImportName.value = suggestBackgroundName(file.name);
   showBackgroundFinalName();
 });
 backgroundImportName.addEventListener('input', showBackgroundFinalName);

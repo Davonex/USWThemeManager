@@ -287,9 +287,10 @@
   "buttonImageImport": {
     "title": "Import a button image",
     "file": "Image file (.png)",
-    "help": "The PNG image is copied into the skin folder, then used by this element only. Transparency is kept.",
+    "help": "The PNG image is copied into the skin folder, then used by this element only. Transparency is kept. An image with the same name is replaced; the old one is backed up.",
     "done": "Image “{file}” imported for {section}. Click Save to write the change.",
-    "reused": "Image “{file}” was already in the skin folder: it is reused for {section}. Click Save to write the change."
+    "reused": "Image “{file}” was already in the skin folder: it is reused for {section}. Click Save to write the change.",
+    "replaced": "Image “{file}” replaced for {section} (old version backed up). Click Save to write the change."
   },
   "fonts": {
     "importOpen": "Import a font…",

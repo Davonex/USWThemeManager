@@ -372,14 +372,15 @@ export const importBackground = (theme, skin, screen, name, data) =>
 /**
  * Importe une image PNG (en base64) pour un bouton ou une image fixe : copiée dans le dossier
  * du skin sous `[<écran ou popup>]<nom>.png`. `value` est le nom du fichier ; `reused` : un
- * fichier identique existait déjà, il est réutilisé.
+ * fichier identique existait déjà, il est réutilisé ; `replaced` : un fichier de même nom au
+ * contenu différent a été remplacé (l'ancien est dans les sauvegardes).
  * @param {string} theme
  * @param {string} skin
  * @param {string} screen
  * @param {string} name  Nom choisi, sans préfixe ni extension.
  * @param {string} data  Fichier PNG en base64.
  * @returns {Promise<{ data: { value: string, width: number, height: number,
- *   reused: boolean } }>}
+ *   reused: boolean, replaced: boolean } }>}
  */
 export const importButtonImage = (theme, skin, screen, name, data) =>
   sendJson(
