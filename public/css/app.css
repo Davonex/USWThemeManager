@@ -273,6 +273,17 @@ html {
     color var(--sweep-duration) ease-out;
 }
 
+/* Groupe d'onglets dans la liste (ex. modes du menu de la chanson) : titre et retrait. */
+.screen-list-heading {
+  margin: 0.5rem 0 0;
+  font-size: var(--text-small);
+  color: var(--coulisse);
+}
+
+.screen-tab-sub {
+  margin-inline-start: 0.75rem;
+}
+
 .screen-tab:hover {
   color: var(--balayage);
 }

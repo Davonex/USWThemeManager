@@ -61,7 +61,7 @@ describe('editState', () => {
     assert.deepEqual(availableTabs('text'), ['text', 'arrange']);
     assert.deepEqual(availableTabs('button'), ['style', 'text', 'arrange']);
     assert.deepEqual(availableTabs('static'), ['style', 'arrange']);
-    assert.deepEqual(availableTabs('selectSlide'), ['style', 'arrange']);
+    assert.deepEqual(availableTabs('selectSlide'), ['style', 'text', 'arrange']);
   });
 
   it('themeKey : liste de choix → clés du fond de la zone des choix ; boutons inchangés', () => {

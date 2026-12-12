@@ -73,6 +73,8 @@ const PINNED_KEYS = new Set([
   'SBGColor',
   'SBGDColor',
   'SBGW',
+  'TextSize',
+  'STColor',
 ]);
 
 /** Textes affichés tels quels quand aucun fichier de langue n'est disponible. */

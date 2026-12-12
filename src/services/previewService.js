@@ -19,9 +19,9 @@ import { buildScoreScene } from '../parsers/screens/scoreScreen.js';
 import { buildSearchPopupScene, SEARCH_DIALOG_SECTION } from '../parsers/screens/searchPopup.js';
 import { buildSingScene } from '../parsers/screens/singScreen.js';
 import {
-  buildPlaylistPopupScene,
-  buildSongMenuPopupScene,
+  buildSongMenuModeScene,
   SONG_MENU_DIALOG_SECTION,
+  SONG_MENU_MODES,
 } from '../parsers/screens/songMenuPopup.js';
 import { buildSongScene } from '../parsers/screens/songScreen.js';
 import { createSectionResolver, readInherited } from '../parsers/sectionResolver.js';
@@ -46,8 +46,17 @@ const SCENE_BUILDERS = Object.freeze({
   search: buildSearchPopupScene,
   error: buildErrorPopupScene,
   pause: buildPausePopupScene,
-  songMenu: buildSongMenuPopupScene,
-  playlist: buildPlaylistPopupScene,
+  // Menu de la chanson : un écran par mode (songMenu, playlist, songMenuMain…).
+  ...Object.fromEntries(
+    Object.keys(SONG_MENU_MODES).map((screen) => [
+      screen,
+      (/** @type {import('../parsers/menuElements.js').ThemeContext} */ context) =>
+        buildSongMenuModeScene(
+          context,
+          /** @type {import('../parsers/screens/songMenuPopup.js').SongMenuScreen} */ (screen),
+        ),
+    ]),
+  ),
 });
 
 /**
@@ -189,13 +198,22 @@ export async function buildPreview(
   }
   // Fond des fenêtres : texture du skin, modifiable comme un fond. Celle de « Erreur » vient
   // de [CheckPopupStatic1] dans Modern : même image que la fenêtre de question.
-  for (const [screen, section, usedBy] of /** @type {const} */ ([
+  /** @type {[keyof typeof SCREEN_SECTIONS, string, 'question' | 'search' | 'songMenu'][]} */
+  const dialogs = [
     ['quit', 'CheckPopupStatic1', 'question'],
     ['search', SEARCH_DIALOG_SECTION, 'search'],
     ['error', ERROR_DIALOG_SECTION, 'question'],
-    ['songMenu', SONG_MENU_DIALOG_SECTION, 'songMenu'],
-    ['playlist', SONG_MENU_DIALOG_SECTION, 'songMenu'],
-  ])) {
+    // Tous les modes du menu de la chanson : la même fenêtre.
+    ...Object.keys(SONG_MENU_MODES).map(
+      (screen) =>
+        /** @type {[keyof typeof SCREEN_SECTIONS, string, 'songMenu']} */ ([
+          screen,
+          SONG_MENU_DIALOG_SECTION,
+          'songMenu',
+        ]),
+    ),
+  ];
+  for (const [screen, section, usedBy] of dialogs) {
     const texture = dialogTexture(resolver, section);
     screens[screen].dialog = texture
       ? { texture, file: textureFile(skin.skin, texture), usedBy }

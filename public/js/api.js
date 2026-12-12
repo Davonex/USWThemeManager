@@ -127,6 +127,8 @@ export const getHealth = () => getJson('/health');
  * @property {boolean} fade
  * @property {{ section: string, textId: string, restore: string }[]} texts  `textId` vide :
  *   texte masqué ; `restore` : valeur à remettre pour le réafficher.
+ * @property {{ size: number, colorName: string } | null} optionText  Liste de choix : taille
+ *   des textes (`TextSize`) et couleur du choix affiché (`STColor`) ; null ailleurs.
  */
 
 /**

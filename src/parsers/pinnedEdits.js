@@ -31,6 +31,7 @@ const DEFAULTS = {
   Alpha: () => '1',
   TypeSBG: () => 'Plain',
   SBGW: () => '400',
+  TextSize: () => '30',
 };
 
 /**

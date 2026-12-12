@@ -110,7 +110,7 @@ const TABS_BY_KIND = Object.freeze({
   text: ['text', 'arrange'],
   button: ['style', 'text', 'arrange'],
   static: ['style', 'arrange'],
-  selectSlide: ['style', 'arrange'],
+  selectSlide: ['style', 'text', 'arrange'],
 });
 
 /**

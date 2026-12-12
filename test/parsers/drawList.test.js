@@ -169,6 +169,7 @@ describe('selectSlidePrimitives', () => {
     oneItemOnly: true,
     sbgColorName: '',
     sbgDColorName: '',
+    stColorName: '',
     colors: {
       main: pair([1, 0, 0], [0.5, 0, 0]),
       caption: pair([0, 1, 0], [0, 0.5, 0]),
@@ -210,7 +211,7 @@ describe('selectSlidePrimitives', () => {
 
   it('zone des choix et flèches modifiables (clés SBG), pas l’image de gauche ni les textes', () => {
     const primitives = selectSlidePrimitives(
-      { ...slide, sbgColorName: 'Blue', sbgDColorName: 'Gray' },
+      { ...slide, sbgColorName: 'Blue', sbgDColorName: 'Gray', stColorName: 'White' },
       { isSelected: false, option: 'Titre', hasPrevious: true, hasNext: true },
     );
     assert.deepEqual(
@@ -234,6 +235,8 @@ describe('selectSlidePrimitives', () => {
       ],
       ['selectSlide', 'Slide', 'Zone', 'transparent', 'Blue', 'Gray', 100, 50, 200, 30],
     );
+    // Textes : taille et couleur du choix réglables, pas la police (toujours la police 0).
+    assert.deepEqual(zone.editable.optionText, { size: 20, colorName: 'White' });
   });
 
   it('sans fond de zone des choix : rien de modifiable', () => {

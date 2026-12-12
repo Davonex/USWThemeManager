@@ -221,8 +221,15 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
     `[SongMenuSelectSlide3]` à la place du bouton 3 ; playlist d'exemple « Favoris »). Les
     listes de choix sont lues par `readSelectSlide` et dessinées par `selectSlidePrimitives`
     (fond SBG, flèches, libellé, choix centré), comme TSelectSlide.
-  - Images importées : préfixes `[popup-error]`, `[popup-songmenu]`, `[popup-pause]`,
-    `[popup-playlist]`.
+  - **Autres modes du menu de la chanson** (groupe « Menu de la chanson (touche M) ») :
+    Principal, Medley, Playlist, Nouvelle playlist, Ouvrir une playlist, Supprimer la
+    playlist, Retirer de la playlist, Fête, Jukebox. Table `SONG_MENU_MODES`
+    (songMenuPopup.js) : titre, boutons visibles et leurs textes, liste des playlists,
+    élément sélectionné (Interaction), dans le cas le plus courant (medley commencé, au moins
+    une playlist, pas d'onglets de catégories, aucune playlist ouverte). « Actualiser les
+    scores » n'est pas montré (dépend des comptes en ligne).
+  - Images importées : préfixes `[popup-error]`, `[popup-songmenu]` (tous les modes du menu
+    sauf « Ajouter à une playlist »), `[popup-pause]`, `[popup-playlist]`.
 
 ## 8 quater. Disposition du mode édition
 
@@ -389,7 +396,7 @@ conversion, ouverture, édition.
 | Question (Oui / Non, ex. quitter)    | `CheckPopup`         | UScreenPopup (Check)         | ✓     |
 | Erreur, et Information (5)           | `ErrorPopup`         | UScreenPopup (Error, Info)   | ✓     |
 | Recherche (touche J)                 | `SongJumpto`         | UScreenSongJumpto            | ✓     |
-| Menu de la chanson, touche M (6)     | `SongMenu`           | UScreenSongMenu              | ✓ (2) |
+| Menu de la chanson, touche M (6)     | `SongMenu`           | UScreenSongMenu              | ✓     |
 | Pause pendant le chant               | `PausePopUpStatic`   | UScreenSingView              | ✓     |
 | Aide (F1, volumes)                   | `HelpPopup`          | UScreenPopup (Help)          | —     |
 | Nouvel utilisateur (scores en ligne) | `InsertUserPopup`    | UScreenPopup (InsertUser)    | —     |
@@ -397,8 +404,9 @@ conversion, ouverture, édition.
 | Téléchargement des scores            | `ScoreDownloadPopup` | UScreenPopup (ScoreDownload) | —     |
 
 (5) La fenêtre Information utilise les mêmes sections, avec le titre MSG_INFO_TITLE.
-(6) Modes : principal, Chanson ✓, Medley, Playlist, Ajouter à une playlist ✓, Nouvelle
-playlist, Charger / supprimer une playlist, Fête, Jukebox, Actualiser les scores.
+(6) Modes : tous dans l'outil (principal, Chanson, Medley, Playlist, Ajouter à une playlist,
+Nouvelle playlist, Ouvrir / supprimer une playlist, Retirer de la playlist, Fête, Jukebox),
+sauf Actualiser les scores et Joker (mode Fête, noms des équipes).
 
 ### Autres réglages du thème (hors écrans)
 
@@ -437,6 +445,8 @@ playlist, Charger / supprimer une playlist, Fête, Jukebox, Actualiser les score
 - **Listes de choix modifiables** (ex. liste des playlists) : clic sur la zone des choix ;
   panneau « Bouton » sur ses clés `TexSBG`, `TypeSBG`, `SBGColor`, `SBGDColor`, `SBGW`
   (`themeKey` dans `editState.js`), X / Y / H de la liste.
+  Onglet Texte : taille des textes (`TextSize`) et couleur du choix affiché (`STColor`). Pas
+  de police : TSelectSlide écrit toujours en police 0, style normal (`SetFontFamily(0)`).
 
 ## 9. Limites connues
 

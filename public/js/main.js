@@ -144,13 +144,13 @@ function renderScreen() {
   const screen = visiblePart(fullScreen);
   // Fenêtre par-dessus un écran (« Quitter », « Recherche ») : case « écran dessous ».
   byId('show-under-field').hidden = !fullScreen?.elements?.some((element) => element.under);
-  byId('status-screen').textContent = t(`screens.${screenId}`);
+  byId('status-screen').textContent = screenTitle(screenId);
   const message = preview ? t('preview.noBackground') : t('preview.noTheme');
   canvas.setAttribute(
     'aria-label',
     preview
       ? t('preview.canvasDescription', {
-          screen: t(`screens.${screenId}`),
+          screen: screenTitle(screenId),
           theme: preview.theme,
           skin: preview.skin,
           color: t(`colors.${preview.color}`),
@@ -247,6 +247,20 @@ function showWarnings(warnings) {
 function showError(error) {
   const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
   showWarnings([{ code, message: t(`errors.${code}`), params: {} }]);
+}
+
+/**
+ * Nom d'un écran pour la barre d'état et l'aperçu : un mode du menu de la chanson (onglet du
+ * groupe « Menu de la chanson ») porte aussi le nom du menu.
+ * @param {string} screenId
+ * @returns {string}
+ */
+function screenTitle(screenId) {
+  const name = t(`screens.${screenId}`);
+  const isSongMenuMode = document
+    .getElementById(`tab-${screenId}`)
+    ?.classList.contains('screen-tab-sub');
+  return isSongMenuMode ? t('screens.songMenuMode', { mode: name }) : name;
 }
 
 /** Polices du jeu (fonts.ini) : vraies polices dans l'aperçu, bouton d'import. */
@@ -1174,6 +1188,8 @@ const panel = createEditPanel(
     buttonType: selectById('edit-button-type'),
     buttonColor: selectById('edit-button-color'),
     buttonDColor: selectById('edit-button-dcolor'),
+    slideSize: /** @type {HTMLInputElement} */ (byId('edit-slide-size')),
+    slideColor: selectById('edit-slide-color'),
     buttonW: /** @type {HTMLInputElement} */ (byId('edit-button-w')),
     buttonH: /** @type {HTMLInputElement} */ (byId('edit-button-h')),
     buttonSelectW: /** @type {HTMLInputElement} */ (byId('edit-button-select-w')),

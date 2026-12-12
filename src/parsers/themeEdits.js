@@ -42,15 +42,16 @@ const TEXT_RULES = Object.freeze({
   Reflection: { min: 0, max: 1 },
   ReflectionSpacing: { min: 0, max: 2000 },
   Alpha: { min: 0, max: 1, float: true },
-  // Liste de choix : largeur du fond de la zone des choix.
+  // Liste de choix : largeur du fond de la zone des choix, taille des textes.
   SBGW: { min: 0, max: 2000 },
+  TextSize: { min: 1, max: 200 },
 });
 
 /**
  * Clés dont la valeur est un nom : couleur, texture du skin (liste de choix : fond de la zone
- * des choix, TexSBG / SBGColor / SBGDColor).
+ * des choix, TexSBG / SBGColor / SBGDColor ; couleur du choix affiché, STColor).
  */
-const NAME_KEYS = new Set(['Color', 'DColor', 'Tex', 'TexSBG', 'SBGColor', 'SBGDColor']);
+const NAME_KEYS = new Set(['Color', 'DColor', 'Tex', 'TexSBG', 'SBGColor', 'SBGDColor', 'STColor']);
 /** Clés d'un type d'image (bouton ou image fixe, fond de la zone des choix d'une liste). */
 const TYPE_KEYS = new Set(['Type', 'TypeSBG']);
 /** Type d'image d'un bouton. */

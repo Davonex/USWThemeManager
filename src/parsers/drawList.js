@@ -52,6 +52,9 @@ const FADE_TEXTURE_CUT = 0.9;
  * @property {number} reflectionSpacing
  * @property {number} alpha
  * @property {{ section: string, textId: string }[]} texts  Textes du bouton (sections).
+ * @property {{ size: number, colorName: string } | null} optionText  Liste de choix : taille
+ *   des textes (`TextSize`) et couleur du choix affiché (`STColor`). La police n'est pas
+ *   réglable : le jeu écrit toujours en police 0, style normal (TSelectSlide). null ailleurs.
  */
 
 /**
@@ -159,6 +162,7 @@ export function staticPrimitives(element, overrides = {}) {
               reflectionSpacing: element.reflectionSpacing,
               alpha: element.alpha,
               texts: [],
+              optionText: null,
             },
           }
         : {}),
@@ -245,6 +249,7 @@ function buttonInfo(button) {
     texts: button.texts.flatMap((text) =>
       text.section ? [{ section: text.section, textId: text.textId ?? '' }] : [],
     ),
+    optionText: null,
   };
 }
 
@@ -393,6 +398,7 @@ export function selectSlidePrimitives(slide, { isSelected, option, hasPrevious, 
     reflectionSpacing: 0,
     alpha: 1,
     texts: [],
+    optionText: { size: slide.textSize, colorName: slide.stColorName },
   };
   /** @type {Primitive[]} */
   const primitives = [

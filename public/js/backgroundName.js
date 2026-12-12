@@ -22,6 +22,15 @@ const BACKGROUND_PREFIXES = Object.freeze({
   pause: 'bg-sing',
   songMenu: 'bg-song',
   playlist: 'bg-song',
+  songMenuMain: 'bg-song',
+  songMenuMedley: 'bg-song',
+  songMenuPlaylist: 'bg-song',
+  songMenuPlaylistNew: 'bg-song',
+  songMenuPlaylistLoad: 'bg-song',
+  songMenuPlaylistDel: 'bg-song',
+  songMenuPlaylistDelItem: 'bg-song',
+  songMenuParty: 'bg-song',
+  songMenuJukebox: 'bg-song',
 });
 
 /**
@@ -41,6 +50,16 @@ const BUTTON_IMAGE_PREFIXES = Object.freeze({
   pause: 'popup-pause',
   songMenu: 'popup-songmenu',
   playlist: 'popup-playlist',
+  // Autres modes du menu de la chanson : mêmes sections que « Menu de la chanson ».
+  songMenuMain: 'popup-songmenu',
+  songMenuMedley: 'popup-songmenu',
+  songMenuPlaylist: 'popup-songmenu',
+  songMenuPlaylistNew: 'popup-songmenu',
+  songMenuPlaylistLoad: 'popup-songmenu',
+  songMenuPlaylistDel: 'popup-songmenu',
+  songMenuPlaylistDelItem: 'popup-songmenu',
+  songMenuParty: 'popup-songmenu',
+  songMenuJukebox: 'popup-songmenu',
 });
 
 const MAX_NAME_LENGTH = 40;

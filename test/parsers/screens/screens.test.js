@@ -292,3 +292,81 @@ describe('ajouter à une playlist (menu de la chanson)', () => {
     assert.deepEqual([option.x, option.y, option.align, option.size], [640, 232.5, 1, 24]);
   });
 });
+
+describe('modes du menu de la chanson', () => {
+  /**
+   * Textes et bouton sélectionné d'un mode (le bouton sélectionné a sa couleur « Color »).
+   * @param {import('../../../src/parsers/screens/songMenuPopup.js').SongMenuScreen} screen
+   * @param {(id: string) => string} [translate]
+   */
+  const modeSummary = async (screen, translate) => {
+    const { buildSongMenuModeScene } = await import(
+      '../../../src/parsers/screens/songMenuPopup.js'
+    );
+    const context = await createThemeContext();
+    const own = buildSongMenuModeScene(
+      translate ? { ...context, translate } : context,
+      screen,
+    ).filter((p) => !p.under);
+    const light = /** @type {any} */ (context.colors.get('ColorLight'));
+    const buttons = own.filter((p) => p.kind === 'image' && p.texture === 'Rectangle');
+    return {
+      texts: own.flatMap((p) => (p.kind === 'text' ? [p.text] : [])),
+      // Y du bouton sélectionné (178, 205, 232, 259, 286 : boutons 1 à 5).
+      selectedY: buttons.flatMap((p) =>
+        p.kind === 'image' && p.color.join() === [light.r, light.g, light.b].join() ? [p.y] : [],
+      ),
+    };
+  };
+
+  it('principal : boutons 1, 2 et 4, le premier sélectionné', async () => {
+    assert.deepEqual(await modeSummary('songMenuMain'), {
+      texts: [
+        'SONG_MENU_NAME_MAIN',
+        'SONG_MENU_SONG',
+        'SONG_MENU_MEDLEY',
+        'SONG_MENU_REFRESH_SCORES',
+      ],
+      selectedY: [178],
+    });
+  });
+
+  it('medley : 5 boutons, nombre de chansons placé dans « %0:d »', async () => {
+    const { texts } = await modeSummary('songMenuMedley', (id) =>
+      id === 'SONG_MENU_START_5_MEDLEY' ? 'Chanter %0:d chansons !' : id,
+    );
+    assert.equal(texts.length, 6);
+    assert.equal(texts[4], 'Chanter 5 chansons !');
+  });
+
+  it('nouvelle playlist : le champ du nom (bouton 2) est sélectionné', async () => {
+    assert.deepEqual(await modeSummary('songMenuPlaylistNew'), {
+      texts: [
+        'SONG_MENU_NAME_PLAYLIST_NEW',
+        'SONG_MENU_PLAYLIST_NEW_UNNAMED',
+        'SONG_MENU_PLAYLIST_NEW_CREATE',
+        'SONG_MENU_CANCEL',
+      ],
+      selectedY: [205],
+    });
+  });
+
+  it('ouvrir une playlist : liste des playlists, « Ouvrir » (bouton 4) sélectionné', async () => {
+    assert.deepEqual(await modeSummary('songMenuPlaylistLoad'), {
+      texts: ['SONG_MENU_NAME_PLAYLIST_LOAD', 'SONG_MENU_PLAYLIST_LOAD', 'Favoris'],
+      selectedY: [259],
+    });
+  });
+
+  it('jukebox : sans onglets de catégories, le bouton 1 est caché, le 2 sélectionné', async () => {
+    assert.deepEqual(await modeSummary('songMenuJukebox'), {
+      texts: [
+        'SONG_MENU_NAME_JUKEBOX',
+        'SONG_MENU_ADD_SONG',
+        'SONG_MENU_DELETE_SONG',
+        'SONG_MENU_START_JUKEBOX',
+      ],
+      selectedY: [205],
+    });
+  });
+});

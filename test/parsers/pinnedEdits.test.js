@@ -89,6 +89,10 @@ Inherits = Slide1
       Slide1: { TypeSBG: 'Transparent' },
       Slide2: { TypeSBG: 'Plain' },
     });
+    assert.deepEqual(pinnedEdit(ini, null, 'Slide1', 'TextSize', '24'), {
+      Slide1: { TextSize: '24' },
+      Slide2: { TextSize: '30' },
+    });
     assert.deepEqual(pinnedEdit(ini, null, 'Slide1', 'SBGColor', 'Gold'), {
       Slide1: { SBGColor: 'Gold' },
       Slide2: { SBGColor: 'ColorLight' },

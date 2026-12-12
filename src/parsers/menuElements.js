@@ -274,6 +274,8 @@ export function readButton(context, name) {
  * @property {boolean} oneItemOnly
  * @property {string} sbgColorName  Nom de couleur `SBGColor` (vide si aucun ou inconnu).
  * @property {string} sbgDColorName  Nom de couleur `SBGDColor` (vide si aucun ou inconnu).
+ * @property {string} stColorName  Nom de couleur `STColor` du choix affiché (vide si aucun
+ *   ou inconnu).
  * @property {{ main: ColorPair, caption: ColorPair, sbg: ColorPair, option: ColorPair }} colors
  *   Sélectionnée / non sélectionnée : image de gauche (Color, DColor), libellé (TColor,
  *   TDColor), fond des choix (SBGColor, SBGDColor), choix affiché (STColor, STDColor).
@@ -326,6 +328,7 @@ export function readSelectSlide(context, name) {
     oneItemOnly: readInheritedBoolean(list, 'OneItemOnly', false),
     sbgColorName: colorName('SBGColor'),
     sbgDColorName: colorName('SBGDColor'),
+    stColorName: colorName('STColor'),
     colors: { main: pair(''), caption: pair('T'), sbg: pair('SBG'), option: pair('ST') },
   };
 }

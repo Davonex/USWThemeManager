@@ -26,6 +26,15 @@ export const SCREEN_SECTIONS = Object.freeze({
   pause: 'Sing',
   songMenu: 'SongRoulette',
   playlist: 'SongRoulette',
+  songMenuMain: 'SongRoulette',
+  songMenuMedley: 'SongRoulette',
+  songMenuPlaylist: 'SongRoulette',
+  songMenuPlaylistNew: 'SongRoulette',
+  songMenuPlaylistLoad: 'SongRoulette',
+  songMenuPlaylistDel: 'SongRoulette',
+  songMenuPlaylistDelItem: 'SongRoulette',
+  songMenuParty: 'SongRoulette',
+  songMenuJukebox: 'SongRoulette',
 });
 
 /** @typedef {keyof typeof SCREEN_SECTIONS} ScreenId */
@@ -51,6 +60,15 @@ export const BACKGROUND_PREFIXES = Object.freeze({
   pause: 'bg-sing',
   songMenu: 'bg-song',
   playlist: 'bg-song',
+  songMenuMain: 'bg-song',
+  songMenuMedley: 'bg-song',
+  songMenuPlaylist: 'bg-song',
+  songMenuPlaylistNew: 'bg-song',
+  songMenuPlaylistLoad: 'bg-song',
+  songMenuPlaylistDel: 'bg-song',
+  songMenuPlaylistDelItem: 'bg-song',
+  songMenuParty: 'bg-song',
+  songMenuJukebox: 'bg-song',
 });
 
 /**
@@ -82,6 +100,16 @@ export const BUTTON_IMAGE_PREFIXES = Object.freeze({
   pause: 'popup-pause',
   songMenu: 'popup-songmenu',
   playlist: 'popup-playlist',
+  // Autres modes du menu de la chanson : mêmes sections que « Menu de la chanson ».
+  songMenuMain: 'popup-songmenu',
+  songMenuMedley: 'popup-songmenu',
+  songMenuPlaylist: 'popup-songmenu',
+  songMenuPlaylistNew: 'popup-songmenu',
+  songMenuPlaylistLoad: 'popup-songmenu',
+  songMenuPlaylistDel: 'popup-songmenu',
+  songMenuPlaylistDelItem: 'popup-songmenu',
+  songMenuParty: 'popup-songmenu',
+  songMenuJukebox: 'popup-songmenu',
 });
 
 /**

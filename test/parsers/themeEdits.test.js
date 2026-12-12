@@ -97,12 +97,15 @@ describe('isValidEdits', () => {
           SBGColor: 'NA_Principal',
           SBGDColor: 'NA_Fonce',
           SBGW: '300',
+          TextSize: '24',
+          STColor: 'White',
         },
       }),
       'liste de choix',
     );
     assert.equal(isValidEdits({ SongMenuSelectSlide3: { TypeSBG: 'Other' } }), false);
     assert.equal(isValidEdits({ SongMenuSelectSlide3: { SBGW: '-1' } }), false);
+    assert.equal(isValidEdits({ SongMenuSelectSlide3: { TextSize: '0' } }), false);
     assert.equal(isValidEdits({ MainText1: { X: '-2001' } }), false);
     assert.equal(isValidEdits({ MainText1: { Y: '1.5' } }), false);
   });

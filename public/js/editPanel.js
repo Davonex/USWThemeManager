@@ -85,6 +85,8 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLSelectElement} buttonType
  * @property {HTMLSelectElement} buttonColor
  * @property {HTMLSelectElement} buttonDColor
+ * @property {HTMLInputElement} slideSize  Liste de choix : taille des textes (TextSize).
+ * @property {HTMLSelectElement} slideColor  Liste de choix : couleur du choix (STColor).
  * @property {HTMLInputElement} buttonW
  * @property {HTMLInputElement} buttonH
  * @property {HTMLInputElement} buttonSelectW
@@ -393,6 +395,20 @@ export function createEditPanel(el, callbacks) {
     el.buttonAlpha.classList.toggle('is-invalid', !isValid);
     if (isValid && shownButton) changeButton('Alpha', String(value));
   });
+  // Liste de choix : taille des textes et couleur du choix affiché.
+  el.slideSize.addEventListener('input', () => {
+    const value = Number(el.slideSize.value);
+    const isValid =
+      el.slideSize.value !== '' &&
+      Number.isInteger(value) &&
+      value >= MIN_SIZE &&
+      value <= MAX_SIZE;
+    el.slideSize.classList.toggle('is-invalid', !isValid);
+    if (isValid) changeButton('TextSize', String(value));
+  });
+  el.slideColor.addEventListener('change', () => {
+    if (el.slideColor.value !== '') changeButton('STColor', el.slideColor.value);
+  });
   el.buttonShowText.addEventListener('change', () => {
     if (!shownButton) return;
     const show = el.buttonShowText.checked;
@@ -597,6 +613,10 @@ export function createEditPanel(el, callbacks) {
     el.buttonReflection.checked = button.reflection;
     setValue(el.buttonReflectionSpacing, String(button.reflectionSpacing));
     setValue(el.buttonAlpha, String(button.alpha));
+    if (button.optionText) {
+      setValue(el.slideSize, String(button.optionText.size));
+      fillColorSelect(el.slideColor, button.optionText.colorName, preview);
+    }
     const isShown = button.texts.some((text) => text.textId !== '');
     const canRestore = button.texts.length > 0 && button.texts.every((text) => text.restore);
     el.buttonShowText.checked = isShown;
@@ -886,7 +906,7 @@ export function createEditPanel(el, callbacks) {
     /** Après un changement de langue : les listes seront retraduites au prochain `update`. */
     reset() {
       colorNames = '';
-      for (const select of [el.color, el.buttonColor, el.buttonDColor]) {
+      for (const select of [el.color, el.buttonColor, el.buttonDColor, el.slideColor]) {
         delete select.dataset.expanded;
       }
       el.colors.replaceChildren();
