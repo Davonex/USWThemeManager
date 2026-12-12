@@ -40,7 +40,8 @@ corriger depuis la liste.
 
 1. **Images d'un skin** : chaque entrée de `[Textures]` (clé = nom de texture, valeur =
    fichier). Manquante = fichier introuvable par `themeLibrary.locateTexture` (THEMES_DIR puis
-   USDX_DIR). Noms de texture comparés **sans tenir compte de la casse** (TMemIniFile).
+   USDX_DIR). Noms de texture comparés **en respectant la casse**, comme
+   `TSkin.GetTextureFileName` (USkins.pas) et `textureFile()` de l'outil.
 2. **Utilisation par le thème** : toute clé de section dont le nom contient `tex` (casse
    ignorée : `Tex`, `TexSBG`, `FadeTex`, `DTex`, `FirstTexture`…) et dont la valeur est le nom
    de la texture. Sections lues dans le thème **et** son BaseTheme (une section du thème

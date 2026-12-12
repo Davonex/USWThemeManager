@@ -55,12 +55,14 @@ modules ES natifs sans build.
 ### Task 1: parser `textureUsage.js`
 
 **Fichiers :**
+
 - Créer : `src/parsers/textureUsage.js`
 - Test : `test/parsers/textureUsage.test.js`
 - Modifier : `docs/superpowers/specs/2026-12-12-verification-images-design.md` (règle 1 :
   « casse ignorée » devient « casse respectée, comme GetTextureFileName »)
 
 **Interfaces :**
+
 - Consomme : `parseIni`, `sectionEntries` (`iniFile.js`) ; `createSectionResolver`,
   `readInherited` (`sectionResolver.js`) ; `textureFile`, type `SkinFile` (`skinFile.js`).
 - Produit :
@@ -125,7 +127,9 @@ it('screenOfSection : préfixe le plus long, casse ignorée', () => {
 it('textureUses : clés Tex*, héritage, BaseTheme masqué, Text ignoré', () => {
   assert.deepEqual(uses.get('ButtonFade'), [{ screen: 'main', section: 'MainButtonSolo' }]);
   assert.deepEqual(uses.get('Button'), [{ screen: 'main', section: 'MainButtonSolo' }]);
-  assert.deepEqual(uses.get('Rectangle'), [{ screen: 'popupSongMenu', section: 'SongMenuSelectSlide1' }]);
+  assert.deepEqual(uses.get('Rectangle'), [
+    { screen: 'popupSongMenu', section: 'SongMenuSelectSlide1' },
+  ]);
   assert.deepEqual(uses.get('OptionsBG'), [{ screen: 'options', section: 'OptionsBackground' }]);
   assert.deepEqual(uses.get('optionsbg'), [{ screen: 'options', section: 'OptionsStatic1' }]);
   assert.deepEqual(uses.get('Leiste1'), [{ screen: 'loading', section: 'LoadingStatic1' }]);
@@ -156,19 +160,39 @@ it('verdictFor : union des usages de plusieurs noms', () => {
 });
 
 it('checkSkinImages : manquantes, non déclarées, tri À corriger puis Sans effet', () => {
-  const skin = parseSkin(parseIni('[Textures]\nOptionsBG = a.mov\nMissing = b.jpg\nMainBG = c.jpg\nEmpty =\n'));
+  const skin = parseSkin(
+    parseIni('[Textures]\nOptionsBG = a.mov\nMissing = b.jpg\nMainBG = c.jpg\nEmpty =\n'),
+  );
   const items = checkSkinImages(skin, uses, new Set(['a.mov', 'b.jpg']));
   const byName = (name) => items.find((item) => item.texture === name);
-  assert.deepEqual(byName('OptionsBG'), { texture: 'OptionsBG', file: 'a.mov', verdict: 'fix', uses: [{ screen: 'options', section: 'OptionsBackground' }] });
-  assert.deepEqual(byName('Missing'), { texture: 'Missing', file: 'b.jpg', verdict: 'harmless', uses: [] });
-  assert.deepEqual(byName('optionsbg'), { texture: 'optionsbg', file: null, verdict: 'fix', uses: [{ screen: 'options', section: 'OptionsStatic1' }] });
+  assert.deepEqual(byName('OptionsBG'), {
+    texture: 'OptionsBG',
+    file: 'a.mov',
+    verdict: 'fix',
+    uses: [{ screen: 'options', section: 'OptionsBackground' }],
+  });
+  assert.deepEqual(byName('Missing'), {
+    texture: 'Missing',
+    file: 'b.jpg',
+    verdict: 'harmless',
+    uses: [],
+  });
+  assert.deepEqual(byName('optionsbg'), {
+    texture: 'optionsbg',
+    file: null,
+    verdict: 'fix',
+    uses: [{ screen: 'options', section: 'OptionsStatic1' }],
+  });
   assert.equal(byName('ButtonFade')?.file, null);
   assert.equal(byName('MainBG'), undefined);
   assert.equal(byName('Empty'), undefined);
   const verdicts = items.map((item) => item.verdict);
   assert.ok(verdicts.lastIndexOf('fix') < verdicts.indexOf('harmless'));
   const fixNames = items.filter((item) => item.verdict === 'fix').map((item) => item.texture);
-  assert.deepEqual(fixNames, [...fixNames].sort((a, b) => a.localeCompare(b, 'en')));
+  assert.deepEqual(
+    fixNames,
+    [...fixNames].sort((a, b) => a.localeCompare(b, 'en')),
+  );
 });
 ```
 
@@ -224,7 +248,7 @@ Commande : `node --test test/parsers/textureUsage.test.js`
 Attendu : tous les tests passent.
 
 - [ ] **Étape 5 : corriger la règle 1 de la conception** (casse respectée), puis
-  `npm run lint` et `npm test` verts.
+      `npm run lint` et `npm test` verts.
 
 - [ ] **Étape 6 : commit**
 
@@ -238,10 +262,12 @@ git commit -m "feat: usages des textures d'un thème, écran par écran"
 ### Task 2: service `imageCheck.js`
 
 **Fichiers :**
+
 - Créer : `src/services/imageCheck.js`
 - Test : `test/services/imageCheck.test.js`
 
 **Interfaces :**
+
 - Consomme : `textureUses`, `checkSkinImages`, `ImageCheckItem` (tâche 1) ;
   `ThemeLibrary.findTheme`, `ThemeLibrary.locateTexture`, `ThemeEntry`, `SkinEntry`
   (`themeLibrary.js`).
@@ -251,18 +277,38 @@ git commit -m "feat: usages des textures d'un thème, écran par écran"
   - `export function createImageCheck({ library }: { library: ThemeLibrary }): ImageCheck`
 
 - [ ] **Étape 1 : écrire les tests qui échouent** (même mise en place que
-  `test/services/gameDeploy.test.js` : `createThemeDirs()`, bibliothèque
-  `[dirs.workDir, dirs.usdxThemes]`)
+      `test/services/gameDeploy.test.js` : `createThemeDirs()`, bibliothèque
+      `[dirs.workDir, dirs.usdxThemes]`)
 
 ```js
 it('NouvelAn : vidéo absente utilisée, images inutilisées, texture non déclarée', async () => {
   const [report] = await checker.check(theme('NouvelAn'));
   assert.equal(report.skin, '2026');
   const byName = (name) => report.images.find((item) => item.texture === name);
-  assert.deepEqual(byName('OptionsBG'), { texture: 'OptionsBG', file: '../Modern/[bg-video]ribbon.mov', verdict: 'fix', uses: [{ screen: 'options', section: 'OptionsBackground' }] });
-  assert.deepEqual(byName('Missing'), { texture: 'Missing', file: '[bg-main]absente.jpg', verdict: 'harmless', uses: [] });
-  assert.deepEqual(byName('Escape'), { texture: 'Escape', file: '../../../secret.txt', verdict: 'harmless', uses: [] });
-  assert.deepEqual(byName('MainIcon'), { texture: 'MainIcon', file: null, verdict: 'fix', uses: [{ screen: 'main', section: 'MainStatic1' }] });
+  assert.deepEqual(byName('OptionsBG'), {
+    texture: 'OptionsBG',
+    file: '../Modern/[bg-video]ribbon.mov',
+    verdict: 'fix',
+    uses: [{ screen: 'options', section: 'OptionsBackground' }],
+  });
+  assert.deepEqual(byName('Missing'), {
+    texture: 'Missing',
+    file: '[bg-main]absente.jpg',
+    verdict: 'harmless',
+    uses: [],
+  });
+  assert.deepEqual(byName('Escape'), {
+    texture: 'Escape',
+    file: '../../../secret.txt',
+    verdict: 'harmless',
+    uses: [],
+  });
+  assert.deepEqual(byName('MainIcon'), {
+    texture: 'MainIcon',
+    file: null,
+    verdict: 'fix',
+    uses: [{ screen: 'main', section: 'MainStatic1' }],
+  });
   // Trouvées (dans le skin ou dans Modern du jeu) : absentes du rapport.
   assert.equal(byName('Button'), undefined);
   assert.equal(byName('MainBG'), undefined);
@@ -270,11 +316,25 @@ it('NouvelAn : vidéo absente utilisée, images inutilisées, texture non décla
 
 it('BaseTheme introuvable : contrôle sur le thème seul, sans erreur', async () => {
   await mkdir(path.join(dirs.workDir, 'Seul'));
-  await dirs.write('Seul.ini', '[Theme]\nName = Seul\nUS_Version = USD 110\nBaseTheme = Absent\nDefaultSkin = S\n[MainBackground]\nTex = MainBG\n');
-  await dirs.write('Seul/S.ini', '[Skin]\nTheme = Seul\nName = S\n[Textures]\nMainBG = absente.jpg\n');
+  await dirs.write(
+    'Seul.ini',
+    '[Theme]\nName = Seul\nUS_Version = USD 110\nBaseTheme = Absent\nDefaultSkin = S\n[MainBackground]\nTex = MainBG\n',
+  );
+  await dirs.write(
+    'Seul/S.ini',
+    '[Skin]\nTheme = Seul\nName = S\n[Textures]\nMainBG = absente.jpg\n',
+  );
   await library.load();
   const [report] = await checker.check(theme('Seul'));
-  assert.deepEqual(report.images.find((item) => item.texture === 'MainBG'), { texture: 'MainBG', file: 'absente.jpg', verdict: 'fix', uses: [{ screen: 'main', section: 'MainBackground' }] });
+  assert.deepEqual(
+    report.images.find((item) => item.texture === 'MainBG'),
+    {
+      texture: 'MainBG',
+      file: 'absente.jpg',
+      verdict: 'fix',
+      uses: [{ screen: 'main', section: 'MainBackground' }],
+    },
+  );
 });
 ```
 
@@ -310,6 +370,7 @@ git commit -m "feat: vérification des images des skins d'un thème"
 ### Task 3: route `GET /api/themes/:theme/image-check`
 
 **Fichiers :**
+
 - Modifier : `src/app.js` (créer `imageChecker = createImageCheck({ library })`, le passer à
   `createApiRouter`)
 - Modifier : `src/routes/api.js` (dépendance `imageChecker`, route
@@ -319,6 +380,7 @@ git commit -m "feat: vérification des images des skins d'un thème"
 - Test : `test/controllers/themesController.test.js`
 
 **Interfaces :**
+
 - Consomme : `ImageCheck.check` (tâche 2).
 - Produit : `GET /api/themes/:theme/image-check` → `200 { data: { skins: SkinImageReport[] } }`
   ; thème inconnu → `404 { error: { code: 'THEME_NOT_FOUND' } }`.
@@ -343,12 +405,12 @@ it('GET /image-check : thème inconnu → 404', async () => {
 ```
 
 - [ ] **Étape 2 : lancer, vérifier l'échec** — `node --test test/controllers/themesController.test.js`
-  ; attendu : 404 sur la première (route absente).
+      ; attendu : 404 sur la première (route absente).
 
 - [ ] **Étape 3 : écrire la route et `imageCheck(req, res)`** : `await library.ensureLoaded()`,
-  `library.findTheme(String(req.params.theme))`, 404 sinon (même `sendError` que les autres
-  méthodes), puis `res.json({ data: { skins: await imageChecker.check(theme) } })`. Mettre à
-  jour le JSDoc de `createApiRouter` et de `createThemesController`.
+      `library.findTheme(String(req.params.theme))`, 404 sinon (même `sendError` que les autres
+      méthodes), puis `res.json({ data: { skins: await imageChecker.check(theme) } })`. Mettre à
+      jour le JSDoc de `createApiRouter` et de `createThemesController`.
 
 - [ ] **Étape 4 : lancer, vérifier que ça passe** ; puis `npm run lint` et `npm test` verts.
 
@@ -364,10 +426,12 @@ git commit -m "feat: route de vérification des images d'un thème"
 ### Task 4: verdict des images introuvables de « Tester dans le jeu »
 
 **Fichiers :**
+
 - Modifier : `src/services/gameDeploy.js`
 - Test : `test/services/gameDeploy.test.js`
 
 **Interfaces :**
+
 - Consomme : `textureUses`, `verdictFor`, `TextureUse`, `ImageVerdict` (tâche 1).
 - Produit : `DeployResult.missingImages: Array<{ file: string, verdict: ImageVerdict, uses:
   TextureUse[] }>`, triées par `file` comme aujourd'hui.
@@ -384,13 +448,13 @@ missingImages: [
 - [ ] **Étape 2 : lancer, vérifier l'échec** — `node --test test/services/gameDeploy.test.js`.
 
 - [ ] **Étape 3 : modifier `addParentImages`** : retenir, pour chaque fichier manquant, les
-  noms de texture qui le désignent (clé de l'entrée `[Textures]`, tous skins copiés
-  confondus) ; à la fin, `verdictFor(noms, textureUses(theme.ini, baseIni))` avec `baseIni`
-  trouvé comme dans la tâche 2 (passer `theme` à `addParentImages`). Mettre à jour le
-  typedef `DeployResult`.
+      noms de texture qui le désignent (clé de l'entrée `[Textures]`, tous skins copiés
+      confondus) ; à la fin, `verdictFor(noms, textureUses(theme.ini, baseIni))` avec `baseIni`
+      trouvé comme dans la tâche 2 (passer `theme` à `addParentImages`). Mettre à jour le
+      typedef `DeployResult`.
 
 - [ ] **Étape 4 : lancer, vérifier que ça passe** ; `npm run lint` et `npm test` verts (le
-  test de route `game-copy`, s'il compare `missingImages`, suit le nouveau format).
+      test de route `game-copy`, s'il compare `missingImages`, suit le nouveau format).
 
 - [ ] **Étape 5 : commit**
 
@@ -404,6 +468,7 @@ git commit -m "feat: gravité des images introuvables lors de la copie dans le j
 ### Task 5: interface (menu Thème, fenêtre, compte rendu)
 
 **Fichiers :**
+
 - Créer : `public/js/imageCheckText.js` (pur, testable) et `public/js/imageCheck.js` (fenêtre)
 - Test : `test/public/imageCheckText.test.js`
 - Modifier : `public/js/api.js`, `public/js/main.js`, `public/index.html`,
@@ -411,6 +476,7 @@ git commit -m "feat: gravité des images introuvables lors de la copie dans le j
   manque (réutiliser `game-copy-list`, `edit-hint`, `warning-text`)
 
 **Interfaces :**
+
 - Consomme : route de la tâche 3 ; format `missingImages` de la tâche 4.
 - Produit :
   - `api.js` : `export const getImageCheck = (theme) => getJson(\`/themes/${encodeURIComponent(theme)}/image-check\`)`
@@ -426,11 +492,14 @@ git commit -m "feat: gravité des images introuvables lors de la copie dans le j
 const t = (key) => key;
 it('describeUses : groupé par écran, écran seul pour le code du jeu', () => {
   assert.equal(
-    describeUses([
-      { screen: 'main', section: 'MainButtonSolo' },
-      { screen: 'main', section: 'MainButtonMulti' },
-      { screen: 'score', section: null },
-    ], t),
+    describeUses(
+      [
+        { screen: 'main', section: 'MainButtonSolo' },
+        { screen: 'main', section: 'MainButtonMulti' },
+        { screen: 'score', section: null },
+      ],
+      t,
+    ),
     'gameScreens.main : MainButtonSolo, MainButtonMulti ; gameScreens.score',
   );
   assert.equal(describeUses([], t), '');
@@ -465,30 +534,30 @@ it('describeUses : groupé par écran, écran seul pour le code du jeu', () => {
     popupScoreDownload « Téléchargement des scores », other « Autre ».
 
 - [ ] **Étape 5 : HTML** — dans le menu Thème, après `menu-font-apply` :
-  `<li><hr class="dropdown-divider" /></li>` puis
-  `<li><button id="menu-image-check" type="button" class="dropdown-item" disabled data-i18n="menu.imageCheck">Check images…</button></li>`
-  ; fenêtre `#image-check-dialog` sur le modèle de `#game-copy-dialog` (titre, `#image-check-hint`,
-  conteneur `#image-check-body`, bouton OK `data-bs-dismiss`), `modal-dialog-scrollable`.
+      `<li><hr class="dropdown-divider" /></li>` puis
+      `<li><button id="menu-image-check" type="button" class="dropdown-item" disabled data-i18n="menu.imageCheck">Check images…</button></li>`
+      ; fenêtre `#image-check-dialog` sur le modèle de `#game-copy-dialog` (titre, `#image-check-hint`,
+      conteneur `#image-check-body`, bouton OK `data-bs-dismiss`), `modal-dialog-scrollable`.
 
 - [ ] **Étape 6 : `openImageCheck(theme)`** — appelle `getImageCheck`, remplit
-  `#image-check-body` avec `textContent` uniquement (pas d'`innerHTML` avec des données) :
-  par skin (titre `imageCheck.skin` seulement s'il y a plusieurs skins), un paragraphe
-  `imageCheck.fix` + liste, puis `imageCheck.harmless` + liste ; chaque ligne :
-  `<file ou imageCheck.undeclared> (<texture>) — <describeUses>` ; aucun élément :
-  `imageCheck.allFound`. Erreur réseau : même affichage d'erreur que les autres appels de
-  `main.js`.
+      `#image-check-body` avec `textContent` uniquement (pas d'`innerHTML` avec des données) :
+      par skin (titre `imageCheck.skin` seulement s'il y a plusieurs skins), un paragraphe
+      `imageCheck.fix` + liste, puis `imageCheck.harmless` + liste ; chaque ligne :
+      `<file ou imageCheck.undeclared> (<texture>) — <describeUses>` ; aucun élément :
+      `imageCheck.allFound`. Erreur réseau : même affichage d'erreur que les autres appels de
+      `main.js`.
 
 - [ ] **Étape 7 : `main.js`** — clic sur `menu-image-check` → `openImageCheck(preview.theme)` ;
-  bouton activé quand un thème est affiché (même endroit que l'activation de
-  `menu-game-copy`, sans la condition « modifiable »). Dans `showGameCopyResult`, chaque
-  image introuvable s'affiche `« <file> — <describeUses> »` si `verdict === 'fix'`, sinon
-  `« <file> — <gameCopy.harmless> »` ; mettre à jour le JSDoc de `copyThemeToGame`
-  (`api.js`) et de `showGameCopyResult`.
+      bouton activé quand un thème est affiché (même endroit que l'activation de
+      `menu-game-copy`, sans la condition « modifiable »). Dans `showGameCopyResult`, chaque
+      image introuvable s'affiche `« <file> — <describeUses> »` si `verdict === 'fix'`, sinon
+      `« <file> — <gameCopy.harmless> »` ; mettre à jour le JSDoc de `copyThemeToGame`
+      (`api.js`) et de `showGameCopyResult`.
 
 - [ ] **Étape 8 : vérifier dans le navigateur** — `preview_start` (configuration de
-  `.claude/launch.json`), choisir NouvelAn, Thème → Vérifier les images… : OptionsBG
-  « À corriger — Options : OptionsBackground », Missing et Escape « Sans effet » ; pas
-  d'erreur dans la console ; capture d'écran.
+      `.claude/launch.json`), choisir NouvelAn, Thème → Vérifier les images… : OptionsBG
+      « À corriger — Options : OptionsBackground », Missing et Escape « Sans effet » ; pas
+      d'erreur dans la console ; capture d'écran.
 
 - [ ] **Étape 9 : `npm run lint` et `npm test` verts, puis commit**
 
@@ -504,9 +573,9 @@ git commit -m "feat: fenêtre Vérifier les images et gravité dans le compte re
 **Fichiers :** Modifier : `PLAN.md`
 
 - [ ] **Étape 1** : dans § 8 octies, ajouter un point « Thème → Vérifier les images… »
-  (verdicts À corriger / Sans effet, écran déduit du préfixe de section, textures chargées par
-  le code d'USDX, version enregistrée ; verdict repris dans le compte rendu de « Tester dans
-  le jeu ») ; mettre à jour le nombre de tests de la ligne « Avancement » avec celui que
-  donne `npm test`.
+      (verdicts À corriger / Sans effet, écran déduit du préfixe de section, textures chargées par
+      le code d'USDX, version enregistrée ; verdict repris dans le compte rendu de « Tester dans
+      le jeu ») ; mettre à jour le nombre de tests de la ligne « Avancement » avec celui que
+      donne `npm test`.
 - [ ] **Étape 2** : `npm run lint` et `npm test` verts, puis commit
-  `docs: vérification des images dans le PLAN`.
+      `docs: vérification des images dans le PLAN`.
