@@ -185,6 +185,21 @@ it('sans note demandée : note 5 (aperçu inchangé)', () => {
       Focus contrôlés ici.
 - [ ] **Step 6: Commit** `feat: liste Note et image de chaque note dans le panneau`.
 
+### Task 5 (ajout) : position et taille de l'image de la note
+
+**Files:** `src/parsers/screens/scoreScreen.js`, `public/js/editState.js`,
+`public/js/editPanel.js`, `public/js/main.js` (rien à changer si le circuit existant
+suffit), `public/index.html`, locales, tests `screens.test.js` et `editState.test.js`.
+
+- [ ] **Step 1: Tests (rouges).** Zone `X = 100, Y = 200, W = 120, H = 80` : l'éditable
+      `rating` vaut `x 100, y 200, w 120, h 80` (valeurs du thème) et l'image dessinée
+      `y = 180, w = h = 120`. `availableTabs('rating')` → `['style', 'arrange']`.
+- [ ] **Step 2:** éditable avec les valeurs du thème ; `TABS_BY_KIND.rating` ;
+      `position()` rend la position de l'image ; bloc « Taille / Position » visible pour
+      `rating` sans le champ H ni « Conserver les proportions » ; la taille écrit `W` et `H`.
+- [ ] **Step 3:** `npm test`, `npm run lint`, vérification au navigateur sans enregistrer.
+- [ ] **Step 4: Commit** `feat: position et taille de l'image de la note`.
+
 ### Task 4: Documentation
 
 **Files:** `PLAN.md` (§ 8 bis ou 8 ter : écran Score), `CARTOGRAPHIE.md`.

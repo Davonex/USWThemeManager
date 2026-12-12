@@ -44,6 +44,22 @@ joueurs ; changer les 8 images d'un coup (approche 2 écartée).
   Import : route existante des images de bouton, écran `score` → `[score]<nom>.png`.
 - Textes d'interface en `en` / `fr`, tests des parsers et de la session.
 
+## Ajout (12/12) : position et taille
+
+Demandé par Davo après la première version. USDX (`TScreenScore.DrawRating`) : image
+toujours carrée, de côté `W`, centrée sur (`X + W/2`, `Y + H/2`) de
+`[ScoreStaticRatingPicture1]` ; `H` ne fait que placer le centre (0 : image cachée).
+
+- Onglet **Organiser** actif pour l'image de la note : **X, Y** et un seul champ **Taille**
+  qui écrit `W` et `H` avec la même valeur (zone carrée, image centrée). Pas de champ H ni
+  de « Conserver les proportions ».
+- **Glisser** l'image la déplace (X / Y écrits au relâchement, grille magnétique), comme une
+  image fixe.
+- Écriture dans le thème par le circuit des images fixes (`pinned-edit`, section recopiée
+  du thème de base si besoin). Les valeurs montrées sont celles du thème (pas la zone
+  dessinée, décalée quand `H` ≠ `W`).
+- Le cadre éventuel (image fixe séparée, ex. `glass_box`) ne suit pas : à régler à part.
+
 ## Laissé au développeur
 
 Scores d'exemple exacts de chaque niveau, nom de la clé de locale, emplacement exact de la
