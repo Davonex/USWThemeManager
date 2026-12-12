@@ -19,9 +19,25 @@
     "sing": "Singing",
     "score": "Score",
     "quit": "Question popup",
+    "error": "Error popup",
+    "songMenu": "Song",
+    "playlist": "Add to a playlist",
+    "pause": "Pause",
     "showUnder": "Show the screen underneath",
+    "scoreRating": "Rating shown",
     "groupScreens": "Screens",
-    "groupPopups": "Popups"
+    "groupPopups": "Popups",
+    "songMenuMode": "Song menu: {mode}",
+    "songMenuGroup": "Song menu (M key)",
+    "songMenuMain": "Main",
+    "songMenuMedley": "Medley",
+    "songMenuPlaylist": "Playlist",
+    "songMenuPlaylistNew": "New playlist",
+    "songMenuPlaylistLoad": "Open a playlist",
+    "songMenuPlaylistDel": "Delete the playlist",
+    "songMenuPlaylistDelItem": "Remove from the playlist",
+    "songMenuParty": "Party",
+    "songMenuJukebox": "Jukebox"
   },
   "preview": {
     "canvasLabel": "Theme preview",
@@ -30,6 +46,8 @@
     "canvasDescription": "{screen} preview — theme {theme}, skin {skin}, color {color}"
   },
   "errors": {
+    "GAME_THEME_EXISTS": "This theme is already in the game's themes folder.",
+    "DEPLOY_DISABLED": "No game themes folder: set GAME_THEMES_DIR in .env (it must be outside USDX_DIR and THEMES_DIR).",
     "NETWORK_ERROR": "The server cannot be reached.",
     "INTERNAL_ERROR": "Internal server error.",
     "ROUTE_NOT_FOUND": "Unknown request.",
@@ -100,6 +118,14 @@
     "Black": "Black"
   },
   "menu": {
+    "gameCopy": "Test in the game…",
+    "textSize": "Text size",
+    "textSizes": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "xlarge": "Extra large"
+    },
     "about": "About",
     "bar": "Menu",
     "file": "File",
@@ -164,11 +190,17 @@
     "otherColors": "Other colors ({n})",
     "backgroundTitle": "Background",
     "backgroundOf": "Image of this screen",
+    "ratingTitle": "Rating image",
+    "avatarHint": "In the game this is the player's avatar: the theme only sets its position, size and opacity.",
+    "ratingSizeHint": "The game always draws the rating image square, centred in its area: the size sets its width and height.",
+    "ratingImage": "Image",
+    "ratingHint": "Image shown for the rating “{rating}”. Pick another rating in the list on the left to change its image.",
     "themesFolder": "Themes folder",
     "dialogOf": "Window background",
     "dialogHint": {
       "question": "Also used (with this skin) by the error and new-user windows. Search and the song menu have their own images.",
-      "search": "Only used by the Search window (with this skin), unless another window of the theme uses the same one."
+      "search": "Only used by the Search window (with this skin), unless another window of the theme uses the same one.",
+      "songMenu": "Own image of the song menu (with this skin), unless another window of the theme uses the same one."
     },
     "groupCharacter": "Character",
     "groupPosition": "Position",
@@ -177,6 +209,8 @@
     "y": "Y",
     "relativeHint": "Relative to the corner of the button:",
     "pickImage": "(image)",
+    "pickRating": "(rating image)",
+    "pickAvatar": "(avatar)",
     "buttonPosition": "Position",
     "themeColors": "Theme colors",
     "otherColorsGroup": "Other colors",
@@ -202,15 +236,26 @@
     "buttonReflectionSpacing": "Reflection spacing",
     "buttonAlpha": "Opacity",
     "buttonNoImage": "(no image)",
-    "buttonHint": "Skin image “{texture}”. Color White: the image’s own colors. These settings only affect this element.",
+    "buttonHint": "Skin image “{texture}”. These settings only affect this element.",
+    "buttonColorsHint": "Color: when the button is selected in the game; At rest: the rest of the time.",
+    "buttonTypeHints": {
+      "transparent": "Image × color: each channel (R, G, B) of the image is multiplied by the color, transparency is kept. It can only darken the image: a white image takes exactly the chosen color, a red image stays red. White: the image’s own colors.",
+      "colorized": "Tinted: only the hue of the color is used; saturation and brightness come from the image (a dark color on a bright image gives a bright hue). White or grey: greyscale image.",
+      "plain": "Opaque: like Image × color (each channel multiplied by the color), but the image’s transparency is ignored. White: the image’s own colors."
+    },
     "buttonNoRestore": "The original text is unknown: it cannot be shown again here.",
+    "slideTexts": "Texts of this list",
+    "slideColor": "Choice color",
+    "slideFontHint": "The font cannot be changed: the game always writes lists in font 0 (first in fonts.ini), regular. Size and color apply to the displayed choice; Size also applies to the label.",
+    "pickList": "(list)",
+    "selectSlideHint": "For a list, these settings apply to the background of its choice area (TexSBG, SBGColor, SBGW); X and Y move the whole list.",
     "pickButton": "(button)",
     "screenElement": "Screen — background and fonts",
     "fontColor": "Font color",
     "buttonTexts": "Texts of this button",
     "groupSizePosition": "Size / Position",
     "keepRatio": "Keep proportions",
-    "dragHint": "You can also drag the selected element in the preview.",
+    "dragHint": "You can also drag the selected element in the preview, or move it with the arrow keys after clicking the preview (Shift: one grid step).",
     "tabs": {
       "style": "Style",
       "text": "Text",
@@ -324,5 +369,18 @@
     "step": "Grid size (theme units, 800×600)",
     "color": "Color",
     "help": "Hold Alt while dragging to ignore the grid."
+  },
+  "gameCopy": {
+    "title": "Test in the game",
+    "exists": "The theme “{theme}” is already in the game's themes folder. Replace it with the saved version?",
+    "replaceHelp": "The old version (theme file and skin folders) is first copied to the backup folder.",
+    "replace": "Replace",
+    "ok": "OK",
+    "copied": "The theme “{theme}” has been copied to the game's themes folder.",
+    "replaced": "The theme “{theme}” has been replaced in the game's themes folder (old version backed up).",
+    "added": "Images from another theme, added next to it:",
+    "missing": "Images not found (the game will not show them):",
+    "restart": "Restart UltraStar Deluxe, then choose the theme in Options → Themes.",
+    "readOnly": "Only a theme of the working folder can be copied: the game already sees its own themes."
   }
 }

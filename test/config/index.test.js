@@ -50,6 +50,33 @@ describe('loadConfig', () => {
     assert.equal(config.themeDirs.length, 1);
   });
 
+  it('GAME_THEMES_DIR : APPDATA par défaut, imposé, jamais dans le jeu ni le dossier de travail', () => {
+    const appData = path.resolve('/Users/davo/AppData/Roaming');
+    const usdx = path.resolve('/usdx');
+    const work = path.resolve('/travail/themes');
+    assert.equal(loadConfig({}).gameThemesDir, null);
+    assert.equal(
+      loadConfig({ APPDATA: appData, USDX_DIR: usdx, THEMES_DIR: work }).gameThemesDir,
+      path.join(appData, 'ultrastardx', 'themes'),
+    );
+    const chosen = path.resolve('/jeu/themes');
+    assert.equal(loadConfig({ GAME_THEMES_DIR: chosen }).gameThemesDir, chosen);
+    // Par défaut au mauvais endroit : simplement désactivé.
+    assert.equal(
+      loadConfig({ APPDATA: appData, THEMES_DIR: path.join(appData, 'ultrastardx', 'themes') })
+        .gameThemesDir,
+      null,
+    );
+    assert.throws(
+      () => loadConfig({ USDX_DIR: usdx, GAME_THEMES_DIR: path.join(usdx, 'themes') }),
+      /GAME_THEMES_DIR must not be inside or around USDX_DIR/,
+    );
+    assert.throws(
+      () => loadConfig({ THEMES_DIR: work, GAME_THEMES_DIR: path.dirname(work) }),
+      /around THEMES_DIR/,
+    );
+  });
+
   it('ignore les variables vides ou faites d’espaces', () => {
     assert.deepEqual(loadConfig({ USDX_DIR: '  ', THEMES_DIR: '' }).themeDirs, []);
   });

@@ -59,35 +59,61 @@ export function backdropPrimitives(context, section = 'CheckPopupBackground') {
   ];
 }
 
+/** Texte que le jeu ajoute à un bouton sans texte (AddButtonText(14, 20, '')) : TText.Create. */
+const GAME_BUTTON_TEXT = Object.freeze({ x: 14, y: 20, font: 0, style: 0, size: 30, align: 0 });
+
 /**
- * Bouton du popup avec le texte imposé par le jeu (le premier texte est remplacé).
+ * Texte ajouté par le jeu à un bouton qui n'en a pas, modifiable : sa section
+ * `<Bouton>Text1` n'existe pas encore, `create` l'écrit avec ces valeurs (et `Texts = 1` sur
+ * le bouton, sans quoi le jeu ne la lirait pas). Blanc : ColR/G/B = 1 (ThemeLoadText met du
+ * noir par défaut).
+ * @param {string} section  Section du bouton.
+ * @param {string} text  Texte déjà traduit.
+ * @returns {import('../menuElements.js').ThemeText}
+ */
+export function gameButtonText(section, text) {
+  const { x, y, font, style, size, align } = GAME_BUTTON_TEXT;
+  const textSection = `${section}Text1`;
+  return {
+    section: textSection,
+    colorName: '',
+    ...GAME_BUTTON_TEXT,
+    text,
+    color: /** @type {[number, number, number]} */ ([1, 1, 1]),
+    reflection: false,
+    reflectionSpacing: 0,
+    w: 0,
+    h: 0,
+    create: {
+      [section]: { Texts: '1' },
+      [textSection]: {
+        X: String(x),
+        Y: String(y),
+        Font: String(font),
+        Style: String(style),
+        Size: String(size),
+        Align: String(align),
+        ColR: '1',
+        ColG: '1',
+        ColB: '1',
+      },
+    },
+  };
+}
+
+/**
+ * Bouton d'une fenêtre avec le texte imposé par le jeu (le premier texte est remplacé ; sans
+ * texte dans le thème, le jeu en ajoute un en 14 / 20, voir gameButtonText). Toujours visible.
  * @param {import('../menuElements.js').ThemeContext} context
- * @param {{ section: string, label: string }} definition
+ * @param {string} section
+ * @param {string} text  Texte déjà traduit.
  * @returns {import('../menuElements.js').ThemeButton}
  */
-function popupButton(context, { section, label }) {
+export function popupButton(context, section, text) {
   const button = readButton(context, section);
   const [first, ...others] = button.texts;
-  const text = context.translate(label);
-  const firstText = first
-    ? { ...first, text }
-    : {
-        section: null,
-        colorName: '',
-        x: 14,
-        y: 20,
-        font: 0,
-        style: 0,
-        size: 30,
-        align: 0,
-        text,
-        color: /** @type {[number, number, number]} */ ([1, 1, 1]),
-        reflection: false,
-        reflectionSpacing: 0,
-        w: 0,
-        h: 0,
-      };
-  // ShowPopup rend toujours les deux boutons visibles.
+  const firstText = first ? { ...first, text } : gameButtonText(section, text);
+  // ShowPopup / MenuShow rendent ces boutons visibles.
   return { ...button, visible: true, texts: [firstText, ...others] };
 }
 
@@ -133,7 +159,10 @@ export function buildQuitPopupScene(context) {
       textPrimitives(readText(context, name)),
     ),
     ...BUTTONS.flatMap((definition, index) =>
-      buttonPrimitives(popupButton(context, definition), index === SELECTED_BUTTON),
+      buttonPrimitives(
+        popupButton(context, definition.section, context.translate(definition.label)),
+        index === SELECTED_BUTTON,
+      ),
     ),
   ];
 }

@@ -8,9 +8,10 @@
 import { readInherited, readInheritedFloat } from './sectionResolver.js';
 
 /**
- * Écrans prévisualisés → préfixe des sections de leur fond. Le popup « Quitter » s'affiche
- * par-dessus le menu principal : il en reprend le fond. Choix des chansons : affichage
- * Roulette (réglage par défaut du jeu).
+ * Écrans prévisualisés → préfixe des sections de leur fond. Un popup s'affiche par-dessus un
+ * écran et en reprend le fond : « Quitter » et « Erreur » le menu principal, « Recherche » et
+ * le menu de la chanson le choix des chansons, la pause l'écran de chant. Choix des chansons :
+ * affichage Roulette (réglage par défaut du jeu).
  */
 export const SCREEN_SECTIONS = Object.freeze({
   loading: 'Loading',
@@ -21,6 +22,19 @@ export const SCREEN_SECTIONS = Object.freeze({
   sing: 'Sing',
   score: 'Score',
   search: 'SongRoulette',
+  error: 'Main',
+  pause: 'Sing',
+  songMenu: 'SongRoulette',
+  playlist: 'SongRoulette',
+  songMenuMain: 'SongRoulette',
+  songMenuMedley: 'SongRoulette',
+  songMenuPlaylist: 'SongRoulette',
+  songMenuPlaylistNew: 'SongRoulette',
+  songMenuPlaylistLoad: 'SongRoulette',
+  songMenuPlaylistDel: 'SongRoulette',
+  songMenuPlaylistDelItem: 'SongRoulette',
+  songMenuParty: 'SongRoulette',
+  songMenuJukebox: 'SongRoulette',
 });
 
 /** @typedef {keyof typeof SCREEN_SECTIONS} ScreenId */
@@ -42,6 +56,19 @@ export const BACKGROUND_PREFIXES = Object.freeze({
   search: 'bg-song',
   sing: 'bg-sing',
   score: 'bg-score',
+  error: 'bg-main',
+  pause: 'bg-sing',
+  songMenu: 'bg-song',
+  playlist: 'bg-song',
+  songMenuMain: 'bg-song',
+  songMenuMedley: 'bg-song',
+  songMenuPlaylist: 'bg-song',
+  songMenuPlaylistNew: 'bg-song',
+  songMenuPlaylistLoad: 'bg-song',
+  songMenuPlaylistDel: 'bg-song',
+  songMenuPlaylistDelItem: 'bg-song',
+  songMenuParty: 'bg-song',
+  songMenuJukebox: 'bg-song',
 });
 
 /**
@@ -69,6 +96,20 @@ export const BUTTON_IMAGE_PREFIXES = Object.freeze({
   score: 'score',
   quit: 'popup-question',
   search: 'popup-search',
+  error: 'popup-error',
+  pause: 'popup-pause',
+  songMenu: 'popup-songmenu',
+  playlist: 'popup-playlist',
+  // Autres modes du menu de la chanson : mêmes sections que « Menu de la chanson ».
+  songMenuMain: 'popup-songmenu',
+  songMenuMedley: 'popup-songmenu',
+  songMenuPlaylist: 'popup-songmenu',
+  songMenuPlaylistNew: 'popup-songmenu',
+  songMenuPlaylistLoad: 'popup-songmenu',
+  songMenuPlaylistDel: 'popup-songmenu',
+  songMenuPlaylistDelItem: 'popup-songmenu',
+  songMenuParty: 'popup-songmenu',
+  songMenuJukebox: 'popup-songmenu',
 });
 
 /**

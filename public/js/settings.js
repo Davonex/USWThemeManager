@@ -83,3 +83,56 @@ export function writeGridSettings(storage, settings) {
     // sans conséquence : les réglages par défaut reviendront au prochain chargement
   }
 }
+
+// ---------- Taille du texte de l'interface ----------
+
+const TEXT_SIZE_KEY = 'uswtm.textSize';
+
+/**
+ * Tailles proposées (menu Paramètres) : facteur appliqué à toute l'interface (variable CSS
+ * `--ui-scale`, tout est en rem). « small » = 10 px, la taille d'origine.
+ */
+export const TEXT_SIZES = Object.freeze({
+  small: 0.625,
+  medium: 0.75,
+  large: 0.875,
+  xlarge: 1,
+});
+
+/** @typedef {keyof typeof TEXT_SIZES} TextSize */
+
+/** @type {TextSize} */
+export const DEFAULT_TEXT_SIZE = 'small';
+
+/**
+ * @param {unknown} value
+ * @returns {value is TextSize}
+ */
+export function isTextSize(value) {
+  return typeof value === 'string' && Object.hasOwn(TEXT_SIZES, value);
+}
+
+/**
+ * @param {Pick<Storage, 'getItem'>} storage
+ * @returns {TextSize}  Taille mémorisée, ou la taille par défaut si absente ou inconnue.
+ */
+export function readTextSize(storage) {
+  try {
+    const value = storage.getItem(TEXT_SIZE_KEY);
+    return isTextSize(value) ? value : DEFAULT_TEXT_SIZE;
+  } catch {
+    return DEFAULT_TEXT_SIZE;
+  }
+}
+
+/**
+ * @param {Pick<Storage, 'setItem'>} storage
+ * @param {TextSize} size
+ */
+export function writeTextSize(storage, size) {
+  try {
+    storage.setItem(TEXT_SIZE_KEY, size);
+  } catch {
+    // sans conséquence : la taille par défaut reviendra au prochain chargement
+  }
+}

@@ -67,6 +67,14 @@ const PINNED_KEYS = new Set([
   'Reflection',
   'ReflectionSpacing',
   'Alpha',
+  // Liste de choix : fond de la zone des choix.
+  'TexSBG',
+  'TypeSBG',
+  'SBGColor',
+  'SBGDColor',
+  'SBGW',
+  'TextSize',
+  'STColor',
 ]);
 
 /** Textes affichés tels quels quand aucun fichier de langue n'est disponible. */
@@ -77,8 +85,9 @@ const identity = (/** @type {string} */ id) => id;
  * @param {import('../services/languageLibrary.js').LanguageLibrary} languages
  * @param {import('../services/gameFonts.js').GameFonts} fonts
  * @param {import('../services/themeWriter.js').ThemeWriter} writer
+ * @param {import('../services/gameDeploy.js').GameDeploy} deployer
  */
-export function createThemesController(library, languages, fonts, writer) {
+export function createThemesController(library, languages, fonts, writer, deployer) {
   /**
    * Exécute un enregistrement ; les refus prévus deviennent des réponses d'erreur.
    * @param {import('express').Response} res
@@ -219,6 +228,8 @@ export function createThemesController(library, languages, fonts, writer) {
         translate ?? identity,
         edits,
         skinEdits,
+        // Note de l'écran Score : valeur invalide ou absente = note par défaut (ratingIndex).
+        { rating: params.rating },
       );
       res.json({ data: { ...preview, fontNames: await fonts.names() } });
     },
@@ -366,6 +377,23 @@ export function createThemesController(library, languages, fonts, writer) {
         ? { skin: found.skin, edits: skinEdits }
         : null;
       await runWrite(res, () => writer.saveAs(found.theme, edits, name.trim(), skinChange));
+    },
+
+    /**
+     * POST /api/themes/:theme/game-copy { replace } — « Tester dans le jeu » : copie le thème
+     * enregistré dans le dossier des thèmes du jeu (replace : remplacer celui déjà présent).
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async gameCopy(req, res) {
+      const { replace = false } = req.body ?? {};
+      if (typeof replace !== 'boolean') {
+        sendError(res, 400, 'INVALID_REQUEST', 'Invalid replace flag');
+        return;
+      }
+      const found = await findThemeAndSkin(req, res, undefined);
+      if (!found) return;
+      await runWrite(res, () => deployer.deploy(found.theme, replace));
     },
 
     /**

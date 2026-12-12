@@ -19,9 +19,25 @@
     "sing": "Chant",
     "score": "Score",
     "quit": "Fenêtre de question",
+    "error": "Fenêtre d'erreur",
+    "songMenu": "Chanson",
+    "playlist": "Ajouter à une playlist",
+    "pause": "Pause",
     "showUnder": "Afficher l'écran dessous",
+    "scoreRating": "Note affichée",
     "groupScreens": "Écrans",
-    "groupPopups": "Popups"
+    "groupPopups": "Popups",
+    "songMenuMode": "Menu de la chanson : {mode}",
+    "songMenuGroup": "Menu de la chanson (touche M)",
+    "songMenuMain": "Principal",
+    "songMenuMedley": "Medley",
+    "songMenuPlaylist": "Playlist",
+    "songMenuPlaylistNew": "Nouvelle playlist",
+    "songMenuPlaylistLoad": "Ouvrir une playlist",
+    "songMenuPlaylistDel": "Supprimer la playlist",
+    "songMenuPlaylistDelItem": "Retirer de la playlist",
+    "songMenuParty": "Fête",
+    "songMenuJukebox": "Jukebox"
   },
   "preview": {
     "canvasLabel": "Aperçu du thème",
@@ -30,6 +46,8 @@
     "canvasDescription": "Aperçu {screen} — thème {theme}, skin {skin}, couleur {color}"
   },
   "errors": {
+    "GAME_THEME_EXISTS": "Ce thème est déjà dans le dossier des thèmes du jeu.",
+    "DEPLOY_DISABLED": "Aucun dossier des thèmes du jeu : renseigne GAME_THEMES_DIR dans .env (hors de USDX_DIR et de THEMES_DIR).",
     "NETWORK_ERROR": "Le serveur est injoignable.",
     "INTERNAL_ERROR": "Erreur interne du serveur.",
     "ROUTE_NOT_FOUND": "Requête inconnue.",
@@ -100,6 +118,14 @@
     "Black": "Noir"
   },
   "menu": {
+    "gameCopy": "Tester dans le jeu…",
+    "textSize": "Taille du texte",
+    "textSizes": {
+      "small": "Petite",
+      "medium": "Moyenne",
+      "large": "Grande",
+      "xlarge": "Très grande"
+    },
     "about": "À propos",
     "bar": "Menu",
     "file": "Fichier",
@@ -164,11 +190,17 @@
     "otherColors": "Autres couleurs ({n})",
     "backgroundTitle": "Fond",
     "backgroundOf": "Image de cet écran",
+    "ratingTitle": "Image de la note",
+    "avatarHint": "Dans le jeu, c'est l'avatar du joueur : le thème ne règle que sa position, sa taille et son opacité.",
+    "ratingSizeHint": "Le jeu dessine toujours l'image de la note carrée, centrée dans sa zone : la taille règle sa largeur et sa hauteur.",
+    "ratingImage": "Image",
+    "ratingHint": "Image affichée pour la note « {rating} ». Choisissez une autre note dans la liste à gauche pour changer son image.",
     "themesFolder": "Dossier des thèmes",
     "dialogOf": "Fond de la fenêtre",
     "dialogHint": {
       "question": "Aussi utilisé (avec ce skin) par les fenêtres d'erreur et de nouvel utilisateur. La Recherche et le menu des chansons ont leurs propres images.",
-      "search": "Image propre à la fenêtre Recherche (avec ce skin), sauf si une autre fenêtre du thème utilise la même."
+      "search": "Image propre à la fenêtre Recherche (avec ce skin), sauf si une autre fenêtre du thème utilise la même.",
+      "songMenu": "Image propre au menu de la chanson (avec ce skin), sauf si une autre fenêtre du thème utilise la même."
     },
     "groupCharacter": "Caractère",
     "groupPosition": "Position",
@@ -177,6 +209,8 @@
     "y": "Y",
     "relativeHint": "Par rapport au coin du bouton :",
     "pickImage": "(image)",
+    "pickRating": "(image de la note)",
+    "pickAvatar": "(avatar)",
     "buttonPosition": "Position",
     "themeColors": "Couleurs du thème",
     "otherColorsGroup": "Autres couleurs",
@@ -202,15 +236,26 @@
     "buttonReflectionSpacing": "Écart du reflet",
     "buttonAlpha": "Opacité",
     "buttonNoImage": "(aucune image)",
-    "buttonHint": "Image du skin « {texture} ». Couleur White : couleurs d’origine de l’image. Ces réglages ne concernent que cet élément.",
+    "buttonHint": "Image du skin « {texture} ». Ces réglages ne concernent que cet élément.",
+    "buttonColorsHint": "Couleur : quand le bouton est sélectionné dans le jeu ; Au repos : le reste du temps.",
+    "buttonTypeHints": {
+      "transparent": "Image × couleur : chaque canal (R, V, B) de l'image est multiplié par la couleur, la transparence est gardée. Le résultat ne peut qu'assombrir l'image : une image blanche prend exactement la couleur choisie, une image rouge reste rouge. White : couleurs d'origine.",
+      "colorized": "Teinté : seule la teinte de la couleur est utilisée ; saturation et luminosité viennent de l'image (une couleur sombre sur une image vive donne une teinte vive). White ou gris : image en niveaux de gris.",
+      "plain": "Opaque : comme Image × couleur (chaque canal multiplié par la couleur), mais la transparence de l'image est ignorée. White : couleurs d'origine."
+    },
     "buttonNoRestore": "Le texte d’origine est inconnu : il ne peut pas être réaffiché ici.",
+    "slideTexts": "Textes de cette liste",
+    "slideColor": "Couleur du choix",
+    "slideFontHint": "La police n'est pas réglable : le jeu écrit toujours les listes en police 0 (la première de fonts.ini), style normal. Taille et couleur s'appliquent au choix affiché ; la taille vaut aussi pour le libellé.",
+    "pickList": "(liste)",
+    "selectSlideHint": "Pour une liste, ces réglages portent sur le fond de sa zone des choix (TexSBG, SBGColor, SBGW) ; X et Y déplacent toute la liste.",
     "pickButton": "(bouton)",
     "screenElement": "Écran — fond et polices",
     "fontColor": "Couleur de la police",
     "buttonTexts": "Textes de ce bouton",
     "groupSizePosition": "Taille / Position",
     "keepRatio": "Conserver les proportions",
-    "dragHint": "On peut aussi faire glisser l’élément sélectionné dans l’aperçu.",
+    "dragHint": "On peut aussi faire glisser l’élément sélectionné dans l’aperçu, ou le déplacer avec les flèches du clavier après un clic dans l’aperçu (Maj : un pas de la grille).",
     "tabs": {
       "style": "Style",
       "text": "Texte",
@@ -324,5 +369,18 @@
     "step": "Taille de la grille (unités du thème, 800×600)",
     "color": "Couleur",
     "help": "Maintenir Alt pendant le glissement pour ignorer la grille."
+  },
+  "gameCopy": {
+    "title": "Tester dans le jeu",
+    "exists": "Le thème « {theme} » est déjà dans le dossier des thèmes du jeu. Le remplacer par la version enregistrée ?",
+    "replaceHelp": "L'ancienne version (fichier du thème et dossiers des skins) est d'abord copiée dans le dossier des sauvegardes.",
+    "replace": "Remplacer",
+    "ok": "OK",
+    "copied": "Le thème « {theme} » a été copié dans le dossier des thèmes du jeu.",
+    "replaced": "Le thème « {theme} » a été remplacé dans le dossier des thèmes du jeu (ancienne version sauvegardée).",
+    "added": "Images d'un autre thème, ajoutées à côté :",
+    "missing": "Images introuvables (le jeu ne les affichera pas) :",
+    "restart": "Relance UltraStar Deluxe, puis choisis le thème dans Options → Thèmes.",
+    "readOnly": "Seul un thème du dossier de travail peut être copié : le jeu voit déjà ses propres thèmes."
   }
 }

@@ -74,4 +74,28 @@ Inherits = A
       B: { Alpha: '1' },
     });
   });
+
+  it('liste de choix : TypeSBG = Plain, SBGW = 400 ; SBGColor de la liste épinglé', () => {
+    const ini = parseIni(`[Slide1]
+SBGColor = ColorLight
+[Slide2]
+Inherits = Slide1
+`);
+    assert.deepEqual(pinnedEdit(ini, null, 'Slide1', 'SBGW', '300'), {
+      Slide1: { SBGW: '300' },
+      Slide2: { SBGW: '400' },
+    });
+    assert.deepEqual(pinnedEdit(ini, null, 'Slide1', 'TypeSBG', 'Transparent'), {
+      Slide1: { TypeSBG: 'Transparent' },
+      Slide2: { TypeSBG: 'Plain' },
+    });
+    assert.deepEqual(pinnedEdit(ini, null, 'Slide1', 'TextSize', '24'), {
+      Slide1: { TextSize: '24' },
+      Slide2: { TextSize: '30' },
+    });
+    assert.deepEqual(pinnedEdit(ini, null, 'Slide1', 'SBGColor', 'Gold'), {
+      Slide1: { SBGColor: 'Gold' },
+      Slide2: { SBGColor: 'ColorLight' },
+    });
+  });
 });

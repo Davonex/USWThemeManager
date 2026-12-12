@@ -42,10 +42,24 @@ const TEXT_RULES = Object.freeze({
   Reflection: { min: 0, max: 1 },
   ReflectionSpacing: { min: 0, max: 2000 },
   Alpha: { min: 0, max: 1, float: true },
+  // Liste de choix : largeur du fond de la zone des choix, taille des textes.
+  SBGW: { min: 0, max: 2000 },
+  TextSize: { min: 1, max: 200 },
+  // Texte ajouté par le jeu à un bouton, écrit dans le thème (nombre de textes du bouton,
+  // couleur en composantes 0 à 1).
+  Texts: { min: 0, max: 20 },
+  ColR: { min: 0, max: 1, float: true },
+  ColG: { min: 0, max: 1, float: true },
+  ColB: { min: 0, max: 1, float: true },
 });
 
-/** Clés dont la valeur est un nom : couleur, texture du skin, identifiant de texte. */
-const NAME_KEYS = new Set(['Color', 'DColor', 'Tex']);
+/**
+ * Clés dont la valeur est un nom : couleur, texture du skin (liste de choix : fond de la zone
+ * des choix, TexSBG / SBGColor / SBGDColor ; couleur du choix affiché, STColor).
+ */
+const NAME_KEYS = new Set(['Color', 'DColor', 'Tex', 'TexSBG', 'SBGColor', 'SBGDColor', 'STColor']);
+/** Clés d'un type d'image (bouton ou image fixe, fond de la zone des choix d'une liste). */
+const TYPE_KEYS = new Set(['Type', 'TypeSBG']);
 /** Type d'image d'un bouton. */
 const TEXTURE_TYPES = new Set(['Plain', 'Transparent', 'Colorized']);
 /** `Text` : identifiant de traduction (SING_…), ou vide pour masquer le texte d'un bouton. */
@@ -94,7 +108,7 @@ export function isValidEdits(edits) {
         return Boolean(match?.slice(1).every((c) => Number(c) <= MAX_COMPONENT));
       }
       if (NAME_KEYS.has(key)) return NAME_PATTERN.test(value);
-      if (key === 'Type') return TEXTURE_TYPES.has(value);
+      if (TYPE_KEYS.has(key)) return TEXTURE_TYPES.has(value);
       if (key === 'Text') return TEXT_ID.test(value);
       const rule = TEXT_RULES[/** @type {keyof typeof TEXT_RULES} */ (key)];
       if (rule === undefined) return false;
@@ -112,6 +126,8 @@ export function isValidEdits(edits) {
 const BACKGROUND_TEXTURE = /^(?:[A-Za-z0-9_]{1,62}BG|interface_dialog_background\d?)$/;
 /** Image d'un bouton choisie dans l'éditeur : texture propre au bouton (« OptionsButtonGameImg »). */
 const BUTTON_TEXTURE = /^[A-Za-z0-9_]{1,61}Img$/;
+/** Image d'une des 8 notes de l'écran Score (`Rating_0` à `Rating_7`, UGraphic.LoadTextures). */
+const RATING_TEXTURE = /^Rating_[0-7]$/;
 /**
  * Fond : image fixe du dossier du skin, d'un dossier de thème voisin (« ../Modern/… ») ou de
  * la racine des thèmes (« ../… »). Pas de chemin absolu, pas de remontée plus haute.
@@ -138,7 +154,7 @@ export function isValidSkinEdits(edits) {
     entries.length <= MAX_SKIN_EDITS &&
     entries.every(
       ([key, value]) =>
-        (BACKGROUND_TEXTURE.test(key) || BUTTON_TEXTURE.test(key)) &&
+        (BACKGROUND_TEXTURE.test(key) || BUTTON_TEXTURE.test(key) || RATING_TEXTURE.test(key)) &&
         typeof value === 'string' &&
         BACKGROUND_VALUE.test(value) &&
         !value.split('/').includes('..', 1),
