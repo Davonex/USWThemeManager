@@ -191,6 +191,7 @@
     "backgroundTitle": "Background",
     "backgroundOf": "Image of this screen",
     "ratingTitle": "Rating image",
+    "ratingSizeHint": "The game always draws the rating image square, centred in its area: the size sets its width and height.",
     "ratingImage": "Image",
     "ratingHint": "Image shown for the rating “{rating}”. Pick another rating in the list on the left to change its image.",
     "themesFolder": "Themes folder",

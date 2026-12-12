@@ -174,7 +174,8 @@ export function buildScoreScene(context) {
   return [
     ...barPrimitives(context, scores),
     // Image de la note, centrée dans sa zone, à sa taille finale (largeur de la zone).
-    // Sélectionnable : l'éditeur change l'image Rating_<n> du skin (type « rating »).
+    // Sélectionnable : l'éditeur change l'image Rating_<n> du skin (type « rating »), et X, Y,
+    // W, H de la zone : l'éditable garde les valeurs du thème, pas le carré dessiné.
     ...(picture.w > 0 && picture.h > 0
       ? staticPrimitives({
           ...picture,
@@ -191,7 +192,14 @@ export function buildScoreScene(context) {
           primitive.kind === 'image' && primitive.editable
             ? {
                 ...primitive,
-                editable: { ...primitive.editable, kind: /** @type {const} */ ('rating') },
+                editable: {
+                  ...primitive.editable,
+                  kind: /** @type {const} */ ('rating'),
+                  x: picture.x,
+                  y: picture.y,
+                  w: picture.w,
+                  h: picture.h,
+                },
               }
             : primitive,
         )

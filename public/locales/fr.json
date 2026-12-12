@@ -191,6 +191,7 @@
     "backgroundTitle": "Fond",
     "backgroundOf": "Image de cet écran",
     "ratingTitle": "Image de la note",
+    "ratingSizeHint": "Le jeu dessine toujours l'image de la note carrée, centrée dans sa zone : la taille règle sa largeur et sa hauteur.",
     "ratingImage": "Image",
     "ratingHint": "Image affichée pour la note « {rating} ». Choisissez une autre note dans la liste à gauche pour changer son image.",
     "themesFolder": "Dossier des thèmes",

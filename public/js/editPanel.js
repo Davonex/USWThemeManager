@@ -355,6 +355,12 @@ export function createEditPanel(el, callbacks) {
       control.classList.toggle('is-invalid', !isValid);
       if (!isValid || !shownButton) return;
       changeButton(key, String(value));
+      // Image de la note : toujours carrée dans le jeu (côté W) ; H = W garde l'image centrée
+      // dans sa zone. Un seul champ (le champ H est masqué).
+      if (shownButton.kind === 'rating') {
+        if (key === 'W') changeButton('H', String(value));
+        return;
+      }
       if (!el.keepRatio.checked || ratioBase?.section !== shownButton.section) return;
       // Conserver les proportions : l'autre dimension suit (dans la limite des champs).
       const linked = Math.min(
@@ -846,8 +852,6 @@ export function createEditPanel(el, callbacks) {
     },
     position(section) {
       const image = buttonMap.get(section);
-      // Image de la note : placée par le jeu au centre de sa zone, pas de déplacement.
-      if (image?.kind === 'rating') return null;
       if (image) return { kind: 'image', x: image.x, y: image.y, baseX: 0, baseY: 0 };
       const text = shownTexts.find((element) => element.section === section);
       if (!text) return null;
@@ -926,7 +930,8 @@ export function createEditPanel(el, callbacks) {
       fillFields(texts.find((text) => text.section === selected) ?? null, preview);
       const shown = selected ? (buttonMap.get(selected) ?? null) : null;
       const rating = shown?.kind === 'rating' ? shown : null;
-      fillButton(rating ? null : shown, preview, backgrounds.button);
+      // Image de la note : X, Y et taille passent par les champs du bloc « Taille / Position ».
+      fillButton(shown, preview, backgrounds.button);
       fillRating(rating, preview, backgrounds.button);
       fillColors(preview.editableColors, Object.keys(preview.themeColors));
       fillFonts(preview.fontNames);

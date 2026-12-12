@@ -122,7 +122,8 @@ export const PROPERTY_TABS = /** @type {readonly PropertyTab[]} */ (
  * Onglets qui ont des réglages pour ce type d'élément :
  * - écran : fond (Style), polices de l'écran (Texte), rien à organiser ;
  * - texte : la couleur de la police est dans Texte, comme dans draw.io : rien dans Style ;
- * - image fixe : pas de texte.
+ * - image fixe : pas de texte ;
+ * - image de la note : son image (Style), sa position et sa taille (Organiser).
  */
 const TABS_BY_KIND = Object.freeze({
   none: [],
@@ -131,7 +132,7 @@ const TABS_BY_KIND = Object.freeze({
   button: ['style', 'text', 'arrange'],
   static: ['style', 'arrange'],
   selectSlide: ['style', 'text', 'arrange'],
-  rating: ['style'],
+  rating: ['style', 'arrange'],
 });
 
 /**

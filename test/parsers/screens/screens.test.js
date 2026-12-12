@@ -186,6 +186,20 @@ describe('écran de score', () => {
     assert.ok(!scene.some((p) => p.kind === 'image' && p.texture === 'Rating_5'));
   });
 
+  it('image de la note : valeurs du thème modifiables, carré de côté W centré dessiné', async () => {
+    const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
+    const { parseIni } = await import('../../../src/parsers/iniFile.js');
+    const { createSectionResolver } = await import('../../../src/parsers/sectionResolver.js');
+    const ini = parseIni('[ScoreStaticRatingPicture1]\nX = 100\nY = 200\nW = 120\nH = 80\n');
+    const context = { ...(await createThemeContext()), resolver: createSectionResolver(ini, null) };
+    const picture = buildScoreScene(context).find((p) => p.kind === 'image' && p.editable);
+    assert.ok(picture?.kind === 'image' && picture.editable);
+    const { x, y, w, h } = picture.editable;
+    assert.deepEqual([x, y, w, h], [100, 200, 120, 80], 'clés du thème');
+    // USDX : centre (X + W/2, Y + H/2) = (160, 240), côté W = 120.
+    assert.deepEqual([picture.x, picture.y, picture.w, picture.h], [100, 180, 120, 120]);
+  });
+
   it('sans note demandée : note 5 (aperçu inchangé)', async () => {
     const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
     const scene = buildScoreScene(await ratingContext());

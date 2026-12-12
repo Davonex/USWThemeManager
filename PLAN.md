@@ -212,7 +212,8 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   **Image de la note** : clic sur l'image (prioritaire sur un cadre dessiné par-dessus) →
   bloc « Image de la note », onglet Style : liste des images PNG et « Importer une image… »
   (`[score]`) ; le choix est écrit dans `Rating_<n>` du skin pour la note affichée (même
-  circuit que les fonds). L'image n'est pas déplaçable : le jeu la centre dans sa zone.
+  circuit que les fonds). Onglet Organiser : X, Y et une seule **Taille** (écrit `W` et `H` :
+  le jeu dessine l'image carrée, de côté `W`, centrée dans sa zone) ; glisser la déplace.
 - Couleurs des joueurs P1Dark / P1Light / P1Lightest … P6 ajoutées à la table des couleurs.
 - Pas encore : affichages Échiquier et Liste, plusieurs joueurs, égaliseur, bulle des paroles.
 - **Popups ajoutés** (onglet Popups, case « Afficher l'écran dessous ») :

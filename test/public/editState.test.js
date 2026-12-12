@@ -82,9 +82,9 @@ describe('editState', () => {
     assert.equal(ownTexture('selectSlide', 'SongMenuSelectSlide3'), 'SongMenuSelectSlide3SBGImg');
   });
 
-  it('image de la note : seulement l’onglet Style', () => {
-    assert.deepEqual(availableTabs('rating'), ['style']);
-    assert.equal(chooseTab('arrange', 'rating'), 'style');
+  it('image de la note : onglets Style et Organiser (pas de texte)', () => {
+    assert.deepEqual(availableTabs('rating'), ['style', 'arrange']);
+    assert.equal(chooseTab('text', 'rating'), 'style');
     assert.equal(kindOfSelection('ScoreStaticRatingPicture1', 'rating'), 'rating');
   });
 
