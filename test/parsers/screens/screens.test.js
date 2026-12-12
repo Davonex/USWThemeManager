@@ -222,6 +222,122 @@ describe('écran de score', () => {
     const scene = buildScoreScene(await ratingContext());
     assert.ok(scene.some((p) => p.kind === 'image' && p.texture === 'Rating_5'));
   });
+
+  /** @param {string} iniText */
+  async function contextWith(iniText) {
+    const { parseIni } = await import('../../../src/parsers/iniFile.js');
+    const { createSectionResolver } = await import('../../../src/parsers/sectionResolver.js');
+    return {
+      ...(await createThemeContext()),
+      resolver: createSectionResolver(parseIni(iniText), null),
+    };
+  }
+  /** @param {string} name */
+  const box = (name) => `[${name}]\nX = 10\nY = 20\nW = 60\nH = 60\n`;
+  /** @param {import('../../../src/parsers/drawList.js').Primitive[]} scene */
+  const ratingPictures = (scene) =>
+    scene.flatMap((p) =>
+      p.kind === 'image' && p.editable?.kind === 'rating' ? [[p.editable.section, p.texture]] : [],
+    );
+
+  it('nombre de joueurs demandé : 1, 2, 3, 4 ou 6, sinon 1', async () => {
+    const { playerCount } = await import('../../../src/parsers/screens/scoreScreen.js');
+    assert.deepEqual([1, 2, 3, 4, 6, '4'].map(playerCount), [1, 2, 3, 4, 6, 4]);
+    assert.deepEqual(
+      [5, 0, 7, 'abc', '', undefined, null, 2.5, '12', [2]].map(playerCount),
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    );
+  });
+
+  it('dispositions du jeu : préfixe et numéros des sections', async () => {
+    const { scoreLayout } = await import('../../../src/parsers/screens/scoreScreen.js');
+    assert.deepEqual(scoreLayout(1), { prefix: '', places: [1] });
+    assert.deepEqual(scoreLayout(2), { prefix: '', places: [2, 3] });
+    assert.deepEqual(scoreLayout(3), { prefix: '', places: [4, 5, 6] });
+    assert.deepEqual(scoreLayout(4), { prefix: 'FourP', places: [1, 2, 3, 4] });
+    assert.deepEqual(scoreLayout(6), { prefix: 'SixP', places: [1, 2, 3, 4, 5, 6] });
+  });
+
+  it('une note par joueur : la note choisie, puis une de moins (après 0 : 7)', async () => {
+    const { playerRatings } = await import('../../../src/parsers/screens/scoreScreen.js');
+    assert.deepEqual(playerRatings(5, 6), [5, 4, 3, 2, 1, 0]);
+    assert.deepEqual(playerRatings(1, 3), [1, 0, 7]);
+    assert.deepEqual(playerRatings(2, 1), [2]);
+  });
+
+  it('2 joueurs : sections 2 et 3, notes, avatars et noms de chaque joueur', async () => {
+    const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
+    const ini = [
+      box('ScoreStaticRatingPicture1'),
+      box('ScoreStaticRatingPicture2'),
+      box('ScoreStaticRatingPicture3'),
+      box('ScorePlayer2Avatar'),
+      box('ScorePlayer3Avatar'),
+      '[ScoreTextName2]\nX = 10\nY = 10\nSize = 20\n',
+      '[ScoreTextName3]\nX = 300\nY = 10\nSize = 20\n',
+    ].join('');
+    const scene = buildScoreScene({ ...(await contextWith(ini)), players: 2, rating: 5 });
+    assert.deepEqual(ratingPictures(scene), [
+      ['ScoreStaticRatingPicture2', 'Rating_5'],
+      ['ScoreStaticRatingPicture3', 'Rating_4'],
+    ]);
+    const avatars = scene.flatMap((p) =>
+      p.kind === 'image' && p.editable?.kind === 'avatar' ? [[p.editable.section, p.texture]] : [],
+    );
+    assert.deepEqual(avatars, [
+      ['ScorePlayer2Avatar', 'NoAvatar_P1'],
+      ['ScorePlayer3Avatar', 'NoAvatar_P2'],
+    ]);
+    const names = scene.flatMap((p) => (p.kind === 'text' ? [p.text] : []));
+    assert.deepEqual(names, ['Joueur 1', 'Joueur 2']);
+  });
+
+  it('4 joueurs : sections ScoreFourP…, celles sans préfixe ignorées', async () => {
+    const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
+    const ini = [
+      box('ScoreStaticRatingPicture1'),
+      ...[1, 2, 3, 4].map((n) => box(`ScoreFourPStaticRatingPicture${n}`)),
+    ].join('');
+    const scene = buildScoreScene({ ...(await contextWith(ini)), players: 4 });
+    assert.deepEqual(ratingPictures(scene), [
+      ['ScoreFourPStaticRatingPicture1', 'Rating_5'],
+      ['ScoreFourPStaticRatingPicture2', 'Rating_4'],
+      ['ScoreFourPStaticRatingPicture3', 'Rating_3'],
+      ['ScoreFourPStaticRatingPicture4', 'Rating_2'],
+    ]);
+  });
+
+  it('barres teintées à la couleur du joueur, pas de sa place', async () => {
+    const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
+    const ini = [
+      '[ScoreStaticBackLevel2]\nX = 10\nY = 100\nW = 40\nH = 300\n',
+      '[ScoreStaticBackLevel3]\nX = 400\nY = 100\nW = 40\nH = 300\n',
+    ].join('');
+    const context = await contextWith(ini);
+    const scene = buildScoreScene({ ...context, players: 2 });
+    const rgb = (/** @type {string} */ name) => {
+      const color = context.colors.get(name);
+      return color ? [color.r, color.g, color.b] : null;
+    };
+    const darkBars = scene.flatMap((p) =>
+      p.kind === 'image' && p.texture === 'ScoreLevel_Dark' ? [[p.x, p.color]] : [],
+    );
+    assert.deepEqual(darkBars, [
+      [10, rgb('P1Dark')],
+      [400, rgb('P2Dark')],
+    ]);
+    assert.notDeepEqual(rgb('P1Dark'), rgb('P2Dark'));
+  });
+
+  it('6 joueurs sans sections propres (comme Modern) : rien de dessiné, pas d’erreur', async () => {
+    const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
+    const scene = buildScoreScene({
+      ...(await contextWith(box('ScoreStaticRatingPicture1'))),
+      players: 6,
+    });
+    assert.ok(!scene.some((p) => p.kind === 'image' && p.texture.startsWith('Rating_')));
+    assert.ok(!scene.some((p) => p.kind === 'image' && p.texture.startsWith('ScoreLevel_')));
+  });
 });
 
 describe('fenêtre Recherche', () => {

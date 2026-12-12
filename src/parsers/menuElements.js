@@ -25,6 +25,8 @@ const DEFAULT_REFLECTION_SPACING = 15;
  * @property {(id: string) => string} translate  Textes du jeu (fichier de langue).
  * @property {Set<string>} [usedColors]  Rempli avec les noms de couleurs réellement utilisés.
  * @property {unknown} [rating]  Écran Score : note à montrer (0 à 7, voir ratingIndex).
+ * @property {unknown} [players]  Écran Score : nombre de joueurs (1, 2, 3, 4 ou 6, voir
+ *   playerCount).
  */
 
 /**
