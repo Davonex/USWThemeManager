@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 336 tests au total avec la vérification des images) ; voir aussi § 8 bis à 8 octies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 338 tests au total avec le nom des images importées) ; voir aussi § 8 bis à 8 octies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -340,8 +340,13 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   uniquement (transparence), copié dans le dossier du skin sous `[<écran>]<nom>.png`, un
   préfixe par écran et par popup comme dans USDX (`[main]`, `[options]`, `[popup-question]`,
   `[popup-search]`…) (`POST /api/themes/:theme/skins/:skin/button-images`), puis choisi pour
-  cet élément ; même fenêtre que l'import d'un fond. Un fichier de même nom et de contenu
-  identique est réutilisé (fonds compris) au lieu d'être refusé.
+  cet élément ; même fenêtre que l'import d'un fond. **Nom proposé** : la texture de
+  l'élément sans le préfixe de l'écran (`OptionsButtonGameImg` → `[options]ButtonGameImg.png`,
+  `SongJumptoStatic1Img` → `[popup-search]Static1Img.png`, `Rating_5` → `[score]Rating_5.png`),
+  modifiable. Fichier de même nom : contenu identique → réutilisé (fonds compris) ; contenu
+  différent → **remplacé** après une copie dans `BACKUP_DIR/<date>/<dossier du skin>/`
+  (immédiat, avant « Enregistrer » : « Abandonner » ne ramène pas l'ancienne image). Fonds :
+  nom tiré du fichier choisi, nom déjà pris refusé.
 - Ces réglages ne concernent que le bouton choisi : les sections qui héritaient de la clé
   (`Inherits`) reçoivent leur valeur actuelle (`POST /api/themes/:theme/pinned-edit`,
   parsers/pinnedEdits.js ; valeurs par défaut du jeu si la clé n'était définie nulle part).
