@@ -162,6 +162,7 @@ export const getHealth = () => getJson('/health');
  * @property {number} version  Date du fichier lu (refus si modifié ailleurs entre-temps).
  * @property {number} skinVersion  Idem pour le fichier de skin (fonds).
  * @property {Record<import('./screenTabs.js').ScreenId, ScreenPreview>} screens
+ * @property {string[]} scoreRatings  Les 8 notes de l'écran Score, dans la langue du jeu.
  * @property {ThemeWarning[]} warnings
  */
 
@@ -185,10 +186,16 @@ export const getGameLanguages = () => getJson('/languages');
  * @param {string} skin
  * @param {string} color
  * @param {string} lang  Langue du jeu ; vide = langue par défaut du serveur.
+ * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
  * @returns {Promise<{ data: ThemePreview }>}
  */
-export const getPreview = (theme, skin, color, lang) => {
-  const query = new URLSearchParams(lang ? { skin, color, lang } : { skin, color });
+export const getPreview = (theme, skin, color, lang, rating) => {
+  const query = new URLSearchParams({
+    skin,
+    color,
+    ...(lang ? { lang } : {}),
+    ...(rating === undefined ? {} : { rating: String(rating) }),
+  });
   return getJson(`/themes/${encodeURIComponent(theme)}/preview?${query}`);
 };
 
@@ -200,15 +207,17 @@ export const getPreview = (theme, skin, color, lang) => {
  * @param {string} lang
  * @param {ThemeEdits} edits
  * @param {ThemeEdits} skinEdits  Fonds changés (section Textures du skin).
+ * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
  * @returns {Promise<{ data: ThemePreview }>}
  */
-export const getEditedPreview = (theme, skin, color, lang, edits, skinEdits) =>
+export const getEditedPreview = (theme, skin, color, lang, edits, skinEdits, rating) =>
   sendJson('POST', `/themes/${encodeURIComponent(theme)}/preview`, {
     skin,
     color,
     ...(lang ? { lang } : {}),
     edits,
     skinEdits,
+    ...(rating === undefined ? {} : { rating }),
   });
 
 /**

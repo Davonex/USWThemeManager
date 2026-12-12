@@ -15,7 +15,7 @@ import { buildMainScene } from '../parsers/screens/mainScreen.js';
 import { buildOptionsScene } from '../parsers/screens/optionsScreen.js';
 import { buildPausePopupScene } from '../parsers/screens/pausePopup.js';
 import { buildQuitPopupScene, dialogTexture } from '../parsers/screens/quitPopup.js';
-import { buildScoreScene } from '../parsers/screens/scoreScreen.js';
+import { buildScoreScene, RATING_LEVELS } from '../parsers/screens/scoreScreen.js';
 import { buildSearchPopupScene, SEARCH_DIALOG_SECTION } from '../parsers/screens/searchPopup.js';
 import { buildSingScene } from '../parsers/screens/singScreen.js';
 import {
@@ -109,6 +109,7 @@ const SCENE_BUILDERS = Object.freeze({
  * @property {number} version  Date du fichier lu ; renvoyée à l'enregistrement (conflit).
  * @property {number} skinVersion  Idem pour le fichier de skin.
  * @property {Record<import('../parsers/screenBackground.js').ScreenId, ScreenPreview>} screens
+ * @property {string[]} scoreRatings  Les 8 notes de l'écran Score, dans la langue du jeu.
  * @property {import('../parsers/themeWarning.js').ThemeWarning[]} warnings
  */
 
@@ -130,6 +131,8 @@ export const textureUrl = (theme, skin, texture) =>
  *   enregistrées, appliquées au texte du fichier comme le ferait l'enregistrement.
  * @param {import('../parsers/themeEdits.js').ThemeEdits} [skinEdits]  Idem pour le skin
  *   (fonds dans [Textures]).
+ * @param {{ rating?: unknown }} [options]  `rating` : note montrée par l'écran Score (0 à 7,
+ *   sinon la note par défaut).
  * @returns {Promise<ThemePreview>}
  */
 export async function buildPreview(
@@ -140,6 +143,7 @@ export async function buildPreview(
   translate,
   edits = {},
   skinEdits = {},
+  options = {},
 ) {
   const skin =
     Object.keys(skinEdits).length === 0
@@ -159,7 +163,13 @@ export async function buildPreview(
   const textures = createTextureResolver(library, theme, skin, warnings);
   /** @type {Set<string>} */
   const usedColors = new Set();
-  const context = { resolver, colors: colorTable.colors, translate, usedColors };
+  const context = {
+    resolver,
+    colors: colorTable.colors,
+    translate,
+    usedColors,
+    rating: options.rating,
+  };
   // Textes de bouton masqués (Text vide) : valeur à remettre, lue dans les fichiers enregistrés.
   const savedResolver = createSectionResolver(theme.ini, base?.ini ?? null);
   const baseResolver = base ? createSectionResolver(base.ini, null) : null;
@@ -238,6 +248,7 @@ export async function buildPreview(
     version: theme.mtimeMs,
     skinVersion: skin.mtimeMs,
     screens,
+    scoreRatings: RATING_LEVELS.map(([, textId]) => translate(textId)),
     warnings: uniqueWarnings([...warnings, ...resolver.warnings]),
   };
 }

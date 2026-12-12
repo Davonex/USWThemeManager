@@ -228,6 +228,8 @@ export function createThemesController(library, languages, fonts, writer, deploy
         translate ?? identity,
         edits,
         skinEdits,
+        // Note de l'écran Score : valeur invalide ou absente = note par défaut (ratingIndex).
+        { rating: params.rating },
       );
       res.json({ data: { ...preview, fontNames: await fonts.names() } });
     },
