@@ -52,7 +52,7 @@ modules ES natifs sans build.
 
 ---
 
-### Tâche 1 : parser `textureUsage.js`
+### Task 1: parser `textureUsage.js`
 
 **Fichiers :**
 - Créer : `src/parsers/textureUsage.js`
@@ -235,7 +235,7 @@ git commit -m "feat: usages des textures d'un thème, écran par écran"
 
 ---
 
-### Tâche 2 : service `imageCheck.js`
+### Task 2: service `imageCheck.js`
 
 **Fichiers :**
 - Créer : `src/services/imageCheck.js`
@@ -307,7 +307,7 @@ git commit -m "feat: vérification des images des skins d'un thème"
 
 ---
 
-### Tâche 3 : route `GET /api/themes/:theme/image-check`
+### Task 3: route `GET /api/themes/:theme/image-check`
 
 **Fichiers :**
 - Modifier : `src/app.js` (créer `imageChecker = createImageCheck({ library })`, le passer à
@@ -361,7 +361,7 @@ git commit -m "feat: route de vérification des images d'un thème"
 
 ---
 
-### Tâche 4 : verdict des images introuvables de « Tester dans le jeu »
+### Task 4: verdict des images introuvables de « Tester dans le jeu »
 
 **Fichiers :**
 - Modifier : `src/services/gameDeploy.js`
@@ -401,7 +401,7 @@ git commit -m "feat: gravité des images introuvables lors de la copie dans le j
 
 ---
 
-### Tâche 5 : interface (menu Thème, fenêtre, compte rendu)
+### Task 5: interface (menu Thème, fenêtre, compte rendu)
 
 **Fichiers :**
 - Créer : `public/js/imageCheckText.js` (pur, testable) et `public/js/imageCheck.js` (fenêtre)
@@ -499,7 +499,7 @@ git commit -m "feat: fenêtre Vérifier les images et gravité dans le compte re
 
 ---
 
-### Tâche 6 : PLAN.md
+### Task 6: PLAN.md
 
 **Fichiers :** Modifier : `PLAN.md`
 
