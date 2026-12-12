@@ -30,6 +30,8 @@
             data-shortcut="Ctrl+S"><span data-i18n="edit.save">Save</span></button></li>
           <li><button id="edit-save-as" type="button" class="dropdown-item" disabled
             data-i18n="edit.saveAs">Save as…</button></li>
+          <li><button id="menu-game-copy" type="button" class="dropdown-item" disabled
+            data-i18n="menu.gameCopy">Test in the game…</button></li>
           <li><hr class="dropdown-divider" /></li>
           <li><button id="reload-themes" type="button" class="dropdown-item"
             data-i18n="menu.reload">Reload themes</button></li>
@@ -56,6 +58,10 @@
           <li><h2 class="dropdown-header" data-i18n="nav.language">Language</h2></li>
           <!-- Une entrée par langue, ajoutée par appMenu.js -->
           <li id="language-items" class="language-items"></li>
+          <li><hr class="dropdown-divider" /></li>
+          <li><h2 class="dropdown-header" data-i18n="menu.textSize">Text size</h2></li>
+          <!-- Une entrée par taille, ajoutée par appMenu.js -->
+          <li id="text-size-items" class="language-items"></li>
           <li><hr class="dropdown-divider" /></li>
           <li><button id="menu-grid" type="button" class="dropdown-item" data-bs-toggle="modal"
             data-bs-target="#grid-dialog" data-i18n="menu.grid">Grid…</button></li>
@@ -233,6 +239,58 @@
             >
               Question popup
             </button>
+            <button
+              id="tab-error"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="error"
+              data-i18n="screens.error"
+            >
+              Error popup
+            </button>
+            <button
+              id="tab-songMenu"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="songMenu"
+              data-i18n="screens.songMenu"
+            >
+              Song menu
+            </button>
+            <button
+              id="tab-playlist"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="playlist"
+              data-i18n="screens.playlist"
+            >
+              Add to a playlist
+            </button>
+            <button
+              id="tab-pause"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="pause"
+              data-i18n="screens.pause"
+            >
+              Pause
+            </button>
           <!-- Écran « Quitter » : afficher ou non le menu principal sous la fenêtre -->
           <label id="show-under-field" class="show-under form-check" hidden>
             <input id="show-under" class="form-check-input" type="checkbox" />
@@ -322,8 +380,8 @@
             </div>
           </details>
 
-          <!-- Bouton ou image fixe : image, affichage, couleurs -->
-          <details class="prop-group" open data-for="button static">
+          <!-- Bouton, image fixe ou liste de choix : image, affichage, couleurs -->
+          <details class="prop-group" open data-for="button static selectSlide">
             <summary data-i18n="edit.buttonImage">Image</summary>
             <div class="prop-body">
               <select id="edit-button-image" class="form-select form-select-sm"
@@ -342,10 +400,10 @@
                 Color
               </label>
               <select id="edit-button-color" class="form-select form-select-sm"></select>
-              <label class="form-label" for="edit-button-dcolor" data-for="button"
+              <label class="form-label" for="edit-button-dcolor" data-for="button selectSlide"
                 data-i18n="edit.buttonDColor">At rest</label>
               <select id="edit-button-dcolor" class="form-select form-select-sm"
-                data-for="button"></select>
+                data-for="button selectSlide"></select>
             </div>
             <div class="prop-body">
               <label class="show-under form-check" data-for="button">
@@ -440,8 +498,8 @@
             </p>
           </details>
 
-          <!-- Bouton ou image fixe -->
-          <details class="prop-group" open data-for="button static">
+          <!-- Bouton, image fixe ou liste de choix -->
+          <details class="prop-group" open data-for="button static selectSlide">
             <summary data-i18n="edit.groupSizePosition">Size / Position</summary>
             <div class="prop-body prop-grid">
               <label class="form-label" for="edit-button-x" data-i18n="edit.buttonPosition">
@@ -781,6 +839,56 @@
               data-i18n="edit.create">Create</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Tester dans le jeu : remplacer le thème déjà présent ?, puis compte rendu -->
+    <div
+      id="game-copy-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="game-copy-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 id="game-copy-title" class="modal-title fs-5" data-i18n="gameCopy.title">
+              Test in the game
+            </h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+              data-i18n-aria-label="about.close"></button>
+          </div>
+          <div class="modal-body">
+            <!-- Question : le thème est déjà dans le dossier du jeu -->
+            <div id="game-copy-confirm">
+              <p id="game-copy-question" class="mb-2"></p>
+              <p class="edit-hint mb-0" data-i18n="gameCopy.replaceHelp">
+                The old version is first copied to the backup folder.
+              </p>
+            </div>
+            <!-- Compte rendu -->
+            <div id="game-copy-result" hidden>
+              <p id="game-copy-done" class="mb-2"></p>
+              <p id="game-copy-added" class="edit-hint mb-1"></p>
+              <ul id="game-copy-added-list" class="game-copy-list"></ul>
+              <p id="game-copy-missing" class="edit-hint warning-text mb-1"></p>
+              <ul id="game-copy-missing-list" class="game-copy-list"></ul>
+              <p class="mb-0" data-i18n="gameCopy.restart">
+                Restart UltraStar Deluxe, then choose the theme in Options → Themes.
+              </p>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button id="game-copy-cancel" type="button" class="btn btn-sm btn-exit"
+              data-bs-dismiss="modal" data-i18n="edit.cancel">Cancel</button>
+            <button id="game-copy-replace" type="button" class="btn btn-sm btn-save"
+              data-i18n="gameCopy.replace">Replace</button>
+            <button id="game-copy-ok" type="button" class="btn btn-sm btn-save" hidden
+              data-bs-dismiss="modal" data-i18n="gameCopy.ok">OK</button>
+          </div>
+        </div>
       </div>
     </div>
 

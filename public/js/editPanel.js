@@ -16,6 +16,7 @@ import {
   PROPERTY_TABS,
   rgbToHex,
   SCREEN_SELECTION,
+  themeKey,
 } from './editState.js';
 import { t } from './i18n.js';
 import { initTabs } from './tabs.js';
@@ -31,6 +32,12 @@ const MAX_REFLECTION_SPACING = 2000;
 const MIN_ALPHA = 0;
 const MAX_ALPHA = 1;
 /** Opacité : flottant 0 à 1, deux décimales au plus (même règle que `src/parsers/themeEdits.js`). */
+/** Préfixe des boutons, images et listes dans la liste « Élément ». */
+const PICK_LABELS = Object.freeze({
+  button: 'edit.pickButton',
+  static: 'edit.pickImage',
+  selectSlide: 'edit.pickList',
+});
 const ALPHA_PATTERN = /^\d+(\.\d{1,2})?$/;
 
 /** @typedef {import('./api.js').ScenePrimitive & { kind: 'text' }} TextPrimitive */
@@ -101,7 +108,8 @@ const BUTTON_TYPES = Object.freeze([
  * @property {(section: string, key: string, value: string) => void} onTextChange
  * @property {(name: string, value: string) => void} onColorChange  value : « R G B ».
  * @property {(texture: string, file: string) => void} onBackgroundChange
- * @property {(section: string, file: string) => void} onButtonImage  Nouvelle image d'un bouton.
+ * @property {(section: string, kind: import('./editState.js').ImageKind, file: string) => void}
+ *   onButtonImage  Nouvelle image d'un bouton, d'une image fixe ou d'une liste de choix.
  * @property {(section: string, key: string, value: string) => void} onButtonChange  Réglage
  *   d'un bouton (pour ce bouton seulement, pas ceux qui en héritent).
  * @property {(texts: { section: string, value: string }[]) => void} onButtonTexts  Textes
@@ -286,9 +294,21 @@ export function createEditPanel(el, callbacks) {
     if (el.keepRatio.checked && shownButton) takeRatioBase(shownButton);
   });
 
+  /**
+   * Réglage de l'élément affiché, sous la clé du thème qui lui correspond (liste de choix :
+   * TypeSBG, SBGColor…).
+   * @param {string} key  Clé d'un bouton.
+   * @param {string} value
+   */
+  function changeButton(key, value) {
+    if (shownButton) {
+      callbacks.onButtonChange(shownButton.section, themeKey(shownButton.kind, key), value);
+    }
+  }
+
   el.buttonImage.addEventListener('change', () => {
     if (shownButton && el.buttonImage.value) {
-      callbacks.onButtonImage(shownButton.section, el.buttonImage.value);
+      callbacks.onButtonImage(shownButton.section, shownButton.kind, el.buttonImage.value);
     }
   });
   for (const [control, key] of /** @type {const} */ ([
@@ -297,8 +317,9 @@ export function createEditPanel(el, callbacks) {
     [el.buttonDColor, 'DColor'],
   ])) {
     control.addEventListener('change', () => {
+      if (shownButton && control === el.buttonType) showButtonHint(shownButton, control.value);
       if (shownButton && control.value !== '') {
-        callbacks.onButtonChange(shownButton.section, key, control.value);
+        changeButton(key, control.value);
       }
     });
   }
@@ -311,7 +332,7 @@ export function createEditPanel(el, callbacks) {
       const isValid =
         control.value !== '' && Number.isInteger(value) && Math.abs(value) <= MAX_POSITION;
       control.classList.toggle('is-invalid', !isValid);
-      if (isValid && shownButton) callbacks.onButtonChange(shownButton.section, key, String(value));
+      if (isValid && shownButton) changeButton(key, String(value));
     });
   }
   // Tailles : [champ, clé, champ associé, clé associée, clés de référence (ce côté, l'autre)].
@@ -327,7 +348,7 @@ export function createEditPanel(el, callbacks) {
         control.value !== '' && Number.isInteger(value) && value >= 0 && value <= MAX_POSITION;
       control.classList.toggle('is-invalid', !isValid);
       if (!isValid || !shownButton) return;
-      callbacks.onButtonChange(shownButton.section, key, String(value));
+      changeButton(key, String(value));
       if (!el.keepRatio.checked || ratioBase?.section !== shownButton.section) return;
       // Conserver les proportions : l'autre dimension suit (dans la limite des champs).
       const linked = Math.min(
@@ -336,12 +357,12 @@ export function createEditPanel(el, callbacks) {
       );
       other.value = String(linked);
       other.classList.remove('is-invalid');
-      callbacks.onButtonChange(shownButton.section, otherKey, String(linked));
+      changeButton(otherKey, String(linked));
     });
   }
   el.buttonFade.addEventListener('change', () => {
     if (shownButton) {
-      callbacks.onButtonChange(shownButton.section, 'Fade', el.buttonFade.checked ? '1' : '0');
+      changeButton('Fade', el.buttonFade.checked ? '1' : '0');
     }
   });
   el.buttonReflection.addEventListener('change', () => {
@@ -362,7 +383,7 @@ export function createEditPanel(el, callbacks) {
       value <= MAX_REFLECTION_SPACING;
     el.buttonReflectionSpacing.classList.toggle('is-invalid', !isValid);
     if (isValid && shownButton) {
-      callbacks.onButtonChange(shownButton.section, 'ReflectionSpacing', String(value));
+      changeButton('ReflectionSpacing', String(value));
     }
   });
   el.buttonAlpha.addEventListener('input', () => {
@@ -370,8 +391,7 @@ export function createEditPanel(el, callbacks) {
     const isValid =
       ALPHA_PATTERN.test(el.buttonAlpha.value) && value >= MIN_ALPHA && value <= MAX_ALPHA;
     el.buttonAlpha.classList.toggle('is-invalid', !isValid);
-    if (isValid && shownButton)
-      callbacks.onButtonChange(shownButton.section, 'Alpha', String(value));
+    if (isValid && shownButton) changeButton('Alpha', String(value));
   });
   el.buttonShowText.addEventListener('change', () => {
     if (!shownButton) return;
@@ -454,10 +474,7 @@ export function createEditPanel(el, callbacks) {
     for (const button of buttons) {
       if (!sections.has(button.section)) {
         sections.set(button.section, '');
-        kinds.set(
-          button.section,
-          t(button.kind === 'button' ? 'edit.pickButton' : 'edit.pickImage'),
-        );
+        kinds.set(button.section, t(PICK_LABELS[button.kind]));
       }
     }
     for (const text of texts) {
@@ -530,6 +547,22 @@ export function createEditPanel(el, callbacks) {
   }
 
   /**
+   * Note sous le groupe Image : effet du mode d'affichage choisi (le jeu traite l'image
+   * différemment selon le mode), rôle des deux couleurs pour un bouton, image du skin.
+   * @param {{ kind: string, texture: string }} element
+   * @param {string} type  Valeur de `Type` (Plain, Transparent, Colorized).
+   */
+  function showButtonHint(element, type) {
+    const key = BUTTON_TYPES.find(([value]) => value === type)?.[1] ?? 'plain';
+    el.buttonHint.textContent = [
+      t(`edit.buttonTypeHints.${key}`),
+      ...(element.kind === 'static' ? [] : [t('edit.buttonColorsHint')]),
+      ...(element.kind === 'selectSlide' ? [t('edit.selectSlideHint')] : []),
+      t('edit.buttonHint', { texture: element.texture }),
+    ].join(' ');
+  }
+
+  /**
    * Réglages du bouton ou de l'image fixe sélectionné (Style : image, affichage, couleurs ;
    * Texte : textes du bouton ; Organiser : position, tailles).
    * @param {EditablePreview | null} button
@@ -568,7 +601,7 @@ export function createEditPanel(el, callbacks) {
     const canRestore = button.texts.length > 0 && button.texts.every((text) => text.restore);
     el.buttonShowText.checked = isShown;
     el.buttonShowText.disabled = button.texts.length === 0 || (!isShown && !canRestore);
-    el.buttonHint.textContent = t('edit.buttonHint', { texture: button.texture });
+    showButtonHint(button, el.buttonType.value);
     el.buttonTextHint.hidden = !isButton || isShown || canRestore;
     el.buttonTextHint.textContent = t('edit.buttonNoRestore');
     // Liens vers les textes du bouton ; un texte masqué (non dessiné) ne peut pas être sélectionné.
@@ -759,6 +792,14 @@ export function createEditPanel(el, callbacks) {
      * @returns {{ kind: 'image' | 'text', x: number, y: number, baseX: number, baseY: number }
      *   | null}
      */
+    /**
+     * Type de l'image modifiable de cette section (bouton, image fixe, liste), null sinon.
+     * @param {string} section
+     * @returns {import('./editState.js').ImageKind | null}
+     */
+    imageKind(section) {
+      return buttonMap.get(section)?.kind ?? null;
+    },
     position(section) {
       const image = buttonMap.get(section);
       if (image) return { kind: 'image', x: image.x, y: image.y, baseX: 0, baseY: 0 };

@@ -12,6 +12,7 @@ import { allowedHostnames, apiGuard, createHostGuard } from './middlewares/reque
 import { securityHeaders } from './middlewares/securityHeaders.js';
 import { createApiRouter } from './routes/api.js';
 import { createColorSets } from './services/colorSets.js';
+import { createGameDeploy } from './services/gameDeploy.js';
 import { createGameFonts } from './services/gameFonts.js';
 import { createLanguageLibrary } from './services/languageLibrary.js';
 import { createThemeLibrary } from './services/themeLibrary.js';
@@ -53,6 +54,11 @@ export function createApp(config, deps = {}) {
     backupDir: config.backupDir,
   });
   const colorSets = createColorSets({ dir: config.colorSetsDir, backupDir: config.backupDir });
+  const deployer = createGameDeploy({
+    library,
+    gameThemesDir: config.gameThemesDir,
+    backupDir: config.backupDir,
+  });
   const app = express();
   app.disable('x-powered-by');
 
@@ -69,7 +75,11 @@ export function createApp(config, deps = {}) {
   app.use(express.json({ limit: '100kb' }));
 
   // 2. API
-  app.use('/api', apiGuard, createApiRouter({ library, languages, fonts, writer, colorSets }));
+  app.use(
+    '/api',
+    apiGuard,
+    createApiRouter({ library, languages, fonts, writer, colorSets, deployer }),
+  );
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: { code: 'ROUTE_NOT_FOUND', message: 'Unknown API route' } });
   });

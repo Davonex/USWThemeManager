@@ -70,9 +70,12 @@ export function createEditSession() {
 
 /** @typedef {'style' | 'text' | 'arrange'} PropertyTab */
 /**
- * @typedef {'none' | 'screen' | 'text' | 'button' | 'static'} SelectionKind  « none » : rien de
- *   sélectionné (panneau vide) ; « screen » : le fond de l'écran (clic dans le vide de l'aperçu).
+ * @typedef {'none' | 'screen' | 'text' | 'button' | 'static' | 'selectSlide'} SelectionKind
+ *   « none » : rien de sélectionné (panneau vide) ; « screen » : le fond de l'écran (clic dans
+ *   le vide de l'aperçu) ; « selectSlide » : une liste de choix (sa zone des choix).
  */
+
+/** @typedef {'button' | 'static' | 'selectSlide'} ImageKind */
 
 /** Sélection « Écran » (fond de l'écran). Aucune section USDX ne commence par « @ ». */
 export const SCREEN_SELECTION = '@screen';
@@ -80,8 +83,8 @@ export const SCREEN_SELECTION = '@screen';
 /**
  * Type de la sélection.
  * @param {string | null} section  null : rien ; SCREEN_SELECTION : l'écran ; sinon une section.
- * @param {'button' | 'static' | null} imageKind  Type de la section si c'est une image
- *   modifiable (bouton ou image fixe), sinon null.
+ * @param {ImageKind | null} imageKind  Type de la section si c'est une image modifiable
+ *   (bouton, image fixe ou liste de choix), sinon null.
  * @returns {SelectionKind}
  */
 export function kindOfSelection(section, imageKind) {
@@ -107,7 +110,42 @@ const TABS_BY_KIND = Object.freeze({
   text: ['text', 'arrange'],
   button: ['style', 'text', 'arrange'],
   static: ['style', 'arrange'],
+  selectSlide: ['style', 'arrange'],
 });
+
+/**
+ * Clés d'une liste de choix (TSelectSlide) : les réglages du panneau « Bouton » portent sur le
+ * fond de la zone des choix, qui a ses propres clés dans le thème.
+ */
+const SELECT_SLIDE_KEYS = Object.freeze({
+  Tex: 'TexSBG',
+  Type: 'TypeSBG',
+  Color: 'SBGColor',
+  DColor: 'SBGDColor',
+  W: 'SBGW',
+});
+
+/**
+ * Clé du thème à écrire pour un réglage du panneau « Bouton ».
+ * @param {ImageKind} kind
+ * @param {string} key  Clé d'un bouton (Tex, Type, Color, DColor, X, Y, W, H…).
+ * @returns {string}
+ */
+export function themeKey(kind, key) {
+  if (kind !== 'selectSlide') return key;
+  return SELECT_SLIDE_KEYS[/** @type {keyof typeof SELECT_SLIDE_KEYS} */ (key)] ?? key;
+}
+
+/**
+ * Texture propre à l'élément, créée quand on lui choisit une image (« OptionsButtonGameImg »,
+ * « SongMenuSelectSlide3SBGImg ») : les éléments qui héritaient de son image gardent la leur.
+ * @param {ImageKind} kind
+ * @param {string} section
+ * @returns {string}
+ */
+export function ownTexture(kind, section) {
+  return `${section}${kind === 'selectSlide' ? 'SBGImg' : 'Img'}`;
+}
 
 /**
  * @param {SelectionKind} kind

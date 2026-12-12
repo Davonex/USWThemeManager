@@ -1,7 +1,12 @@
 // @ts-check
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buttonPrimitives, staticPrimitives, textPrimitives } from '../../src/parsers/drawList.js';
+import {
+  buttonPrimitives,
+  selectSlidePrimitives,
+  staticPrimitives,
+  textPrimitives,
+} from '../../src/parsers/drawList.js';
 
 /** @returns {import('../../src/parsers/menuElements.js').ThemeButton} */
 const fadeButton = () => ({
@@ -137,5 +142,123 @@ describe('staticPrimitives / textPrimitives', () => {
     assert.equal(textPrimitives(text).length, 1);
     assert.deepEqual(textPrimitives({ ...text, text: '' }), []);
     assert.deepEqual(textPrimitives({ ...text, size: 0 }), []);
+  });
+});
+
+describe('selectSlidePrimitives', () => {
+  /** @param {[number, number, number]} color @param {[number, number, number]} dColor */
+  const pair = (color, dColor) => ({ color, dColor, int: 1, dInt: 1 });
+  /** @type {import('../../src/parsers/menuElements.js').ThemeSelectSlide} */
+  const slide = {
+    section: 'Slide',
+    caption: 'Mode',
+    texture: 'Left',
+    type: 'plain',
+    textureSBG: 'Zone',
+    typeSBG: 'transparent',
+    x: 100,
+    y: 50,
+    w: 80,
+    h: 30,
+    skipX: 10,
+    sbgW: 200,
+    textSize: 20,
+    arrowW: 0,
+    arrowH: 0,
+    showArrows: true,
+    oneItemOnly: true,
+    sbgColorName: '',
+    sbgDColorName: '',
+    colors: {
+      main: pair([1, 0, 0], [0.5, 0, 0]),
+      caption: pair([0, 1, 0], [0, 0.5, 0]),
+      sbg: pair([0, 0, 1], [0, 0, 0.5]),
+      option: pair([1, 1, 1], [0.2, 0.2, 0.2]),
+    },
+  };
+
+  it('sélectionnée, choix au milieu : deux flèches, couleurs Color / TColor / SBGColor / STColor', () => {
+    const primitives = selectSlidePrimitives(slide, {
+      isSelected: true,
+      option: 'Titre',
+      hasPrevious: true,
+      hasNext: true,
+    });
+    assert.deepEqual(
+      primitives.map((p) => (p.kind === 'image' ? [p.texture, p.x, p.w] : [p.kind, p.x])),
+      [
+        ['Left', 100, 80],
+        ['Zone', 190, 200],
+        ['Select_ArrowLeft', 190, 20],
+        ['Select_ArrowRight', 370, 20],
+        ['text', 120],
+        ['text', 290],
+      ],
+    );
+    assert.deepEqual(
+      primitives.map((p) => (p.kind === 'image' || p.kind === 'text' ? p.color : null)),
+      [
+        [1, 0, 0],
+        [0, 0, 1],
+        [1, 1, 1],
+        [1, 1, 1],
+        [0, 1, 0],
+        [1, 1, 1],
+      ],
+    );
+  });
+
+  it('zone des choix et flèches modifiables (clés SBG), pas l’image de gauche ni les textes', () => {
+    const primitives = selectSlidePrimitives(
+      { ...slide, sbgColorName: 'Blue', sbgDColorName: 'Gray' },
+      { isSelected: false, option: 'Titre', hasPrevious: true, hasNext: true },
+    );
+    assert.deepEqual(
+      primitives.map((p) => (p.kind === 'image' ? Boolean(p.editable) : p.kind)),
+      [false, true, true, true, 'text', 'text'],
+    );
+    const zone = primitives[1];
+    assert.ok(zone.kind === 'image' && zone.editable);
+    assert.deepEqual(
+      [
+        zone.editable.kind,
+        zone.editable.section,
+        zone.editable.texture,
+        zone.editable.type,
+        zone.editable.colorName,
+        zone.editable.dColorName,
+        zone.editable.x,
+        zone.editable.y,
+        zone.editable.w,
+        zone.editable.h,
+      ],
+      ['selectSlide', 'Slide', 'Zone', 'transparent', 'Blue', 'Gray', 100, 50, 200, 30],
+    );
+  });
+
+  it('sans fond de zone des choix : rien de modifiable', () => {
+    const primitives = selectSlidePrimitives(
+      { ...slide, textureSBG: '' },
+      { isSelected: false, option: 'Titre', hasPrevious: true, hasNext: true },
+    );
+    assert.ok(primitives.every((p) => p.kind !== 'image' || !p.editable));
+  });
+
+  it('non sélectionnée : DColor, TDColor, SBGDColor ; le choix affiché garde STColor', () => {
+    const primitives = selectSlidePrimitives(slide, {
+      isSelected: false,
+      option: 'Titre',
+      hasPrevious: false,
+      hasNext: false,
+    });
+    assert.deepEqual(
+      primitives.map((p) => (p.kind === 'image' || p.kind === 'text' ? p.color : null)),
+      [
+        [0.5, 0, 0],
+        [0, 0, 0.5],
+        [0, 0.5, 0],
+        [1, 1, 1],
+      ],
+    );
   });
 });

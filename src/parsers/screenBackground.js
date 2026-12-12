@@ -8,9 +8,10 @@
 import { readInherited, readInheritedFloat } from './sectionResolver.js';
 
 /**
- * Écrans prévisualisés → préfixe des sections de leur fond. Le popup « Quitter » s'affiche
- * par-dessus le menu principal : il en reprend le fond. Choix des chansons : affichage
- * Roulette (réglage par défaut du jeu).
+ * Écrans prévisualisés → préfixe des sections de leur fond. Un popup s'affiche par-dessus un
+ * écran et en reprend le fond : « Quitter » et « Erreur » le menu principal, « Recherche » et
+ * le menu de la chanson le choix des chansons, la pause l'écran de chant. Choix des chansons :
+ * affichage Roulette (réglage par défaut du jeu).
  */
 export const SCREEN_SECTIONS = Object.freeze({
   loading: 'Loading',
@@ -21,6 +22,10 @@ export const SCREEN_SECTIONS = Object.freeze({
   sing: 'Sing',
   score: 'Score',
   search: 'SongRoulette',
+  error: 'Main',
+  pause: 'Sing',
+  songMenu: 'SongRoulette',
+  playlist: 'SongRoulette',
 });
 
 /** @typedef {keyof typeof SCREEN_SECTIONS} ScreenId */
@@ -42,6 +47,10 @@ export const BACKGROUND_PREFIXES = Object.freeze({
   search: 'bg-song',
   sing: 'bg-sing',
   score: 'bg-score',
+  error: 'bg-main',
+  pause: 'bg-sing',
+  songMenu: 'bg-song',
+  playlist: 'bg-song',
 });
 
 /**
@@ -69,6 +78,10 @@ export const BUTTON_IMAGE_PREFIXES = Object.freeze({
   score: 'score',
   quit: 'popup-question',
   search: 'popup-search',
+  error: 'popup-error',
+  pause: 'popup-pause',
+  songMenu: 'popup-songmenu',
+  playlist: 'popup-playlist',
 });
 
 /**

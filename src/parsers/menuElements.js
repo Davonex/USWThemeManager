@@ -252,6 +252,85 @@ export function readButton(context, name) {
 }
 
 /**
+ * Liste de choix (TSelectSlide) telle que lue par ThemeLoadSelectSlide. Couleurs : nom de
+ * couleur du thème, noir si absent ou inconnu (LoadColor ne change alors rien).
+ * @typedef {object} ThemeSelectSlide
+ * @property {string} section
+ * @property {string} caption  Libellé (`Text`, traduit), à gauche de la zone des choix.
+ * @property {string} texture  Image de gauche (`Tex`), large de W.
+ * @property {TextureType} type
+ * @property {string} textureSBG  Fond de la zone des choix (`TexSBG`), large de SBGW.
+ * @property {TextureType} typeSBG
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} h
+ * @property {number} skipX  Écart entre l'image de gauche et la zone des choix.
+ * @property {number} sbgW
+ * @property {number} textSize
+ * @property {number} arrowW  0 : taille de l'image des flèches.
+ * @property {number} arrowH
+ * @property {boolean} showArrows
+ * @property {boolean} oneItemOnly
+ * @property {string} sbgColorName  Nom de couleur `SBGColor` (vide si aucun ou inconnu).
+ * @property {string} sbgDColorName  Nom de couleur `SBGDColor` (vide si aucun ou inconnu).
+ * @property {{ main: ColorPair, caption: ColorPair, sbg: ColorPair, option: ColorPair }} colors
+ *   Sélectionnée / non sélectionnée : image de gauche (Color, DColor), libellé (TColor,
+ *   TDColor), fond des choix (SBGColor, SBGDColor), choix affiché (STColor, STDColor).
+ */
+
+/**
+ * Couleur et intensité, sélectionné ou non.
+ * @typedef {{ color: Rgb01, dColor: Rgb01, int: number, dInt: number }} ColorPair
+ */
+
+/**
+ * @param {ThemeContext} context
+ * @param {string} name
+ * @returns {ThemeSelectSlide}
+ */
+export function readSelectSlide(context, name) {
+  const list = context.resolver.sectionList(name);
+  /** @type {Rgb01} */
+  const black = [0, 0, 0];
+  /** @param {string} prefix « », « T », « SBG » ou « ST » (clés `<prefix>Color`, `<prefix>Int`…) */
+  const pair = (prefix) => ({
+    color: namedColor(context, list, `${prefix}Color`, black),
+    dColor: namedColor(context, list, `${prefix}DColor`, black),
+    int: readInheritedFloat(list, `${prefix}Int`, 1),
+    dInt: readInheritedFloat(list, `${prefix}DInt`, 1),
+  });
+  const text = readInherited(list, 'Text');
+  /** @param {string} key */
+  const colorName = (key) => {
+    const value = readInherited(list, key);
+    return context.colors.has(value) ? value : '';
+  };
+  return {
+    section: name,
+    caption: text ? context.translate(text) : '',
+    texture: readInherited(list, 'Tex'),
+    type: textureType(readInherited(list, 'Type')),
+    textureSBG: readInherited(list, 'TexSBG'),
+    typeSBG: textureType(readInherited(list, 'TypeSBG')),
+    x: readInheritedInteger(list, 'X', 0),
+    y: readInheritedInteger(list, 'Y', 0),
+    w: readInheritedInteger(list, 'W', 0),
+    h: readInheritedInteger(list, 'H', 0),
+    skipX: readInheritedInteger(list, 'SkipX', 0),
+    sbgW: readInheritedInteger(list, 'SBGW', 400),
+    textSize: readInheritedInteger(list, 'TextSize', 30),
+    arrowW: readInheritedInteger(list, 'ArrowW', 0),
+    arrowH: readInheritedInteger(list, 'ArrowH', 0),
+    showArrows: readInheritedBoolean(list, 'ShowArrows', false),
+    oneItemOnly: readInheritedBoolean(list, 'OneItemOnly', false),
+    sbgColorName: colorName('SBGColor'),
+    sbgDColorName: colorName('SBGDColor'),
+    colors: { main: pair(''), caption: pair('T'), sbg: pair('SBG'), option: pair('ST') },
+  };
+}
+
+/**
  * Noms des sections numérotées `<prefix>1`, `<prefix>2`… (arrêt à la première absente),
  * sans celles désactivées par `Enabled = 0` — comme ThemeLoadStatics / ThemeLoadTexts.
  * @param {import('./sectionResolver.js').SectionResolver} resolver

@@ -18,6 +18,10 @@ const BACKGROUND_PREFIXES = Object.freeze({
   search: 'bg-song',
   sing: 'bg-sing',
   score: 'bg-score',
+  error: 'bg-main',
+  pause: 'bg-sing',
+  songMenu: 'bg-song',
+  playlist: 'bg-song',
 });
 
 /**
@@ -33,6 +37,10 @@ const BUTTON_IMAGE_PREFIXES = Object.freeze({
   score: 'score',
   quit: 'popup-question',
   search: 'popup-search',
+  error: 'popup-error',
+  pause: 'popup-pause',
+  songMenu: 'popup-songmenu',
+  playlist: 'popup-playlist',
 });
 
 const MAX_NAME_LENGTH = 40;

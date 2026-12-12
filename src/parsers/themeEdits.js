@@ -42,10 +42,17 @@ const TEXT_RULES = Object.freeze({
   Reflection: { min: 0, max: 1 },
   ReflectionSpacing: { min: 0, max: 2000 },
   Alpha: { min: 0, max: 1, float: true },
+  // Liste de choix : largeur du fond de la zone des choix.
+  SBGW: { min: 0, max: 2000 },
 });
 
-/** Clés dont la valeur est un nom : couleur, texture du skin, identifiant de texte. */
-const NAME_KEYS = new Set(['Color', 'DColor', 'Tex']);
+/**
+ * Clés dont la valeur est un nom : couleur, texture du skin (liste de choix : fond de la zone
+ * des choix, TexSBG / SBGColor / SBGDColor).
+ */
+const NAME_KEYS = new Set(['Color', 'DColor', 'Tex', 'TexSBG', 'SBGColor', 'SBGDColor']);
+/** Clés d'un type d'image (bouton ou image fixe, fond de la zone des choix d'une liste). */
+const TYPE_KEYS = new Set(['Type', 'TypeSBG']);
 /** Type d'image d'un bouton. */
 const TEXTURE_TYPES = new Set(['Plain', 'Transparent', 'Colorized']);
 /** `Text` : identifiant de traduction (SING_…), ou vide pour masquer le texte d'un bouton. */
@@ -94,7 +101,7 @@ export function isValidEdits(edits) {
         return Boolean(match?.slice(1).every((c) => Number(c) <= MAX_COMPONENT));
       }
       if (NAME_KEYS.has(key)) return NAME_PATTERN.test(value);
-      if (key === 'Type') return TEXTURE_TYPES.has(value);
+      if (TYPE_KEYS.has(key)) return TEXTURE_TYPES.has(value);
       if (key === 'Text') return TEXT_ID.test(value);
       const rule = TEXT_RULES[/** @type {keyof typeof TEXT_RULES} */ (key)];
       if (rule === undefined) return false;

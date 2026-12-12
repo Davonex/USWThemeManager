@@ -110,7 +110,8 @@ export const getHealth = () => getJson('/health');
  * Bouton (image principale) ou image fixe modifiable dans l'éditeur. Pour une image fixe, les
  * réglages propres aux boutons valent 0 / vide.
  * @typedef {object} EditablePreview
- * @property {'button' | 'static'} kind
+ * @property {import('./editState.js').ImageKind} kind  « selectSlide » : liste de choix, les
+ *   réglages portent sur le fond de sa zone des choix (TexSBG, SBGColor…).
  * @property {string} section
  * @property {number} x
  * @property {number} y
@@ -132,7 +133,8 @@ export const getHealth = () => getJson('/health');
  * @typedef {object} ScreenPreview
  * @property {string | null} texture  Nom de la texture de fond (ex. « MainBG »).
  * @property {string | null} file  Fichier de fond tel qu'écrit dans le skin.
- * @property {{ texture: string, file: string | null, usedBy: 'question' | 'search' } | null} [dialog]
+ * @property {{ texture: string, file: string | null,
+ *   usedBy: 'question' | 'search' | 'songMenu' } | null} [dialog]
  *   Fenêtre (« Quitter », « Recherche ») : fond de la fenêtre.
  * @property {string | null} url
  * @property {[number, number, number]} tint  RVB de 0 à 1.
@@ -156,7 +158,7 @@ export const getHealth = () => getJson('/health');
  * @property {boolean} isWritable  Thème du dossier de travail : « Enregistrer » possible.
  * @property {number} version  Date du fichier lu (refus si modifié ailleurs entre-temps).
  * @property {number} skinVersion  Idem pour le fichier de skin (fonds).
- * @property {Record<'loading' | 'main' | 'options' | 'quit' | 'song' | 'sing' | 'score' | 'search', ScreenPreview>} screens
+ * @property {Record<import('./screenTabs.js').ScreenId, ScreenPreview>} screens
  * @property {ThemeWarning[]} warnings
  */
 
@@ -250,6 +252,16 @@ export const saveThemeAs = (theme, name, edits, skinChange) =>
     skin: skinChange.skin,
     skinEdits: skinChange.edits,
   });
+
+/**
+ * « Tester dans le jeu » : copie le thème enregistré dans le dossier des thèmes du jeu.
+ * @param {string} theme
+ * @param {boolean} replace  Remplacer le thème du même nom déjà présent (refus 409 sinon).
+ * @returns {Promise<{ data: { theme: string, replaced: boolean, addedImages: string[],
+ *   missingImages: string[] } }>}
+ */
+export const copyThemeToGame = (theme, replace) =>
+  sendJson('POST', `/themes/${encodeURIComponent(theme)}/game-copy`, { replace });
 
 /**
  * Modifications qui passent les textes de tout le thème à la police `font` (rien n'est écrit).

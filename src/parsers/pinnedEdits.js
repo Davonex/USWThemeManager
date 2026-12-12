@@ -29,6 +29,8 @@ const DEFAULTS = {
   Reflection: () => '0',
   ReflectionSpacing: () => '15',
   Alpha: () => '1',
+  TypeSBG: () => 'Plain',
+  SBGW: () => '400',
 };
 
 /**

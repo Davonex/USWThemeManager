@@ -7,7 +7,10 @@
  */
 import { initTabs } from './tabs.js';
 
-/** @typedef {'loading' | 'main' | 'options' | 'quit' | 'song' | 'sing' | 'score' | 'search'} ScreenId */
+/**
+ * @typedef {'loading' | 'main' | 'options' | 'quit' | 'song' | 'sing' | 'score' | 'search'
+ *   | 'error' | 'pause' | 'songMenu' | 'playlist'} ScreenId
+ */
 
 /**
  * @param {HTMLElement} tabList  Conteneur des boutons `[data-screen]` (les deux groupes).

@@ -170,3 +170,125 @@ describe('fenêtre Recherche', () => {
     );
   });
 });
+
+describe('fenêtre d’erreur', () => {
+  it('par-dessus le menu principal : voile, fenêtre, message, titre, bouton OK sélectionné', async () => {
+    const { buildErrorPopupScene } = await import('../../../src/parsers/screens/errorPopup.js');
+    const context = await createThemeContext();
+    const main = buildMainScene(context);
+    const scene = buildErrorPopupScene(context);
+    assert.ok(scene.slice(0, main.length).every((p) => p.under === true));
+    const popup = scene.slice(main.length);
+    // Textes du jeu (absents des fichiers de langue de test) ; « OK » n'est pas traduit.
+    assert.deepEqual(
+      popup.map((p) => (p.kind === 'text' ? `T:${p.text}` : p.kind)),
+      ['rect', 'image', 'T:ERROR_NO_SONGS', 'T:MSG_ERROR_TITLE', 'image', 'T:OK'],
+    );
+    const [, window, message, , button, ok] = popup;
+    assert.ok(window.kind === 'image' && window.texture === 'interface_dialog_background');
+    // [ErrorPopupText] hérite de [CheckPopupText] et change seulement W.
+    assert.ok(message.kind === 'text' && message.section === 'ErrorPopupText');
+    assert.deepEqual([message.x, message.y], [400, 210]);
+    assert.ok(button.kind === 'image' && ok.kind === 'text');
+    const light = /** @type {any} */ (context.colors.get('ColorLight'));
+    assert.deepEqual(button.color, [light.r, light.g, light.b], 'sélectionné');
+    assert.deepEqual([button.x, ok.x, ok.y], [350, 350 + 14, 310 + 20]);
+  });
+});
+
+describe('pause pendant le chant', () => {
+  it('écran de chant dessous, puis l’image de pause sur tout l’écran', async () => {
+    const { buildPausePopupScene } = await import('../../../src/parsers/screens/pausePopup.js');
+    const { buildSingScene } = await import('../../../src/parsers/screens/singScreen.js');
+    const context = await createThemeContext();
+    const sing = buildSingScene(context);
+    const scene = buildPausePopupScene(context);
+    assert.ok(scene.slice(0, sing.length).every((p) => p.under === true));
+    const own = scene.slice(sing.length);
+    assert.equal(own.length, 1);
+    const [pause] = own;
+    assert.ok(pause.kind === 'image');
+    assert.deepEqual(
+      [pause.texture, pause.type, pause.x, pause.y, pause.w, pause.h],
+      ['Pause', 'colorized', 0, 0, 800, 600],
+    );
+  });
+});
+
+describe('menu de la chanson', () => {
+  it('par-dessus le choix des chansons : titre et 5 boutons imposés, le premier sélectionné', async () => {
+    const { buildSongMenuPopupScene } = await import(
+      '../../../src/parsers/screens/songMenuPopup.js'
+    );
+    const context = await createThemeContext();
+    const scene = buildSongMenuPopupScene(context);
+    assert.ok(scene.some((p) => p.under === true));
+    const own = scene.filter((p) => !p.under);
+    assert.deepEqual(
+      own.flatMap((p) => (p.kind === 'text' ? [p.text] : [])),
+      [
+        'SONG_MENU_NAME_SONG',
+        'SONG_MENU_PLAY',
+        'SONG_MENU_CHANGEPLAYERS',
+        'SONG_MENU_PLAYLIST_ADD',
+        'SONG_MENU_EDIT',
+        'SONG_MENU_CANCEL',
+      ],
+    );
+    const buttons = own.filter((p) => p.kind === 'image' && p.texture === 'Rectangle');
+    assert.deepEqual(
+      buttons.map((p) => (p.kind === 'image' ? p.y : 0)),
+      [178, 205, 232, 259, 286],
+    );
+    const light = /** @type {any} */ (context.colors.get('ColorLight'));
+    const dark = /** @type {any} */ (context.colors.get('ColorDark'));
+    const [first, second] = buttons;
+    assert.ok(first.kind === 'image' && second.kind === 'image');
+    assert.deepEqual(first.color, [light.r, light.g, light.b]);
+    assert.deepEqual(second.color, [dark.r, dark.g, dark.b]);
+  });
+});
+
+describe('ajouter à une playlist (menu de la chanson)', () => {
+  it('boutons 1, 4 et 5, puis la liste des playlists à la place du bouton 3', async () => {
+    const { buildPlaylistPopupScene } = await import(
+      '../../../src/parsers/screens/songMenuPopup.js'
+    );
+    const context = await createThemeContext();
+    const own = buildPlaylistPopupScene(context).filter((p) => !p.under);
+    assert.deepEqual(
+      own.flatMap((p) => (p.kind === 'text' ? [p.text] : [])),
+      [
+        'SONG_MENU_NAME_PLAYLIST_ADD',
+        'SONG_MENU_PLAYLIST_ADD_NEW',
+        'SONG_MENU_PLAYLIST_ADD_EXISTING',
+        'SONG_MENU_CANCEL',
+        'Favoris',
+      ],
+    );
+    const rectangles = own.filter((p) => p.kind === 'image' && p.texture === 'Rectangle');
+    // Boutons 1, 4, 5, puis le fond de la liste (Y du bouton 3), non sélectionné.
+    assert.deepEqual(
+      rectangles.map((p) => (p.kind === 'image' ? [p.x, p.y, p.w, p.h] : [])),
+      [
+        [530, 178, 220, 25],
+        [530, 259, 220, 25],
+        [530, 286, 220, 25],
+        [530, 232, 220, 25],
+      ],
+    );
+    const dark = /** @type {any} */ (context.colors.get('ColorDark'));
+    const list = rectangles[3];
+    assert.ok(list.kind === 'image');
+    assert.deepEqual([list.type, list.color], ['colorized', [dark.r, dark.g, dark.b]]);
+    // Premier choix : flèche droite seulement, choix centré dans la zone.
+    const arrows = own.filter((p) => p.kind === 'image' && p.texture.startsWith('Select_Arrow'));
+    assert.deepEqual(
+      arrows.map((p) => (p.kind === 'image' ? [p.texture, p.x] : [])),
+      [['Select_ArrowRight', 530 + 220 - 20]],
+    );
+    const option = own.at(-1);
+    assert.ok(option?.kind === 'text');
+    assert.deepEqual([option.x, option.y, option.align, option.size], [640, 232.5, 1, 24]);
+  });
+});

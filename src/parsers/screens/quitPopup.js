@@ -60,15 +60,16 @@ export function backdropPrimitives(context, section = 'CheckPopupBackground') {
 }
 
 /**
- * Bouton du popup avec le texte imposé par le jeu (le premier texte est remplacé).
+ * Bouton d'une fenêtre avec le texte imposé par le jeu (le premier texte est remplacé ; sans
+ * texte dans le thème, le jeu en ajoute un en 14 / 20, AddButtonText). Toujours visible.
  * @param {import('../menuElements.js').ThemeContext} context
- * @param {{ section: string, label: string }} definition
+ * @param {string} section
+ * @param {string} text  Texte déjà traduit.
  * @returns {import('../menuElements.js').ThemeButton}
  */
-function popupButton(context, { section, label }) {
+export function popupButton(context, section, text) {
   const button = readButton(context, section);
   const [first, ...others] = button.texts;
-  const text = context.translate(label);
   const firstText = first
     ? { ...first, text }
     : {
@@ -87,7 +88,7 @@ function popupButton(context, { section, label }) {
         w: 0,
         h: 0,
       };
-  // ShowPopup rend toujours les deux boutons visibles.
+  // ShowPopup / MenuShow rendent ces boutons visibles.
   return { ...button, visible: true, texts: [firstText, ...others] };
 }
 
@@ -133,7 +134,10 @@ export function buildQuitPopupScene(context) {
       textPrimitives(readText(context, name)),
     ),
     ...BUTTONS.flatMap((definition, index) =>
-      buttonPrimitives(popupButton(context, definition), index === SELECTED_BUTTON),
+      buttonPrimitives(
+        popupButton(context, definition.section, context.translate(definition.label)),
+        index === SELECTED_BUTTON,
+      ),
     ),
   ];
 }

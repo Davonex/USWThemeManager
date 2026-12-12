@@ -30,10 +30,12 @@ const FADE_TEXTURE_CUT = 0.9;
  */
 
 /**
- * Bouton ou image fixe tel qu'écrit dans le thème (éditeur : groupe « Image »). Pour une image
- * fixe, les réglages propres aux boutons valent 0 / vide.
+ * Bouton, image fixe ou liste de choix tel qu'écrit dans le thème (éditeur : groupe « Image »).
+ * Pour une image fixe, les réglages propres aux boutons valent 0 / vide. Pour une liste de
+ * choix (`selectSlide`), l'image est le fond de la zone des choix : texture `TexSBG`, type
+ * `TypeSBG`, couleurs `SBGColor` / `SBGDColor`, largeur `SBGW` ; X et Y sont ceux de la liste.
  * @typedef {object} EditableImage
- * @property {'button' | 'static'} kind
+ * @property {'button' | 'static' | 'selectSlide'} kind
  * @property {string} section
  * @property {number} x
  * @property {number} y
@@ -325,5 +327,143 @@ export function buttonPrimitives(button, isSelected) {
   for (const text of button.texts) {
     primitives.push(...textPrimitives(text, { dx: button.x + move.dx, dy: button.y + move.dy }));
   }
+  return primitives;
+}
+
+/** Taille des flèches d'une liste de choix quand le thème ne la donne pas (image d'USDX). */
+const DEFAULT_ARROW = Object.freeze({ w: 20, h: 40 });
+
+/**
+ * Liste de choix (TSelectSlide.Draw) avec un seul choix affiché (cas des popups) : image de
+ * gauche, fond de la zone des choix, flèches, libellé, puis le choix centré dans la zone.
+ * Positions de SetX / SetY / GenLines ; le choix affiché prend STColor (DoSelection), les
+ * autres parties Color ou DColor selon que la liste est sélectionnée.
+ * @param {import('./menuElements.js').ThemeSelectSlide} slide
+ * @param {{ isSelected: boolean, option: string, hasPrevious: boolean, hasNext: boolean }} state
+ * @returns {Primitive[]}
+ */
+export function selectSlidePrimitives(slide, { isSelected, option, hasPrevious, hasNext }) {
+  /** @param {import('./menuElements.js').ColorPair} pair @returns {Rgb01} */
+  const colorOf = (pair) =>
+    isSelected ? scaleColor(pair.color, pair.int) : scaleColor(pair.dColor, pair.dInt);
+  const zoneX = slide.x + slide.w + slide.skipX;
+  /**
+   * @param {string} texture
+   * @param {import('./menuElements.js').TextureType} type
+   * @param {number} x
+   * @param {number} w
+   * @param {Rgb01} color
+   * @returns {ImagePrimitive[]}
+   */
+  const image = (texture, type, x, w, color) =>
+    texture !== '' && w > 0 && slide.h > 0
+      ? [
+          {
+            kind: 'image',
+            texture,
+            type,
+            x,
+            y: slide.y,
+            w,
+            h: slide.h,
+            color,
+            alpha: 1,
+            crop: [0, 0, 1, 1],
+            reflection: null,
+          },
+        ]
+      : [];
+  // La zone des choix (et ses flèches) sélectionne la liste dans l'éditeur.
+  /** @type {EditableImage} */
+  const editable = {
+    kind: 'selectSlide',
+    section: slide.section,
+    x: slide.x,
+    y: slide.y,
+    texture: slide.textureSBG,
+    type: slide.typeSBG,
+    colorName: slide.sbgColorName,
+    dColorName: slide.sbgDColorName,
+    w: slide.sbgW,
+    h: slide.h,
+    selectW: 0,
+    selectH: 0,
+    fade: false,
+    reflection: false,
+    reflectionSpacing: 0,
+    alpha: 1,
+    texts: [],
+  };
+  /** @type {Primitive[]} */
+  const primitives = [
+    ...image(slide.texture, slide.type, slide.x, slide.w, colorOf(slide.colors.main)),
+    ...image(slide.textureSBG, slide.typeSBG, zoneX, slide.sbgW, colorOf(slide.colors.sbg)).map(
+      (primitive) => ({ ...primitive, editable }),
+    ),
+  ];
+  const isEditable = primitives.some(
+    (primitive) => primitive.kind === 'image' && primitive.editable,
+  );
+  if (slide.showArrows) {
+    const w = slide.arrowW || DEFAULT_ARROW.w;
+    const h = slide.arrowH || DEFAULT_ARROW.h;
+    // Flèche transparente (alpha 0) quand il n'y a pas de choix de ce côté.
+    for (const [texture, x, isShown] of /** @type {const} */ ([
+      ['Select_ArrowLeft', zoneX, hasPrevious],
+      ['Select_ArrowRight', zoneX + slide.sbgW - w, hasNext],
+    ])) {
+      if (!isShown) continue;
+      primitives.push({
+        kind: 'image',
+        texture,
+        type: 'transparent',
+        x,
+        y: slide.y + (slide.h - h) / 2,
+        w,
+        h,
+        color: [1, 1, 1],
+        alpha: 1,
+        crop: [0, 0, 1, 1],
+        reflection: null,
+        ...(isEditable ? { editable } : {}),
+      });
+    }
+  }
+  /**
+   * @param {string} text
+   * @param {number} x
+   * @param {number} align
+   * @param {Rgb01} color
+   * @returns {TextPrimitive[]}
+   */
+  const text = (text, x, align, color) =>
+    text === ''
+      ? []
+      : [
+          {
+            kind: 'text',
+            section: null,
+            colorName: '',
+            text,
+            x,
+            y: slide.y + (slide.h - slide.textSize) / 2,
+            size: slide.textSize,
+            font: 0,
+            style: 0,
+            align,
+            color,
+            alpha: 1,
+            reflection: null,
+          },
+        ];
+  primitives.push(
+    ...text(slide.caption, slide.x + 20, 0, colorOf(slide.colors.caption)),
+    ...text(
+      option,
+      zoneX + slide.sbgW / 2,
+      1,
+      scaleColor(slide.colors.option.color, slide.colors.option.int),
+    ),
+  );
   return primitives;
 }

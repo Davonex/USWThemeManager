@@ -5,6 +5,7 @@
  */
 import {
   ApiError,
+  copyThemeToGame,
   getBackgrounds,
   getEditedPreview,
   getFontChange,
@@ -19,7 +20,7 @@ import {
   saveTheme,
   saveThemeAs,
 } from './api.js';
-import { initAboutDialog, initLanguageItems } from './appMenu.js';
+import { initAboutDialog, initLanguageItems, initTextSizeItems } from './appMenu.js';
 import {
   backgroundPrefix,
   buttonImagePrefix,
@@ -28,7 +29,14 @@ import {
 } from './backgroundName.js';
 import { createColorPanel } from './colorPanel.js';
 import { createEditPanel } from './editPanel.js';
-import { createEditSession, hitAt, SCREEN_SELECTION, sectionBox } from './editState.js';
+import {
+  createEditSession,
+  hitAt,
+  ownTexture,
+  SCREEN_SELECTION,
+  sectionBox,
+  themeKey,
+} from './editState.js';
 import { setGameFonts } from './fontRegistry.js';
 import { snapDrag } from './grid.js';
 import { initI18n, onLanguageChange, t } from './i18n.js';
@@ -39,7 +47,10 @@ import {
   browserStorage,
   normalizeGridSettings,
   readGridSettings,
+  readTextSize,
+  TEXT_SIZES,
   writeGridSettings,
+  writeTextSize,
 } from './settings.js';
 import { createThemePanel } from './themePanel.js';
 import { createThemeSelectors } from './themeSelectors.js';
@@ -70,6 +81,7 @@ const editButtons = {
 const { Modal } = /** @type {any} */ (window).bootstrap;
 const saveAsDialog = Modal.getOrCreateInstance(byId('save-as-dialog'));
 const unsavedDialog = Modal.getOrCreateInstance(byId('unsaved-dialog'));
+const gameCopyDialog = Modal.getOrCreateInstance(byId('game-copy-dialog'));
 const saveAsName = /** @type {HTMLInputElement} */ (byId('save-as-name'));
 
 /** @type {import('./api.js').ThemePreview | null} */
@@ -471,7 +483,7 @@ async function submitButtonImage(section, name, data) {
   backgroundImportDialog.hide();
   backgroundsKey = '';
   await loadBackgrounds();
-  await setButtonImage(section, result.value);
+  await setButtonImage(section, panel.imageKind(section) ?? 'button', result.value);
   buttonImportNoteKey = `${preview.theme}|${preview.skin}|${section}`;
   const message = result.reused ? 'buttonImageImport.reused' : 'buttonImageImport.done';
   byId('edit-button-image-import-note').textContent = t(message, {
@@ -663,6 +675,10 @@ function updateEditButtons() {
   editButtons.saveAs.disabled = isSaving || !isDirty;
   // Thème du jeu : « Enregistrer » reste grisé, l'infobulle dit pourquoi.
   editButtons.save.title = preview && !canWrite ? t('edit.readOnly') : '';
+  // Tester dans le jeu : seulement un thème du dossier de travail (le jeu voit déjà les siens).
+  const gameCopy = buttonById('menu-game-copy');
+  gameCopy.disabled = isSaving || !canWrite;
+  gameCopy.title = preview && !canWrite ? t('gameCopy.readOnly') : '';
   if (isDirty) {
     clearTimeout(statusTimer);
     setStatus(t('edit.unsaved'), true);
@@ -804,15 +820,17 @@ async function moveElement(section, x, y) {
 }
 
 /**
- * Image d'un bouton : texture propre au bouton (« OptionsButtonGameImg ») dans le thème, et
- * son fichier dans le skin. Les boutons qui héritaient de son image gardent la leur.
+ * Image d'un bouton, d'une image fixe ou d'une liste de choix : texture propre à l'élément
+ * (« OptionsButtonGameImg ») dans le thème, et son fichier dans le skin. Les éléments qui
+ * héritaient de son image gardent la leur.
  * @param {string} section
+ * @param {import('./editState.js').ImageKind} kind
  * @param {string} file
  */
-async function setButtonImage(section, file) {
-  const texture = `${section}Img`;
+async function setButtonImage(section, kind, file) {
+  const texture = ownTexture(kind, section);
   try {
-    await addPinnedEdit(section, 'Tex', texture);
+    await addPinnedEdit(section, themeKey(kind, 'Tex'), texture);
     session.setBackground(texture, file);
     updateEditButtons();
     schedulePreview();
@@ -903,6 +921,111 @@ async function save() {
   }
 }
 
+// ---------- Tester dans le jeu ----------
+
+/**
+ * Fenêtre « Tester dans le jeu » : question (remplacer ?) ou compte rendu.
+ * @param {'confirm' | 'result'} mode
+ */
+function showGameCopyMode(mode) {
+  byId('game-copy-confirm').hidden = mode !== 'confirm';
+  byId('game-copy-result').hidden = mode !== 'result';
+  buttonById('game-copy-cancel').hidden = mode !== 'confirm';
+  buttonById('game-copy-replace').hidden = mode !== 'confirm';
+  buttonById('game-copy-ok').hidden = mode !== 'result';
+}
+
+/**
+ * Le thème est déjà dans le dossier du jeu : le remplacer ?
+ * @param {string} theme
+ * @returns {Promise<boolean>}
+ */
+function askReplaceInGame(theme) {
+  showGameCopyMode('confirm');
+  byId('game-copy-question').textContent = t('gameCopy.exists', { theme });
+  return new Promise((resolve) => {
+    let isConfirmed = false;
+    const onReplace = () => {
+      isConfirmed = true;
+      gameCopyDialog.hide();
+    };
+    const replace = buttonById('game-copy-replace');
+    replace.addEventListener('click', onReplace);
+    byId('game-copy-dialog').addEventListener(
+      'hidden.bs.modal',
+      () => {
+        replace.removeEventListener('click', onReplace);
+        resolve(isConfirmed);
+      },
+      { once: true },
+    );
+    gameCopyDialog.show();
+  });
+}
+
+/**
+ * Liste d'images du compte rendu (vide : titre et liste cachés).
+ * @param {string} titleId
+ * @param {string} listId
+ * @param {string} title
+ * @param {string[]} images
+ */
+function fillImageList(titleId, listId, title, images) {
+  byId(titleId).textContent = images.length ? title : '';
+  byId(titleId).hidden = images.length === 0;
+  byId(listId).replaceChildren(
+    ...images.map((image) => {
+      const item = document.createElement('li');
+      item.textContent = image;
+      return item;
+    }),
+  );
+}
+
+/**
+ * Compte rendu de la copie.
+ * @param {{ theme: string, replaced: boolean, addedImages: string[],
+ *   missingImages: string[] }} result
+ */
+function showGameCopyResult(result) {
+  showGameCopyMode('result');
+  byId('game-copy-done').textContent = t(
+    result.replaced ? 'gameCopy.replaced' : 'gameCopy.copied',
+    { theme: result.theme },
+  );
+  fillImageList('game-copy-added', 'game-copy-added-list', t('gameCopy.added'), result.addedImages);
+  fillImageList(
+    'game-copy-missing',
+    'game-copy-missing-list',
+    t('gameCopy.missing'),
+    result.missingImages,
+  );
+  gameCopyDialog.show();
+}
+
+/**
+ * Fichier → Tester dans le jeu : copie la version enregistrée du thème dans le dossier des
+ * thèmes du jeu. Modifications en attente : les enregistrer ou les abandonner d'abord.
+ */
+async function testInGame() {
+  if (!preview?.isWritable) return;
+  if (!(await confirmLeave())) return;
+  const theme = preview.theme;
+  try {
+    let result;
+    try {
+      ({ data: result } = await copyThemeToGame(theme, false));
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== 'GAME_THEME_EXISTS') throw error;
+      if (!(await askReplaceInGame(theme))) return;
+      ({ data: result } = await copyThemeToGame(theme, true));
+    }
+    showGameCopyResult(result);
+  } catch (error) {
+    showError(error);
+  }
+}
+
 /**
  * Nom refusé par le serveur (Enregistrer sous, Nouveau) : message sous le champ.
  * @param {HTMLInputElement} input
@@ -955,6 +1078,7 @@ async function submitSaveAs(event) {
 
 editButtons.save.addEventListener('click', save);
 editButtons.saveAs.addEventListener('click', openSaveAs);
+buttonById('menu-game-copy').addEventListener('click', testInGame);
 byId('save-as-form').addEventListener('submit', (event) =>
   submitSaveAs(/** @type {SubmitEvent} */ (event)),
 );
@@ -1003,6 +1127,16 @@ window.addEventListener('beforeunload', (event) => {
 
 await initI18n();
 initLanguageItems(byId('language-items'));
+// Taille du texte de toute l'interface (menu Paramètres), mémorisée dans le navigateur.
+/** @param {import('./settings.js').TextSize} size */
+const applyTextSize = (size) =>
+  document.documentElement.style.setProperty('--ui-scale', String(TEXT_SIZES[size]));
+const textSize = readTextSize(storage);
+applyTextSize(textSize);
+initTextSizeItems(byId('text-size-items'), textSize, (size) => {
+  applyTextSize(size);
+  writeTextSize(storage, size);
+});
 initAboutDialog(byId('about-dialog'));
 const panel = createEditPanel(
   {

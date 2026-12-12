@@ -9,10 +9,12 @@ import {
   hitAt,
   keepRatio,
   kindOfSelection,
+  ownTexture,
   PROPERTY_TABS,
   rgbToHex,
   SCREEN_SELECTION,
   sectionBox,
+  themeKey,
 } from '../../public/js/editState.js';
 
 describe('editState', () => {
@@ -59,6 +61,24 @@ describe('editState', () => {
     assert.deepEqual(availableTabs('text'), ['text', 'arrange']);
     assert.deepEqual(availableTabs('button'), ['style', 'text', 'arrange']);
     assert.deepEqual(availableTabs('static'), ['style', 'arrange']);
+    assert.deepEqual(availableTabs('selectSlide'), ['style', 'arrange']);
+  });
+
+  it('themeKey : liste de choix → clés du fond de la zone des choix ; boutons inchangés', () => {
+    assert.deepEqual(
+      ['Tex', 'Type', 'Color', 'DColor', 'W', 'H', 'X', 'Y'].map((key) =>
+        themeKey('selectSlide', key),
+      ),
+      ['TexSBG', 'TypeSBG', 'SBGColor', 'SBGDColor', 'SBGW', 'H', 'X', 'Y'],
+    );
+    assert.equal(themeKey('button', 'Color'), 'Color');
+    assert.equal(themeKey('static', 'W'), 'W');
+  });
+
+  it('ownTexture : texture propre à l’élément', () => {
+    assert.equal(ownTexture('button', 'MainButtonSolo'), 'MainButtonSoloImg');
+    assert.equal(ownTexture('static', 'MainStatic1'), 'MainStatic1Img');
+    assert.equal(ownTexture('selectSlide', 'SongMenuSelectSlide3'), 'SongMenuSelectSlide3SBGImg');
   });
 
   it('chooseTab : onglet conservé s’il s’applique, sinon le premier qui s’applique', () => {

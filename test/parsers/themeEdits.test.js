@@ -89,6 +89,20 @@ describe('isValidEdits', () => {
     assert.ok(isValidEdits({ MainText1: { Size: '60', Align: '2', Font: '1', Style: '3' } }));
     assert.ok(isValidEdits({ MainText1: { Color: 'NA_Clair' } }));
     assert.ok(isValidEdits({ MainButtonSoloText1: { X: '-2000', Y: '35' } }), 'position');
+    assert.ok(
+      isValidEdits({
+        SongMenuSelectSlide3: {
+          TexSBG: 'SongMenuSelectSlide3SBGImg',
+          TypeSBG: 'Transparent',
+          SBGColor: 'NA_Principal',
+          SBGDColor: 'NA_Fonce',
+          SBGW: '300',
+        },
+      }),
+      'liste de choix',
+    );
+    assert.equal(isValidEdits({ SongMenuSelectSlide3: { TypeSBG: 'Other' } }), false);
+    assert.equal(isValidEdits({ SongMenuSelectSlide3: { SBGW: '-1' } }), false);
     assert.equal(isValidEdits({ MainText1: { X: '-2001' } }), false);
     assert.equal(isValidEdits({ MainText1: { Y: '1.5' } }), false);
   });

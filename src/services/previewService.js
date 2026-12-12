@@ -9,13 +9,20 @@ import { colorSignature } from '../parsers/colorSet.js';
 import { buildColorTable, toBytes } from '../parsers/colorTable.js';
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
 import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackground.js';
+import { buildErrorPopupScene, ERROR_DIALOG_SECTION } from '../parsers/screens/errorPopup.js';
 import { buildLoadingScene } from '../parsers/screens/loadingScreen.js';
 import { buildMainScene } from '../parsers/screens/mainScreen.js';
 import { buildOptionsScene } from '../parsers/screens/optionsScreen.js';
+import { buildPausePopupScene } from '../parsers/screens/pausePopup.js';
 import { buildQuitPopupScene, dialogTexture } from '../parsers/screens/quitPopup.js';
 import { buildScoreScene } from '../parsers/screens/scoreScreen.js';
 import { buildSearchPopupScene, SEARCH_DIALOG_SECTION } from '../parsers/screens/searchPopup.js';
 import { buildSingScene } from '../parsers/screens/singScreen.js';
+import {
+  buildPlaylistPopupScene,
+  buildSongMenuPopupScene,
+  SONG_MENU_DIALOG_SECTION,
+} from '../parsers/screens/songMenuPopup.js';
 import { buildSongScene } from '../parsers/screens/songScreen.js';
 import { createSectionResolver, readInherited } from '../parsers/sectionResolver.js';
 import { parseSkin, SKIN_COLOR_NAMES, textureFile } from '../parsers/skinFile.js';
@@ -37,6 +44,10 @@ const SCENE_BUILDERS = Object.freeze({
   sing: buildSingScene,
   score: buildScoreScene,
   search: buildSearchPopupScene,
+  error: buildErrorPopupScene,
+  pause: buildPausePopupScene,
+  songMenu: buildSongMenuPopupScene,
+  playlist: buildPlaylistPopupScene,
 });
 
 /**
@@ -61,8 +72,10 @@ const SCENE_BUILDERS = Object.freeze({
  * @typedef {object} ScreenPreview
  * @property {string | null} texture  Nom de texture du fond.
  * @property {string | null} file     Fichier du fond tel qu'écrit dans le skin.
- * @property {{ texture: string, file: string | null, usedBy: 'question' | 'search' } | null} [dialog]
- *   Fenêtre (« Quitter », « Recherche ») : fond de la fenêtre (texture du skin, fichier).
+ * @property {{ texture: string, file: string | null,
+ *   usedBy: 'question' | 'search' | 'songMenu' } | null} [dialog]
+ *   Fenêtre (« Quitter », « Recherche », « Erreur », menu de la chanson) : fond de la fenêtre
+ *   (texture du skin, fichier).
  * @property {string | null} url      URL de l'image, null si elle n'est pas dessinable.
  * @property {[number, number, number]} tint
  * @property {number} alpha
@@ -174,10 +187,14 @@ export async function buildPreview(
     const file = background.texture ? textureFile(skin.skin, background.texture) : null;
     screens[screen] = { ...background, file, url, elements };
   }
-  // Fond des fenêtres (« Quitter », « Recherche ») : texture du skin, modifiable comme un fond.
+  // Fond des fenêtres : texture du skin, modifiable comme un fond. Celle de « Erreur » vient
+  // de [CheckPopupStatic1] dans Modern : même image que la fenêtre de question.
   for (const [screen, section, usedBy] of /** @type {const} */ ([
     ['quit', 'CheckPopupStatic1', 'question'],
     ['search', SEARCH_DIALOG_SECTION, 'search'],
+    ['error', ERROR_DIALOG_SECTION, 'question'],
+    ['songMenu', SONG_MENU_DIALOG_SECTION, 'songMenu'],
+    ['playlist', SONG_MENU_DIALOG_SECTION, 'songMenu'],
   ])) {
     const texture = dialogTexture(resolver, section);
     screens[screen].dialog = texture
