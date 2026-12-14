@@ -240,7 +240,7 @@ primitive `help` mise en page par le navigateur (largeur des textes mesurée par
   Popups), locales (`screens.help` « Help » / « Aide »), `PLAN.md`, fixtures
   (`[ID_001]` et `[Keymap]` dans `test/fixtures/languages/English.ini`)
 - Test: `test/parsers/helpFile.test.js`, `test/parsers/screens/helpPopup.test.js`,
-  `test/services/languageLibrary.test.js`, `test/parsers/themeEdits.test.js`
+  `test/services/languageLibrary.test.js` (nouveau, dossier de langues des fixtures), `test/parsers/themeEdits.test.js`
 
 **Interfaces:**
 
