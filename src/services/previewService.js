@@ -11,6 +11,7 @@ import { buildColorTable, toBytes } from '../parsers/colorTable.js';
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
 import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackground.js';
 import { buildErrorPopupScene, ERROR_DIALOG_SECTION } from '../parsers/screens/errorPopup.js';
+import { buildHelpPopupScene } from '../parsers/screens/helpPopup.js';
 import { buildLoadingScene } from '../parsers/screens/loadingScreen.js';
 import { buildMainScene } from '../parsers/screens/mainScreen.js';
 import { buildNameScene } from '../parsers/screens/nameScreen.js';
@@ -61,6 +62,7 @@ const SCENE_BUILDERS = Object.freeze({
   tournamentWin: buildTournamentWinScene,
   options: buildOptionsScene,
   quit: buildQuitPopupScene,
+  help: buildHelpPopupScene,
   song: buildSongScene,
   sing: buildSingScene,
   score: buildScoreScene,
@@ -152,9 +154,9 @@ export const textureUrl = (theme, skin, texture) =>
  *   enregistrées, appliquées au texte du fichier comme le ferait l'enregistrement.
  * @param {import('../parsers/themeEdits.js').ThemeEdits} [skinEdits]  Idem pour le skin
  *   (fonds dans [Textures]).
- * @param {{ rating?: unknown, players?: unknown }} [options]  Écran Score : `rating` = note
- *   montrée (0 à 7, sinon la note par défaut), `players` = nombre de joueurs (1, 2, 3, 4 ou 6,
- *   sinon 1).
+ * @param {{ rating?: unknown, players?: unknown, help?: import('../parsers/helpFile.js').HelpEntry | null }} [options]
+ *   Écran Score : `rating` = note montrée (0 à 7, sinon la note par défaut), `players` =
+ *   nombre de joueurs (1, 2, 3, 4 ou 6, sinon 1). Popup Aide : `help` = texte d'aide.
  * @returns {Promise<ThemePreview>}
  */
 export async function buildPreview(
@@ -192,6 +194,7 @@ export async function buildPreview(
     usedColors,
     rating: options.rating,
     players: options.players,
+    help: options.help ?? null,
   };
   // Textes de bouton masqués (Text vide) : valeur à remettre, lue dans les fichiers enregistrés.
   const savedResolver = createSectionResolver(theme.ini, base?.ini ?? null);

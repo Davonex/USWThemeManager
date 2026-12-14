@@ -37,6 +37,20 @@ describe('applyEdits', () => {
     assert.equal(result, theme.replace('Size=30', 'Size=36'));
   });
 
+  it('section en double : la modification compte', () => {
+    // Modern déclare [HelpPopupSelectVolAudio] deux fois ; la première valeur est lue.
+    const doubled = [
+      '[HelpPopupSelectVolAudio]',
+      'X = 140',
+      '',
+      '[HelpPopupSelectVolAudio]',
+      'X = 140',
+      '',
+    ].join('\r\n');
+    const result = applyEdits(doubled, { HelpPopupSelectVolAudio: { X: '200' } }, BASE);
+    assert.equal(readString(parseIni(result), 'HelpPopupSelectVolAudio', 'X'), '200');
+  });
+
   it('casse des sections et des clés ignorée', () => {
     const result = applyEdits(theme, { maintext2: { size: '36' } }, BASE);
     assert.match(result, /\r\nSize=36\r\n/);

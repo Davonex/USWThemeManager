@@ -13,6 +13,10 @@ import { applyEdits, isValidEdits, isValidSkinEdits } from '../parsers/themeEdit
 import { listTextFonts, planFontChange } from '../parsers/themeTextFonts.js';
 import { DEFAULT_GAME_LANGUAGE } from '../services/languageLibrary.js';
 import { buildPreview } from '../services/previewService.js';
+
+/** Aide F1 montrée par le popup Aide : celle du menu principal (UScreenMain). */
+const HELP_MAIN_MENU = 'ID_001';
+
 import { ThemeWriteError } from '../services/themeWriter.js';
 import { decodeBase64 } from '../utils/base64.js';
 
@@ -230,8 +234,12 @@ export function createThemesController(library, languages, fonts, writer, deploy
         edits,
         skinEdits,
         // Écran Score : note et nombre de joueurs ; valeur invalide ou absente = valeur par
-        // défaut (ratingIndex, playerCount).
-        { rating: params.rating, players: params.players },
+        // défaut (ratingIndex, playerCount). Popup Aide : aide du menu principal (ID_001).
+        {
+          rating: params.rating,
+          players: params.players,
+          help: await languages.help(lang ?? DEFAULT_GAME_LANGUAGE, HELP_MAIN_MENU),
+        },
       );
       res.json({ data: { ...preview, fontNames: await fonts.names() } });
     },

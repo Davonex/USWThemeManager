@@ -27,6 +27,8 @@ const DEFAULT_REFLECTION_SPACING = 15;
  * @property {unknown} [rating]  Écran Score : note à montrer (0 à 7, voir ratingIndex).
  * @property {unknown} [players]  Écran Score : nombre de joueurs (1, 2, 3, 4 ou 6, voir
  *   playerCount).
+ * @property {import('./helpFile.js').HelpEntry | null} [help]  Popup Aide : aide du menu
+ *   principal (ID_001) dans la langue du jeu.
  */
 
 /**

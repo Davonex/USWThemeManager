@@ -111,9 +111,18 @@ const FADE_TEXTURE_CUT = 0.9;
  */
 
 /**
+ * Tableau du popup Aide (TScreenPopupHelp) : mis en page par le navigateur, qui mesure les
+ * textes pour les retours à la ligne.
+ * @typedef {object} HelpPrimitive
+ * @property {'help'} kind
+ * @property {string} title  « Aide: Main Menu » (MSG_HELP_TITLE traduit, titre de l'aide).
+ * @property {import('./helpFile.js').HelpEntry} entry
+ */
+
+/**
  * Élément dessiné. `under` : élément de l'écran situé sous une fenêtre (menu principal sous
  * « Quitter ») ; l'interface peut le masquer.
- * @typedef {(ImagePrimitive | TextPrimitive | RectPrimitive | LyricPrimitive) & { under?: boolean }} Primitive
+ * @typedef {(ImagePrimitive | TextPrimitive | RectPrimitive | LyricPrimitive | HelpPrimitive) & { under?: boolean }} Primitive
  */
 
 /**

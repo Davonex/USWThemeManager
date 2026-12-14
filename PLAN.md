@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 340 tests au total avec le nom des images importées) ; voir aussi § 8 bis à 8 octies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide) ; voir aussi § 8 bis à 8 nonies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -452,7 +452,7 @@ conversion, ouverture, édition.
 | Recherche (touche J)                 | `SongJumpto`         | UScreenSongJumpto            | ✓     |
 | Menu de la chanson, touche M (6)     | `SongMenu`           | UScreenSongMenu              | ✓     |
 | Pause pendant le chant               | `PausePopUpStatic`   | UScreenSingView              | ✓     |
-| Aide (F1, volumes)                   | `HelpPopup`          | UScreenPopup (Help)          | —     |
+| Aide (F1, volumes)                   | `HelpPopup`          | UScreenPopup (Help)          | ✓     |
 | Nouvel utilisateur (scores en ligne) | `InsertUserPopup`    | UScreenPopup (InsertUser)    | —     |
 | Envoi du score en ligne              | `SendScorePopup`     | UScreenPopup (SendScore)     | —     |
 | Téléchargement des scores            | `ScoreDownloadPopup` | UScreenPopup (ScoreDownload) | —     |
@@ -549,6 +549,19 @@ Conception : `docs/superpowers/specs/2026-12-14-ecrans-fete-aide-design.md`.
   - **Vainqueur** : Joueur 1 bat Joueur 2, 1 à 0 ; fonds aux couleurs des joueurs (bleu,
     jaune).
   - Images importées : fonds `[bg-tournament]`, éléments `[tournament]`.
+- **Aide (F1)** (onglet Popups, `parsers/helpFile.js`, `parsers/screens/helpPopup.js`,
+  `public/js/helpLayout.js`) : par-dessus le menu principal, l'aide du menu principal
+  (`[ID_001]` du fichier de langue du jeu, sinon de `English.ini`, comme THelp ; seuls les
+  numéros jusqu'à `[config] NumIDs` comptent ; clés en double gardées), titre
+  « <MSG_HELP_TITLE traduit>: <titre> ». Tableau mis en page comme TScreenPopupHelp :
+  cadre 25 / 120 / 770 / 575, fond gris à 80 %, retours à la ligne mesurés, touches
+  `[Alt]+[Enter]` (`[Keymap]`), début de l'aide seulement et barre de défilement.
+  - Le jeu ne dessine rien des sections `HelpPopupBackground`, `HelpPopupStatic…`,
+    `HelpPopupButton1` : seules les 4 barres de volume (`HelpPopupSelectVolAudio`,
+    `…Vocals`, `…Sfx`, `…Preview`) viennent du thème : position, taille, libellé (`Text`,
+    `TextSize`, `TColor` / `TDColor`) ; fond, remplissage et contour sont des couleurs fixes
+    du jeu (DrawVolumeBarFill). Valeurs d'exemple 100, 100, 100, 30 ; Audio sélectionnée ;
+    largeur 0 = barre cachée. Images importées : `[popup-help]`.
 
 ## 9. Limites connues
 

@@ -39,6 +39,7 @@ const BACKGROUND_PREFIXES = Object.freeze({
   tournamentOptions: 'bg-tournament',
   tournamentRounds: 'bg-tournament',
   tournamentWin: 'bg-tournament',
+  help: 'bg-main',
 });
 
 /**
@@ -76,6 +77,7 @@ const BUTTON_IMAGE_PREFIXES = Object.freeze({
   tournamentOptions: 'tournament',
   tournamentRounds: 'tournament',
   tournamentWin: 'tournament',
+  help: 'popup-help',
 });
 
 /**
@@ -112,6 +114,7 @@ const ELEMENT_SECTION_PREFIXES = Object.freeze({
   tournamentOptions: 'PartyTournamentOptions',
   tournamentRounds: 'PartyTournamentRounds',
   tournamentWin: 'PartyTournamentWin',
+  help: 'HelpPopup',
 });
 
 const MAX_NAME_LENGTH = 40;

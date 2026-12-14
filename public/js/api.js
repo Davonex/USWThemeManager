@@ -104,7 +104,22 @@ export const getHealth = () => getJson('/health');
  *     color: [number, number, number], alpha: number }
  *   | { kind: 'lyric', x: number, y: number, w: number, h: number, size: number, font: number,
  *     style: number, parts: { text: string, color: [number, number, number] }[] }
+ *   | { kind: 'help', title: string, entry: HelpEntry }
  * ) & { under?: boolean }} ScenePrimitive  `under` : élément sous une fenêtre (masquable).
+ */
+
+/**
+ * Touches d'une ligne d'aide (entre crochets) et leur description.
+ * @typedef {{ keys: string[], description: string }} HelpRow
+ */
+
+/**
+ * Aide F1 d'un écran (fichier de langue du jeu, voir parsers/helpFile.js).
+ * @typedef {object} HelpEntry
+ * @property {string} title
+ * @property {string} description
+ * @property {{ title: string, lines: string[] }[]} subs
+ * @property {{ name: string, rows: HelpRow[] }[]} sections
  */
 
 /**
