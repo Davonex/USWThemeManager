@@ -407,7 +407,7 @@ d'USDX. Préfixe = début des noms de sections du thème (`[<préfixe>Background
 | --------------------------------- | -------------------------------------------- | ---------------------- | ----- |
 | Chargement                        | `Loading`                                    | UScreenLoading         | ✓     |
 | Menu principal                    | `Main`                                       | UScreenMain            | ✓     |
-| Noms des joueurs                  | `Name`                                       | UScreenName            | —     |
+| Noms des joueurs                  | `Name`                                       | UScreenName            | ✓     |
 | Choix des chansons : Roulette     | `SongRoulette`                               | UScreenSong            | ✓     |
 | Choix des chansons : Échiquier    | `SongChessboard`                             | UScreenSong            | —     |
 | Choix des chansons : Liste        | `SongList`                                   | UScreenSong            | —     |
@@ -517,6 +517,17 @@ sauf Actualiser les scores et Joker (mode Fête, noms des équipes).
   - Noms de texture comparés en respectant la casse, comme `TSkin.GetTextureFileName`.
   - Exception : `[EditSubBackgroundImage]` (son `Tex = prevbackground` est remplacé par le
     fond de la chanson dans UScreenEditSub) ne compte pas comme un usage.
+
+## 8 nonies. Noms des joueurs, mode Fête, Tournoi, Aide
+
+Conception : `docs/superpowers/specs/2026-12-14-ecrans-fete-aide-design.md`.
+
+- **Noms des joueurs** (`parsers/screens/nameScreen.js`, UScreenName) : liste **Joueurs**
+  (comme Score) ; emplacements du nombre choisi, noms « Player<n> », joueur 1 courant, liste
+  du nombre sélectionnée, couleur et niveau par défaut. Ordre de dessin propre à cet écran :
+  boutons, listes, images, textes. Avatars : image « sans avatar » du skin (`NoAvatar_P<n>`)
+  teintée de la couleur du joueur, aussi aux 5 places du carrousel (non modifiable).
+  Couleurs des joueurs et équipes du jeu : `GAME_PLAYER_COLORS` (colorTable.js).
 
 ## 9. Limites connues
 

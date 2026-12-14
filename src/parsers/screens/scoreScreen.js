@@ -237,9 +237,11 @@ function ratingPicturePrimitives(context, section, rating) {
  * @param {import('../menuElements.js').ThemeContext} context
  * @param {string} section  Player<place>Avatar.
  * @param {number} player   1 à 6.
+ * @param {[number, number, number]} [color]  Teinte de l'image (Noms des joueurs : couleur
+ *   du joueur ; Score : blanc).
  * @returns {import('../drawList.js').Primitive[]}
  */
-function avatarPrimitives(context, section, player) {
+export function avatarPrimitives(context, section, player, color = [1, 1, 1]) {
   if (context.resolver.sectionList(section).length === 0) return [];
   const avatar = readStatic(context, section);
   if (avatar.w <= 0) return [];
@@ -248,7 +250,7 @@ function avatarPrimitives(context, section, player) {
     section,
     texture: `NoAvatar_P${player}`,
     type: 'transparent',
-    color: [1, 1, 1],
+    color,
   }).map((primitive) =>
     primitive.kind === 'image' && primitive.editable
       ? { ...primitive, editable: { ...primitive.editable, kind: /** @type {const} */ ('avatar') } }

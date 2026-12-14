@@ -149,13 +149,19 @@ function visiblePart(screen) {
   };
 }
 
+/** Écrans qui montrent la liste « Joueurs » (choix d'aperçu). */
+const PLAYER_COUNT_SCREENS = new Set(['score', 'name']);
+
 /**
- * Liste « Note » de l'écran Score (masquée ailleurs) : les 8 notes dans la langue du jeu.
- * @param {string[]} labels  Vide : liste masquée.
+ * Listes « Note » (écran Score, masquée ailleurs : les 8 notes dans la langue du jeu) et
+ * « Joueurs » (écrans Score et Noms des joueurs).
+ * @param {string[]} labels  Vide : liste « Note » masquée.
+ * @param {boolean} showPlayers  Liste « Joueurs » affichée.
  */
-function fillScoreRatings(labels) {
+function fillScoreRatings(labels, showPlayers) {
   const select = selectById('score-rating');
-  byId('score-rating-field').hidden = labels.length === 0;
+  byId('score-rating-field').hidden = labels.length === 0 && !showPlayers;
+  byId('score-rating-part').hidden = labels.length === 0;
   const signature = labels.join('\n');
   if (select.dataset.signature !== signature) {
     select.dataset.signature = signature;
@@ -174,7 +180,10 @@ function renderScreen() {
   const screen = visiblePart(fullScreen);
   // Fenêtre par-dessus un écran (« Quitter », « Recherche ») : case « écran dessous ».
   byId('show-under-field').hidden = !fullScreen?.elements?.some((element) => element.under);
-  fillScoreRatings(screenId === 'score' ? (preview?.scoreRatings ?? []) : []);
+  fillScoreRatings(
+    screenId === 'score' ? (preview?.scoreRatings ?? []) : [],
+    PLAYER_COUNT_SCREENS.has(screenId),
+  );
   byId('status-screen').textContent = screenTitle(screenId);
   const message = preview ? t('preview.noBackground') : t('preview.noTheme');
   canvas.setAttribute(

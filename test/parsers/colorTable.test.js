@@ -1,7 +1,13 @@
 // @ts-check
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildColorTable, colorSqrt, systemColor, toBytes } from '../../src/parsers/colorTable.js';
+import {
+  buildColorTable,
+  colorSqrt,
+  gamePlayerColor,
+  systemColor,
+  toBytes,
+} from '../../src/parsers/colorTable.js';
 import { parseIni } from '../../src/parsers/iniFile.js';
 import { skinColorIndex } from '../../src/parsers/skinFile.js';
 import { loadIniFixture } from '../helpers/fixtures.js';
@@ -77,5 +83,15 @@ describe('buildColorTable', () => {
     // Joueur 1 : bleu par défaut ; Lightest = racine carrée de Light.
     assert.deepEqual(toBytes(colors.get('P1Dark') ?? { r: 0, g: 0, b: 0 }), [5, 153, 204]);
     assert.deepEqual(toBytes(colors.get('P1Lightest') ?? { r: 0, g: 0, b: 0 }), [192, 234, 247]);
+  });
+});
+
+describe('gamePlayerColor', () => {
+  it('couleurs GetPlayerColor / GetPlayerLightColor du jeu, index 1 à 16', () => {
+    assert.deepEqual(gamePlayerColor(2), [230 / 255, 0, 0]);
+    assert.deepEqual(gamePlayerColor(2, true), [245 / 255, 162 / 255, 162 / 255]);
+    assert.deepEqual(gamePlayerColor(16), [160 / 255, 210 / 255, 0]);
+    // Autre index : bleu, comme le jeu.
+    assert.deepEqual(gamePlayerColor(99), [5 / 255, 153 / 255, 204 / 255]);
   });
 });

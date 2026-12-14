@@ -163,6 +163,19 @@
               Main menu
             </button>
             <button
+              id="tab-name"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="name"
+              data-i18n="screens.name"
+            >
+              Player names
+            </button>
+            <button
               id="tab-options"
               type="button"
               class="screen-tab"
@@ -421,10 +434,13 @@
           </div>
         </div>
         <!-- Écran « Score » : note montrée (texte, barres et image suivent) et nombre de joueurs
-             (disposition du thème pour ce nombre) ; rien n'est écrit -->
+             (disposition du thème pour ce nombre), aussi pour « Noms des joueurs » ; rien
+             n'est écrit -->
         <div id="score-rating-field" class="score-rating" hidden>
-          <label class="form-label mb-0" for="score-rating" data-i18n="screens.scoreRating">Rating</label>
-          <select id="score-rating" class="form-select form-select-sm"></select>
+          <div id="score-rating-part" class="score-rating">
+            <label class="form-label mb-0" for="score-rating" data-i18n="screens.scoreRating">Rating</label>
+            <select id="score-rating" class="form-select form-select-sm"></select>
+          </div>
           <label class="form-label mb-0" for="score-players" data-i18n="screens.scorePlayers">Players</label>
           <!-- Nombres de joueurs d'USDX : PLAYER_COUNTS de src/parsers/screens/scoreScreen.js -->
           <select id="score-players" class="form-select form-select-sm">

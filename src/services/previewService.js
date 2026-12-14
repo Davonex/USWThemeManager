@@ -13,6 +13,7 @@ import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackgrou
 import { buildErrorPopupScene, ERROR_DIALOG_SECTION } from '../parsers/screens/errorPopup.js';
 import { buildLoadingScene } from '../parsers/screens/loadingScreen.js';
 import { buildMainScene } from '../parsers/screens/mainScreen.js';
+import { buildNameScene } from '../parsers/screens/nameScreen.js';
 import { buildOptionsScene } from '../parsers/screens/optionsScreen.js';
 import { buildPausePopupScene } from '../parsers/screens/pausePopup.js';
 import { buildQuitPopupScene, dialogTexture } from '../parsers/screens/quitPopup.js';
@@ -39,6 +40,7 @@ const PALETTE_NAMES = Object.freeze(['ColorDark', 'ColorLight', 'ColorLightest']
 const SCENE_BUILDERS = Object.freeze({
   loading: buildLoadingScene,
   main: buildMainScene,
+  name: buildNameScene,
   options: buildOptionsScene,
   quit: buildQuitPopupScene,
   song: buildSongScene,

@@ -31,6 +31,7 @@ const BACKGROUND_PREFIXES = Object.freeze({
   songMenuPlaylistDelItem: 'bg-song',
   songMenuParty: 'bg-song',
   songMenuJukebox: 'bg-song',
+  name: 'bg-name',
 });
 
 /**
@@ -60,6 +61,7 @@ const BUTTON_IMAGE_PREFIXES = Object.freeze({
   songMenuPlaylistDelItem: 'popup-songmenu',
   songMenuParty: 'popup-songmenu',
   songMenuJukebox: 'popup-songmenu',
+  name: 'name',
 });
 
 /**
@@ -88,6 +90,7 @@ const ELEMENT_SECTION_PREFIXES = Object.freeze({
   songMenuPlaylistDelItem: 'SongMenu',
   songMenuParty: 'SongMenu',
   songMenuJukebox: 'SongMenu',
+  name: 'Name',
 });
 
 const MAX_NAME_LENGTH = 40;

@@ -35,6 +35,7 @@ export const SCREEN_SECTIONS = Object.freeze({
   songMenuPlaylistDelItem: 'SongRoulette',
   songMenuParty: 'SongRoulette',
   songMenuJukebox: 'SongRoulette',
+  name: 'Name',
 });
 
 /** @typedef {keyof typeof SCREEN_SECTIONS} ScreenId */
@@ -69,6 +70,7 @@ export const BACKGROUND_PREFIXES = Object.freeze({
   songMenuPlaylistDelItem: 'bg-song',
   songMenuParty: 'bg-song',
   songMenuJukebox: 'bg-song',
+  name: 'bg-name',
 });
 
 /**
@@ -110,6 +112,7 @@ export const BUTTON_IMAGE_PREFIXES = Object.freeze({
   songMenuPlaylistDelItem: 'popup-songmenu',
   songMenuParty: 'popup-songmenu',
   songMenuJukebox: 'popup-songmenu',
+  name: 'name',
 });
 
 /**
