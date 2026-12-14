@@ -31,6 +31,12 @@ import {
   SONG_MENU_MODES,
 } from '../parsers/screens/songMenuPopup.js';
 import { buildSongScene } from '../parsers/screens/songScreen.js';
+import {
+  buildTournamentOptionsScene,
+  buildTournamentPlayerScene,
+  buildTournamentRoundsScene,
+  buildTournamentWinScene,
+} from '../parsers/screens/tournamentScreens.js';
 import { createSectionResolver, readInherited } from '../parsers/sectionResolver.js';
 import { parseSkin, SKIN_COLOR_NAMES, textureFile } from '../parsers/skinFile.js';
 import { applyEdits } from '../parsers/themeEdits.js';
@@ -49,6 +55,10 @@ const SCENE_BUILDERS = Object.freeze({
   partyOptions: buildPartyOptionsScene,
   partyPlayer: buildPartyPlayerScene,
   partyRounds: buildPartyRoundsScene,
+  tournamentPlayer: buildTournamentPlayerScene,
+  tournamentOptions: buildTournamentOptionsScene,
+  tournamentRounds: buildTournamentRoundsScene,
+  tournamentWin: buildTournamentWinScene,
   options: buildOptionsScene,
   quit: buildQuitPopupScene,
   song: buildSongScene,

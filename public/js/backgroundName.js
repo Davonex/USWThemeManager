@@ -35,6 +35,10 @@ const BACKGROUND_PREFIXES = Object.freeze({
   partyOptions: 'bg-party',
   partyPlayer: 'bg-party',
   partyRounds: 'bg-party',
+  tournamentPlayer: 'bg-tournament',
+  tournamentOptions: 'bg-tournament',
+  tournamentRounds: 'bg-tournament',
+  tournamentWin: 'bg-tournament',
 });
 
 /**
@@ -68,6 +72,10 @@ const BUTTON_IMAGE_PREFIXES = Object.freeze({
   partyOptions: 'party',
   partyPlayer: 'party',
   partyRounds: 'party',
+  tournamentPlayer: 'tournament',
+  tournamentOptions: 'tournament',
+  tournamentRounds: 'tournament',
+  tournamentWin: 'tournament',
 });
 
 /**
@@ -100,6 +108,10 @@ const ELEMENT_SECTION_PREFIXES = Object.freeze({
   partyOptions: 'PartyOptions',
   partyPlayer: 'PartyPlayer',
   partyRounds: 'PartyRounds',
+  tournamentPlayer: 'PartyTournamentPlayer',
+  tournamentOptions: 'PartyTournamentOptions',
+  tournamentRounds: 'PartyTournamentRounds',
+  tournamentWin: 'PartyTournamentWin',
 });
 
 const MAX_NAME_LENGTH = 40;

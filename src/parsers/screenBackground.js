@@ -39,6 +39,10 @@ export const SCREEN_SECTIONS = Object.freeze({
   partyOptions: 'PartyOptions',
   partyPlayer: 'PartyPlayer',
   partyRounds: 'PartyRounds',
+  tournamentPlayer: 'PartyTournamentPlayer',
+  tournamentOptions: 'PartyTournamentOptions',
+  tournamentRounds: 'PartyTournamentRounds',
+  tournamentWin: 'PartyTournamentWin',
 });
 
 /** @typedef {keyof typeof SCREEN_SECTIONS} ScreenId */
@@ -77,6 +81,10 @@ export const BACKGROUND_PREFIXES = Object.freeze({
   partyOptions: 'bg-party',
   partyPlayer: 'bg-party',
   partyRounds: 'bg-party',
+  tournamentPlayer: 'bg-tournament',
+  tournamentOptions: 'bg-tournament',
+  tournamentRounds: 'bg-tournament',
+  tournamentWin: 'bg-tournament',
 });
 
 /**
@@ -122,6 +130,10 @@ export const BUTTON_IMAGE_PREFIXES = Object.freeze({
   partyOptions: 'party',
   partyPlayer: 'party',
   partyRounds: 'party',
+  tournamentPlayer: 'tournament',
+  tournamentOptions: 'tournament',
+  tournamentRounds: 'tournament',
+  tournamentWin: 'tournament',
 });
 
 /**

@@ -330,18 +330,34 @@ function showError(error) {
   showWarnings([{ code, message: t(`errors.${code}`), params: {} }]);
 }
 
+/** Intertitre d'un groupe d'onglets → clé du titre composé de ses écrans. */
+const GROUP_TITLE_KEYS = Object.freeze({
+  'screens.songMenuGroup': 'screens.songMenuMode',
+  'screens.tournamentGroup': 'screens.tournamentMode',
+});
+
 /**
- * Nom d'un écran pour la barre d'état et l'aperçu : un mode du menu de la chanson (onglet du
- * groupe « Menu de la chanson ») porte aussi le nom du menu.
+ * Nom d'un écran pour la barre d'état et l'aperçu : un onglet d'un groupe (mode du menu de
+ * la chanson, écran du Tournoi) porte aussi le nom du groupe, lu sur l'intertitre qui le
+ * précède.
  * @param {string} screenId
  * @returns {string}
  */
 function screenTitle(screenId) {
   const name = t(`screens.${screenId}`);
-  const isSongMenuMode = document
-    .getElementById(`tab-${screenId}`)
-    ?.classList.contains('screen-tab-sub');
-  return isSongMenuMode ? t('screens.songMenuMode', { mode: name }) : name;
+  const tab = document.getElementById(`tab-${screenId}`);
+  if (!tab?.classList.contains('screen-tab-sub')) return name;
+  let heading = tab.previousElementSibling;
+  while (heading && !heading.classList.contains('screen-list-heading')) {
+    heading = heading.previousElementSibling;
+  }
+  const key =
+    GROUP_TITLE_KEYS[
+      /** @type {keyof typeof GROUP_TITLE_KEYS} */ (
+        heading instanceof HTMLElement ? (heading.dataset.i18n ?? '') : ''
+      )
+    ];
+  return key ? t(key, { mode: name }) : name;
 }
 
 /** Polices du jeu (fonts.ini) : vraies polices dans l'aperçu, bouton d'import. */

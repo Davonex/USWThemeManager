@@ -438,7 +438,7 @@ conversion, ouverture, édition.
 | Nouvelle manche    | `PartyNewRound`      | UScreenPartyNewRound    | —     |
 | Score de la manche | `PartyScore`         | UScreenPartyScore       | —     |
 | Vainqueur          | `PartyWin`           | UScreenPartyWin         | —     |
-| Tournoi (4)        | `PartyTournament…`   | UScreenPartyTournament* | —     |
+| Tournoi (4)        | `PartyTournament…`   | UScreenPartyTournament* |       | ✓   |
 
 (4) Joueurs, options, manches, vainqueur : `PartyTournamentPlayer`, `…Options`, `…Rounds`,
 `…Win`.
@@ -537,6 +537,18 @@ Conception : `docs/superpowers/specs/2026-12-14-ecrans-fete-aide-design.md`.
   - **Manches** : 7 manches (« Manche <n> », PARTY_SELECTMODE), chacune sur « Mode hasard »
     (premier mode de la liste ; les autres viennent des plugins du jeu).
   - Images importées : fonds `[bg-party]`, éléments `[party]`.
+- **Tournoi** (même onglet, intertitre « Tournoi », `parsers/screens/tournamentScreens.js`) ;
+  noms par défaut traduits « Joueur <n> » (OPTION_VALUE_PLAYER) :
+  - **Joueurs** : 2 joueurs (liste sélectionnée). **Options** : pour 2 joueurs, seule la
+    liste de la finale (« 1 »).
+  - **Manches** : exemple à **8 joueurs** (l'ouverture n'en a que 2) : boutons 1, 4, 5, 8
+    de chaque bloc, tableau du jeu (DrawGrid : traits blancs à 40 %, traits du duel en
+    cours aux couleurs des joueurs), duel Joueur 1 (sélectionné, bleu) contre Joueur 2
+    (rouge), marqueurs « P1 » / « P2 » (`[PartyTournamentRoundsNextPlayers]`, non
+    modifiables ici).
+  - **Vainqueur** : Joueur 1 bat Joueur 2, 1 à 0 ; fonds aux couleurs des joueurs (bleu,
+    jaune).
+  - Images importées : fonds `[bg-tournament]`, éléments `[tournament]`.
 
 ## 9. Limites connues
 
