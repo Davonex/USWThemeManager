@@ -438,7 +438,7 @@ conversion, ouverture, édition.
 | Nouvelle manche    | `PartyNewRound`      | UScreenPartyNewRound    | —     |
 | Score de la manche | `PartyScore`         | UScreenPartyScore       | —     |
 | Vainqueur          | `PartyWin`           | UScreenPartyWin         | —     |
-| Tournoi (4)        | `PartyTournament…`   | UScreenPartyTournament* |       | ✓   |
+| Tournoi (4)        | `PartyTournament…`   | UScreenPartyTournament* | ✓     |
 
 (4) Joueurs, options, manches, vainqueur : `PartyTournamentPlayer`, `…Options`, `…Rounds`,
 `…Win`.
