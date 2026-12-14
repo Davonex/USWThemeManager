@@ -35,9 +35,10 @@ const FADE_TEXTURE_CUT = 0.9;
  * choix (`selectSlide`), l'image est le fond de la zone des choix : texture `TexSBG`, type
  * `TypeSBG`, couleurs `SBGColor` / `SBGDColor`, largeur `SBGW` ; X et Y sont ceux de la liste.
  * @typedef {object} EditableImage
- * @property {'button' | 'static' | 'selectSlide' | 'rating' | 'avatar'} kind  « rating » : image
+ * @property {'button' | 'static' | 'selectSlide' | 'rating' | 'avatar' | 'volumeBar'} kind  « rating » : image
  *   de la note (écran Score) : son image Rating_<n> du skin, X, Y et sa taille ; « avatar » :
- *   avatar du joueur (écran Score), image fournie par le jeu : X, Y, W, H et Alpha seulement.
+ *   avatar du joueur (écran Score), image fournie par le jeu : X, Y, W, H et Alpha seulement ;
+ *   « volumeBar » : barre de volume du popup Aide, X, Y, W, H seulement.
  * @property {string} section
  * @property {number} x
  * @property {number} y

@@ -39,6 +39,10 @@ describe('popup Aide', () => {
       'HelpPopupSelectVolSfx',
       'HelpPopupSelectVolPreview',
     ]);
+    // Barres modifiables à part : seules position et taille comptent (couleurs fixes du jeu).
+    assert.ok(
+      scene.every((p) => p.under || p.kind !== 'image' || p.editable?.kind === 'volumeBar'),
+    );
     // Remplissage : 100, 100, 100 et 30 % de la largeur (260).
     const fills = scene.filter((p) => p.kind === 'rect' && p.alpha === 0.9 && p.h === 28);
     assert.deepEqual(

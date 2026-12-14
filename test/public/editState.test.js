@@ -83,6 +83,11 @@ describe('editState', () => {
     assert.equal(ownTexture('selectSlide', 'SongMenuSelectSlide3'), 'SongMenuSelectSlide3SBGImg');
   });
 
+  it('barre de volume (Aide) : onglet Organiser seul, largeur écrite dans W', () => {
+    assert.deepEqual(availableTabs('volumeBar'), ['arrange']);
+    assert.equal(themeKey('volumeBar', 'W'), 'W');
+  });
+
   it('avatar : onglets Style (opacité) et Organiser', () => {
     assert.deepEqual(availableTabs('avatar'), ['style', 'arrange']);
     assert.equal(kindOfSelection('ScorePlayer1Avatar', 'avatar'), 'avatar');

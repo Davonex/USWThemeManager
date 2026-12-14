@@ -87,13 +87,13 @@ export function createEditSession() {
 
 /** @typedef {'style' | 'text' | 'arrange'} PropertyTab */
 /**
- * @typedef {'none' | 'screen' | 'text' | 'button' | 'static' | 'selectSlide' | 'rating' | 'avatar'} SelectionKind
+ * @typedef {'none' | 'screen' | 'text' | 'button' | 'static' | 'selectSlide' | 'rating' | 'avatar' | 'volumeBar'} SelectionKind
  *   « none » : rien de sélectionné (panneau vide) ; « screen » : le fond de l'écran (clic dans
  *   le vide de l'aperçu) ; « selectSlide » : une liste de choix (sa zone des choix).
  */
 
 /**
- * @typedef {'button' | 'static' | 'selectSlide' | 'rating' | 'avatar'} ImageKind  « rating » :
+ * @typedef {'button' | 'static' | 'selectSlide' | 'rating' | 'avatar' | 'volumeBar'} ImageKind  « rating » :
  *   image de la note (écran Score) ; « avatar » : avatar du joueur (écran Score), image fournie
  *   par le jeu, seules sa position, sa taille et son opacité se règlent.
  */
@@ -136,6 +136,8 @@ const TABS_BY_KIND = Object.freeze({
   selectSlide: ['style', 'text', 'arrange'],
   rating: ['style', 'arrange'],
   avatar: ['style', 'arrange'],
+  // Barre de volume du popup Aide : le jeu n'en garde que la position et la taille.
+  volumeBar: ['arrange'],
 });
 
 /**

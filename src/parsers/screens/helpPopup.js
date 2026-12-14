@@ -98,9 +98,20 @@ function volumePrimitives(slide, value, isSelected) {
   const zone = selectSlidePrimitives(
     { ...slide, caption: '', skipX: -w, sbgW: w, showArrows: false },
     { isSelected, option: '', hasPrevious: false, hasNext: false },
-  )
-    .filter((primitive) => primitive.kind === 'image' && primitive.editable)
-    .map((primitive) => ({ ...primitive, texture: '', alpha: 0 }));
+  ).flatMap((primitive) =>
+    primitive.kind === 'image' && primitive.editable
+      ? [
+          {
+            ...primitive,
+            texture: '',
+            alpha: 0,
+            // Réglages propres : position et taille (W, H) seulement, le reste est fixé
+            // par le jeu (ConfigureVolumeSlider, DrawVolumeBarFill).
+            editable: { ...primitive.editable, kind: /** @type {const} */ ('volumeBar') },
+          },
+        ]
+      : [],
+  );
   const caption = isSelected ? slide.colors.caption.color : slide.colors.caption.dColor;
   const intensity = isSelected ? slide.colors.caption.int : slide.colors.caption.dInt;
   return [

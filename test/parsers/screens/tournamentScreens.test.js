@@ -2,12 +2,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { gamePlayerColor } from '../../../src/parsers/colorTable.js';
+import { parseIni } from '../../../src/parsers/iniFile.js';
 import {
   buildTournamentOptionsScene,
   buildTournamentPlayerScene,
   buildTournamentRoundsScene,
   buildTournamentWinScene,
 } from '../../../src/parsers/screens/tournamentScreens.js';
+import { createSectionResolver } from '../../../src/parsers/sectionResolver.js';
 import { createThemeContext } from '../../helpers/themeContext.js';
 
 /** @typedef {import('../../../src/parsers/drawList.js').Primitive} Primitive */
@@ -113,5 +115,21 @@ describe('écrans du Tournoi', () => {
     const bg2 = imageOf(scene, 'PartyTournamentWinStaticBGPlayer2');
     assert.deepEqual(bg1?.kind === 'image' && bg1.color, gamePlayerColor(1));
     assert.deepEqual(bg2?.kind === 'image' && bg2.color, gamePlayerColor(4));
+  });
+
+  it('thème sans ces sections : écrans vides', () => {
+    const context = {
+      resolver: createSectionResolver(parseIni(''), null),
+      colors: new Map(),
+      translate: (/** @type {string} */ id) => id,
+    };
+    for (const build of [
+      buildTournamentPlayerScene,
+      buildTournamentOptionsScene,
+      buildTournamentRoundsScene,
+      buildTournamentWinScene,
+    ]) {
+      assert.deepEqual(build(context), []);
+    }
   });
 });

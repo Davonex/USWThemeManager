@@ -432,6 +432,7 @@ function drawHelpPrimitive(ctx, scale, primitive) {
     // DrawScroll : cadre blanc, curseur en haut (position 0), long de cadre / aide.
     const x = right + 5;
     ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgb(255 255 255)';
     ctx.strokeRect(x, top, 10, height);
     ctx.fillStyle = 'rgb(255 255 255)';
     ctx.fillRect(x, top, 10, (height * height) / maxHigh);

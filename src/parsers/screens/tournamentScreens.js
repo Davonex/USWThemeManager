@@ -116,12 +116,14 @@ export function buildTournamentRoundsScene(context) {
     });
   };
 
+  // Thème sans ces boutons : ni tableau ni marqueurs (rien de calculé à partir de rien).
+  const hasBracket = context.resolver.sectionList(sections[0]).length > 0;
   return [
-    ...gridPrimitives(buttons, p1.dark, p2.light),
+    ...(hasBracket ? gridPrimitives(buttons, p1.dark, p2.light) : []),
     ...statics,
     ...texts,
-    ...mark(NEXT_DUEL.player1, 'P1'),
-    ...mark(NEXT_DUEL.player2, 'P2'),
+    ...(hasBracket ? mark(NEXT_DUEL.player1, 'P1') : []),
+    ...(hasBracket ? mark(NEXT_DUEL.player2, 'P2') : []),
     ...buttons.flatMap((button, index) => {
       if (!visible.has(index)) return [];
       const text = playerName(context, /** @type {number} */ (playerOf.get(index)));

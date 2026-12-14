@@ -74,7 +74,13 @@ export function buildNameScene(context) {
   const current = readButton(context, 'NamePlayerSelectCurrent');
   const name = playerColored(readButton(context, 'NamePlayerButtonName'));
   const buttons = [
-    ...buttonPrimitives({ ...current, x: current.x + firstSlotX }, false),
+    // Le jeu ajoute lui-même le X de l'emplacement (ChangeSelectPlayerPosition) : l'éditeur
+    // garde la valeur du thème.
+    ...buttonPrimitives({ ...current, x: current.x + firstSlotX }, false).map((primitive) =>
+      primitive.kind === 'image' && primitive.editable
+        ? { ...primitive, editable: { ...primitive.editable, x: current.x } }
+        : primitive,
+    ),
     ...buttonPrimitives(playerColored(readButton(context, 'NamePlayerButtonAvatar')), false),
     ...buttonPrimitives(
       {
@@ -139,7 +145,11 @@ export function buildNameScene(context) {
         slot,
         gamePlayerColor(DEFAULT_PLAYER_COLORS[slot - 1]),
       ),
-      ...staticPrimitives(readStatic(context, `NamePlayerSelectStatic${slot}`)),
+      // Cadre teinté de la couleur du joueur par le jeu (PlayerColorButton), pas de `Color`.
+      ...staticPrimitives({
+        ...readStatic(context, `NamePlayerSelectStatic${slot}`),
+        color: gamePlayerColor(DEFAULT_PLAYER_COLORS[slot - 1]),
+      }),
     ]),
   ];
 
@@ -158,8 +168,8 @@ export function buildNameScene(context) {
 /**
  * Carrousel des avatars (SetAvatarScroll), centré sur celui du joueur 1 : `Count` places
  * (`NamePlayerScrollAvatar`), dans l'ordre des boutons du jeu (le sien, ceux qui suivent,
- * puis ceux qui précèdent). Images non modifiables : seul le modèle `NamePlayerAvatar` l'est
- * (pas d'élément sélectionnable dans le jeu).
+ * puis ceux qui précèdent). La place du centre a exactement la position et la taille du
+ * modèle `NamePlayerAvatar` : c'est elle qui le rend modifiable (réglages d'un avatar).
  * @param {import('../menuElements.js').ThemeContext} context
  * @param {[number, number, number]} color  Couleur du joueur 1.
  * @returns {import('../drawList.js').ImagePrimitive[]}
@@ -176,6 +186,17 @@ function carouselPrimitives(context, color) {
     ...Array.from({ length: half + 1 }, (_, index) => index),
     ...Array.from({ length: half }, (_, index) => index - half),
   ];
+  // Zone modifiable du modèle (comme l'avatar de l'écran Score).
+  const editable = staticPrimitives({
+    ...template,
+    section: 'NamePlayerAvatar',
+    texture: 'NoAvatar_P1',
+    type: 'transparent',
+  }).find((primitive) => primitive.kind === 'image' && primitive.editable);
+  const templateEditable =
+    editable?.kind === 'image' && editable.editable
+      ? { ...editable.editable, kind: /** @type {const} */ ('avatar') }
+      : null;
   return positions.map((pos) => {
     const angle = visible > 1 ? (Math.PI * pos) / visible : 0;
     const w = Math.abs(template.w * Math.cos(angle * 0.8));
@@ -194,6 +215,7 @@ function carouselPrimitives(context, color) {
       alpha: 1,
       crop: /** @type {[number, number, number, number]} */ ([0, 0, 1, 1]),
       reflection: { spacing: 2 },
+      ...(pos === 0 && templateEditable ? { editable: templateEditable } : {}),
     };
   });
 }

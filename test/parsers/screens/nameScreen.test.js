@@ -1,7 +1,11 @@
 // @ts-check
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { gamePlayerColor } from '../../../src/parsers/colorTable.js';
+import { parseIni } from '../../../src/parsers/iniFile.js';
 import { buildNameScene } from '../../../src/parsers/screens/nameScreen.js';
+import { createSectionResolver } from '../../../src/parsers/sectionResolver.js';
+import { loadIniFixture } from '../../helpers/fixtures.js';
 import { createThemeContext } from '../../helpers/themeContext.js';
 
 /** @typedef {import('../../../src/parsers/drawList.js').Primitive} Primitive */
@@ -65,13 +69,54 @@ describe('écran Noms des joueurs', () => {
     assert.equal(avatar.editable?.kind, 'avatar');
     assert.equal(avatar.texture, 'NoAvatar_P1');
     assert.deepEqual(avatar.color, [5 / 255, 153 / 255, 204 / 255]);
-    // Carrousel : images non modifiables, 5 places (Count), celle du centre en taille réelle.
+    // Carrousel : 5 places (Count), celle du centre en taille réelle (seule modifiable).
     const carousel = primitives.filter(
-      (p) => p.kind === 'image' && p.texture === 'NoAvatar_P1' && !p.editable,
+      (p) =>
+        p.kind === 'image' &&
+        p.texture === 'NoAvatar_P1' &&
+        (!p.editable || p.editable.section === 'NamePlayerAvatar'),
     );
     assert.equal(carousel.length, 5);
     const widths = carousel.map((p) => (p.kind === 'image' ? p.w : 0));
     assert.equal(Math.max(...widths), 126);
     assert.equal(widths.filter((w) => w === 126).length, 1);
+  });
+
+  it('cadre du joueur courant : dessiné sur son emplacement, X du thème dans l’éditeur', async () => {
+    const [frame] = imagesOf(await scene(), 'NamePlayerSelectCurrent');
+    assert.equal(frame?.kind === 'image' && frame.x, 90);
+    assert.equal(frame?.kind === 'image' && frame.editable?.x, -10);
+  });
+
+  it('carrousel : la place du centre modifiable (modèle NamePlayerAvatar)', async () => {
+    const centre = imagesOf(await scene(), 'NamePlayerAvatar');
+    assert.equal(centre.length, 1);
+    assert.deepEqual(
+      centre[0].kind === 'image' && [
+        centre[0].x,
+        centre[0].y,
+        centre[0].w,
+        centre[0].h,
+        centre[0].editable?.kind,
+      ],
+      [340, 299, 126, 118, 'avatar'],
+    );
+  });
+
+  it('cadres des emplacements : couleur du joueur imposée par le jeu', async () => {
+    // Thème qui donne une autre couleur (blanc) : le jeu l'ignore (PlayerColorButton).
+    const base = await createThemeContext();
+    const modern = await loadIniFixture('themes/Modern.ini');
+    const resolver = createSectionResolver(
+      parseIni(
+        '[NamePlayerSelectStatic2]\nInherits = NamePlayerSelectStatic1\nX = 206\nColor = White\n',
+      ),
+      modern,
+    );
+    const [second] = imagesOf(
+      buildNameScene({ ...base, resolver, players: 3 }),
+      'NamePlayerSelectStatic2',
+    );
+    assert.deepEqual(second?.kind === 'image' && second.color, gamePlayerColor(4));
   });
 });
