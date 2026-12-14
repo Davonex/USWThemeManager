@@ -15,6 +15,11 @@ import { buildLoadingScene } from '../parsers/screens/loadingScreen.js';
 import { buildMainScene } from '../parsers/screens/mainScreen.js';
 import { buildNameScene } from '../parsers/screens/nameScreen.js';
 import { buildOptionsScene } from '../parsers/screens/optionsScreen.js';
+import {
+  buildPartyOptionsScene,
+  buildPartyPlayerScene,
+  buildPartyRoundsScene,
+} from '../parsers/screens/partyScreens.js';
 import { buildPausePopupScene } from '../parsers/screens/pausePopup.js';
 import { buildQuitPopupScene, dialogTexture } from '../parsers/screens/quitPopup.js';
 import { buildScoreScene, RATING_LEVELS } from '../parsers/screens/scoreScreen.js';
@@ -41,6 +46,9 @@ const SCENE_BUILDERS = Object.freeze({
   loading: buildLoadingScene,
   main: buildMainScene,
   name: buildNameScene,
+  partyOptions: buildPartyOptionsScene,
+  partyPlayer: buildPartyPlayerScene,
+  partyRounds: buildPartyRoundsScene,
   options: buildOptionsScene,
   quit: buildQuitPopupScene,
   song: buildSongScene,

@@ -32,6 +32,9 @@ const BACKGROUND_PREFIXES = Object.freeze({
   songMenuParty: 'bg-song',
   songMenuJukebox: 'bg-song',
   name: 'bg-name',
+  partyOptions: 'bg-party',
+  partyPlayer: 'bg-party',
+  partyRounds: 'bg-party',
 });
 
 /**
@@ -62,6 +65,9 @@ const BUTTON_IMAGE_PREFIXES = Object.freeze({
   songMenuParty: 'popup-songmenu',
   songMenuJukebox: 'popup-songmenu',
   name: 'name',
+  partyOptions: 'party',
+  partyPlayer: 'party',
+  partyRounds: 'party',
 });
 
 /**
@@ -91,6 +97,9 @@ const ELEMENT_SECTION_PREFIXES = Object.freeze({
   songMenuParty: 'SongMenu',
   songMenuJukebox: 'SongMenu',
   name: 'Name',
+  partyOptions: 'PartyOptions',
+  partyPlayer: 'PartyPlayer',
+  partyRounds: 'PartyRounds',
 });
 
 const MAX_NAME_LENGTH = 40;

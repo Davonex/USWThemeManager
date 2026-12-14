@@ -432,9 +432,9 @@ conversion, ouverture, édition.
 
 | Écran              | Préfixe des sections | Code USDX               | Outil |
 | ------------------ | -------------------- | ----------------------- | ----- |
-| Options de la fête | `PartyOptions`       | UScreenPartyOptions     | —     |
-| Joueurs / équipes  | `PartyPlayer`        | UScreenPartyPlayer      | —     |
-| Manches            | `PartyRounds`        | UScreenPartyRounds      | —     |
+| Options de la fête | `PartyOptions`       | UScreenPartyOptions     |       | ✓   |
+| Joueurs / équipes  | `PartyPlayer`        | UScreenPartyPlayer      |       | ✓   |
+| Manches            | `PartyRounds`        | UScreenPartyRounds      |       | ✓   |
 | Nouvelle manche    | `PartyNewRound`      | UScreenPartyNewRound    | —     |
 | Score de la manche | `PartyScore`         | UScreenPartyScore       | —     |
 | Vainqueur          | `PartyWin`           | UScreenPartyWin         | —     |
@@ -528,6 +528,15 @@ Conception : `docs/superpowers/specs/2026-12-14-ecrans-fete-aide-design.md`.
   boutons, listes, images, textes. Avatars : image « sans avatar » du skin (`NoAvatar_P<n>`)
   teintée de la couleur du joueur, aussi aux 5 places du carrousel (non modifiable).
   Couleurs des joueurs et équipes du jeu : `GAME_PLAYER_COLORS` (colorTable.js).
+- **Onglet Fête** (3ᵉ groupe d'écrans, `parsers/screens/partyScreens.js`) :
+  - **Options de la fête** : Mode « Classique » (sélectionné), Niveau « Facile » (le jeu le
+    remet toujours), Playlist « Toutes les chansons », Playlist 2 « --- ».
+  - **Joueurs / équipes** : 2 équipes d'un joueur (« Team1 », « Player1 », « Team2 »,
+    « Player5 »), listes du nombre de joueurs ; boutons et listes de chaque équipe aux
+    couleurs d'équipe du jeu (TeamColorButton : claire si sélectionné, foncée sinon).
+  - **Manches** : 7 manches (« Manche <n> », PARTY_SELECTMODE), chacune sur « Mode hasard »
+    (premier mode de la liste ; les autres viennent des plugins du jeu).
+  - Images importées : fonds `[bg-party]`, éléments `[party]`.
 
 ## 9. Limites connues
 

@@ -129,6 +129,19 @@
           >
             Popups
           </button>
+          <button
+            id="group-party"
+            type="button"
+            class="screen-group"
+            role="tab"
+            aria-selected="false"
+            aria-controls="screen-list-party"
+            tabindex="-1"
+            data-screen-group="party"
+            data-i18n="screens.groupParty"
+          >
+            Party
+          </button>
         </div>
         <div
           id="screen-tabs"
@@ -431,6 +444,48 @@
             <input id="show-under" class="form-check-input" type="checkbox" />
             <span class="form-check-label" data-i18n="screens.showUnder">Show the screen underneath</span>
           </label>
+          </div>
+          <!-- Mode Fête et Tournoi -->
+          <div id="screen-list-party" class="screen-list" role="presentation" hidden>
+            <button
+              id="tab-partyOptions"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="partyOptions"
+              data-i18n="screens.partyOptions"
+            >
+              Party options
+            </button>
+            <button
+              id="tab-partyPlayer"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="partyPlayer"
+              data-i18n="screens.partyPlayer"
+            >
+              Players / teams
+            </button>
+            <button
+              id="tab-partyRounds"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="partyRounds"
+              data-i18n="screens.partyRounds"
+            >
+              Rounds
+            </button>
           </div>
         </div>
         <!-- Écran « Score » : note montrée (texte, barres et image suivent) et nombre de joueurs

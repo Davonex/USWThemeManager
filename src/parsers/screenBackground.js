@@ -36,6 +36,9 @@ export const SCREEN_SECTIONS = Object.freeze({
   songMenuParty: 'SongRoulette',
   songMenuJukebox: 'SongRoulette',
   name: 'Name',
+  partyOptions: 'PartyOptions',
+  partyPlayer: 'PartyPlayer',
+  partyRounds: 'PartyRounds',
 });
 
 /** @typedef {keyof typeof SCREEN_SECTIONS} ScreenId */
@@ -71,6 +74,9 @@ export const BACKGROUND_PREFIXES = Object.freeze({
   songMenuParty: 'bg-song',
   songMenuJukebox: 'bg-song',
   name: 'bg-name',
+  partyOptions: 'bg-party',
+  partyPlayer: 'bg-party',
+  partyRounds: 'bg-party',
 });
 
 /**
@@ -113,6 +119,9 @@ export const BUTTON_IMAGE_PREFIXES = Object.freeze({
   songMenuParty: 'popup-songmenu',
   songMenuJukebox: 'popup-songmenu',
   name: 'name',
+  partyOptions: 'party',
+  partyPlayer: 'party',
+  partyRounds: 'party',
 });
 
 /**
