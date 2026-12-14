@@ -432,9 +432,9 @@ conversion, ouverture, édition.
 
 | Écran              | Préfixe des sections | Code USDX               | Outil |
 | ------------------ | -------------------- | ----------------------- | ----- |
-| Options de la fête | `PartyOptions`       | UScreenPartyOptions     |       | ✓   |
-| Joueurs / équipes  | `PartyPlayer`        | UScreenPartyPlayer      |       | ✓   |
-| Manches            | `PartyRounds`        | UScreenPartyRounds      |       | ✓   |
+| Options de la fête | `PartyOptions`       | UScreenPartyOptions     | ✓     |
+| Joueurs / équipes  | `PartyPlayer`        | UScreenPartyPlayer      | ✓     |
+| Manches            | `PartyRounds`        | UScreenPartyRounds      | ✓     |
 | Nouvelle manche    | `PartyNewRound`      | UScreenPartyNewRound    | —     |
 | Score de la manche | `PartyScore`         | UScreenPartyScore       | —     |
 | Vainqueur          | `PartyWin`           | UScreenPartyWin         | —     |
