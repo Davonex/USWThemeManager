@@ -28,6 +28,8 @@
     "showUnder": "Afficher l'écran dessous",
     "scoreRating": "Note affichée",
     "scorePlayers": "Joueurs",
+    "mainGroup": "Groupe ouvert",
+    "mainGroupNone": "Aucun (comme à l’ouverture)",
     "groupScreens": "Écrans",
     "groupPopups": "Popups",
     "groupParty": "Fête",
@@ -106,6 +108,8 @@
     "INVALID_COLOR_NAME": "Nom de couleur « {color} » invalide (lettres, chiffres et _ seulement) : ignoré.",
     "COMPUTED_COLOR": "La couleur {color} est calculée par le jeu : ignorée dans un jeu de couleurs.",
     "MISSING_COLORS_SECTION": "Pas de section [Colors] : jeu de couleurs vide.",
+    "EMPTY_BUTTON_GROUP": "Le groupe de boutons « {label} » ([{section}]) n’a plus de bouton : il est dessiné mais ne mène à rien. Masquez-le (onglet Organiser).",
+    "UNKNOWN_BUTTON_GROUP": "[{section}] : Parent = {parent}, mais ce groupe de boutons n’existe pas (comportement imprévisible dans le jeu).",
     "UNREADABLE_COLOR_SET": "Le jeu de couleurs {colorSet} n’a pas pu être lu."
   },
   "selectors": {
@@ -270,6 +274,12 @@
     "groupSizePosition": "Taille / Position",
     "keepRatio": "Conserver les proportions",
     "dragHint": "On peut aussi faire glisser l’élément sélectionné dans l’aperçu, ou le déplacer avec les flèches du clavier après un clic dans l’aperçu (Maj : un pas de la grille).",
+    "groupTitle": "Groupe de boutons",
+    "buttonGroup": "Groupe",
+    "buttonGroupNone": "Aucun (toujours visible)",
+    "buttonGroupHint": "Un bouton d’un groupe reste caché tant que le groupe n’est pas sélectionné dans le jeu. Son action ne change pas : elle dépend de son rang dans l’écran.",
+    "groupHide": "Masquer ce groupe",
+    "groupHideHint": "Le jeu ignore Visible pour un groupe : il est sorti de l’écran (X = -1000). Ses boutons restent accessibles au clavier : sortez-les d’abord du groupe (Groupe : Aucun).",
     "tabs": {
       "style": "Style",
       "text": "Texte",

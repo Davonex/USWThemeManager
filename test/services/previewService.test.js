@@ -65,6 +65,94 @@ describe('buildPreview', () => {
     assert.deepEqual(pictures, ['Rating_3', 'Rating_2']);
   });
 
+  it('menu principal : groupe ouvert (options.group) et groupes de l’écran', async () => {
+    const theme = /** @type {any} */ (library.findTheme('NouvelAn'));
+    /** @param {Record<string, unknown>} options */
+    const main = async (options) =>
+      (
+        await buildPreview(
+          library,
+          theme,
+          theme.skins[0],
+          skinColorIndex('Brown'),
+          (id) => id,
+          {},
+          {},
+          options,
+        )
+      ).screens.main;
+    const stats = (/** @type {any} */ screen) =>
+      screen.elements.some((/** @type {any} */ p) => p.editable?.section === 'MainButtonStats');
+    assert.equal(stats(await main({})), false);
+    assert.equal(stats(await main({ group: '1' })), true);
+    // Liste des groupes : seulement pour l'écran qui les dessine (pas sous « Quitter »).
+    assert.deepEqual((await main({})).groups, [
+      {
+        index: 1,
+        section: 'MainButtonCollection1',
+        label: 'SING_TOOLS',
+        hasButtons: true,
+        hidden: false,
+        restoreX: 560,
+      },
+    ]);
+    const result = await buildPreview(
+      library,
+      theme,
+      theme.skins[0],
+      skinColorIndex('Brown'),
+      (id) => id,
+      {},
+      {},
+      { group: '1' },
+    );
+    assert.equal(result.screens.quit.groups, undefined);
+    const closed = await buildPreview(
+      library,
+      theme,
+      theme.skins[0],
+      skinColorIndex('Brown'),
+      (id) => id,
+    );
+    assert.equal(result.screens.quit.elements?.length, closed.screens.quit.elements?.length);
+  });
+
+  it('groupe masqué : X à remettre lu dans le thème enregistré, sinon le thème de base', async () => {
+    const theme = /** @type {any} */ (library.findTheme('NouvelAn'));
+    const result = await buildPreview(
+      library,
+      theme,
+      theme.skins[0],
+      skinColorIndex('Brown'),
+      (id) => id,
+      {
+        MainButtonCollection1: { X: '-1000' },
+        MainButtonStats: { Parent: '0' },
+      },
+    );
+    const [group] = result.screens.main.groups ?? [];
+    assert.deepEqual([group.hidden, group.hasButtons, group.restoreX], [true, false, 560]);
+    // Groupe vide mais masqué : voulu, pas d'avertissement.
+    assert.equal(
+      result.warnings.some((warning) => warning.code === 'EMPTY_BUTTON_GROUP'),
+      false,
+    );
+    const visible = await buildPreview(
+      library,
+      theme,
+      theme.skins[0],
+      skinColorIndex('Brown'),
+      (id) => id,
+      {
+        MainButtonStats: { Parent: '0' },
+      },
+    );
+    assert.equal(
+      visible.warnings.some((warning) => warning.code === 'EMPTY_BUTTON_GROUP'),
+      true,
+    );
+  });
+
   it('palette calculée à partir de la teinte', async () => {
     const result = await preview('NouvelAn', 'Brown');
     assert.equal(result.color, 'Brown');

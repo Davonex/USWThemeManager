@@ -63,6 +63,19 @@ describe('menuElements', () => {
     assert.equal(readButton(context, 'MainButtonStats').parent, 1);
   });
 
+  it('readButton : section désactivée (Enabled = 0) = hors de tout groupe, comme dans le jeu', async () => {
+    const { parseIni } = await import('../../src/parsers/iniFile.js');
+    const { createSectionResolver } = await import('../../src/parsers/sectionResolver.js');
+    const context = {
+      ...(await createThemeContext()),
+      resolver: createSectionResolver(
+        parseIni('[MainButtonStats]\nEnabled = 0\nParent = 1\n'),
+        null,
+      ),
+    };
+    assert.equal(readButton(context, 'MainButtonStats').parent, 0);
+  });
+
   it('numberedSections : s’arrête au premier numéro absent, ignore Enabled = 0', async () => {
     const derived = await createThemeContext({ derived: true });
     assert.deepEqual(numberedSections(derived.resolver, 'MainText'), ['MainText1']);

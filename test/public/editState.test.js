@@ -6,10 +6,13 @@ import {
   availableTabs,
   chooseTab,
   createEditSession,
+  groupSetting,
+  HIDDEN_GROUP_X,
   hexToIniColor,
   hitAt,
   keepRatio,
   kindOfSelection,
+  openableGroups,
   ownTexture,
   PROPERTY_TABS,
   raiseHits,
@@ -216,5 +219,50 @@ describe('arrowStep', () => {
   it('autre touche : rien', () => {
     assert.equal(arrowStep('a', false, 10), null);
     assert.equal(arrowStep('Enter', true, 10), null);
+  });
+});
+
+describe('groupes de boutons (menu principal)', () => {
+  /** @type {import('../../public/js/api.js').GroupPreview[]} */
+  const groups = [
+    {
+      index: 1,
+      section: 'MainButtonCollection1',
+      label: 'Outils',
+      hasButtons: true,
+      hidden: false,
+      restoreX: 560,
+    },
+    {
+      index: 2,
+      section: 'MainButtonCollection2',
+      label: 'Vide',
+      hasButtons: false,
+      hidden: true,
+      restoreX: 0,
+    },
+  ];
+
+  it('groupSetting : un groupe se masque, un bouton choisit son groupe, sinon rien', () => {
+    assert.deepEqual(groupSetting(groups, 'MainButtonCollection1', 'button', 0), {
+      kind: 'group',
+      group: groups[0],
+    });
+    assert.deepEqual(groupSetting(groups, 'mainbuttonstats', 'button', 1), {
+      kind: 'member',
+      parent: 1,
+    });
+    assert.deepEqual(groupSetting(groups, 'MainStatic1', 'static', 0), { kind: 'none' });
+    assert.deepEqual(groupSetting([], 'OptionsButtonGame', 'button', 0), { kind: 'none' });
+  });
+
+  it('openableGroups : seulement les groupes qui ont des boutons (les autres ne s’ouvrent pas)', () => {
+    assert.deepEqual(openableGroups(groups), [groups[0]]);
+    assert.deepEqual(openableGroups(undefined), []);
+  });
+
+  it('HIDDEN_GROUP_X : même valeur que le serveur (mainScreen.js)', async () => {
+    const { HIDDEN_GROUP_X: server } = await import('../../src/parsers/screens/mainScreen.js');
+    assert.equal(HIDDEN_GROUP_X, server);
   });
 });

@@ -572,6 +572,12 @@
             <option value="6">6</option>
           </select>
         </div>
+        <!-- Menu principal : groupe de boutons montré ouvert (« Outils »), comme quand on
+             arrive dessus dans le jeu ; rien n'est écrit -->
+        <div id="main-group-field" class="score-rating" hidden>
+          <label class="form-label mb-0" for="main-group" data-i18n="screens.mainGroup">Open group</label>
+          <select id="main-group" class="form-select form-select-sm"></select>
+        </div>
       </aside>
 
       <!-- Aperçu 1024×768 (écran virtuel USDX 800×600 × 1,28), aussi grand que possible -->
@@ -861,6 +867,32 @@
                 You can also drag the selected element in the preview, or move it with the arrow
                 keys after clicking the preview (Shift: one grid step).
               </p>
+            </div>
+          </details>
+
+          <!-- Menu principal : groupe de boutons du bouton (Parent), ou masquer le groupe -->
+          <details id="edit-group-block" class="prop-group" open data-for="button">
+            <summary data-i18n="edit.groupTitle">Button group</summary>
+            <div class="prop-body">
+              <div id="edit-group-field" class="edit-fields">
+                <label class="form-label" for="edit-button-group" data-i18n="edit.buttonGroup">
+                  Group
+                </label>
+                <select id="edit-button-group" class="form-select form-select-sm"></select>
+                <p class="edit-hint" data-i18n="edit.buttonGroupHint">
+                  A button in a group stays hidden until the group is selected in the game. Its
+                  action does not change: it depends on its rank in the screen.
+                </p>
+              </div>
+              <div id="edit-group-hide-field">
+                <label class="show-under form-check">
+                  <input id="edit-group-hide" class="form-check-input" type="checkbox" />
+                  <span class="form-check-label" data-i18n="edit.groupHide">Hide this group</span>
+                </label>
+                <p class="edit-hint" data-i18n="edit.groupHideHint">
+                  The game ignores Visible for a group: it is moved off the screen (X = -1000).
+                </p>
+              </div>
             </div>
           </details>
         </div>

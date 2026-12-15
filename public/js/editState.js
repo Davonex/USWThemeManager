@@ -308,3 +308,35 @@ export function arrowStep(key, shiftKey, gridStep) {
   const distance = shiftKey ? gridStep : 1;
   return { dx: direction[0] * distance, dy: direction[1] * distance };
 }
+
+/**
+ * X d'un groupe de boutons masqué : le jeu ignore `Visible` pour un groupe, on le sort de
+ * l'écran. Même valeur que HIDDEN_GROUP_X de src/parsers/screens/mainScreen.js.
+ */
+export const HIDDEN_GROUP_X = -1000;
+
+/**
+ * Réglage « groupe » de l'élément sélectionné, sur un écran qui a des groupes de boutons
+ * (menu principal) : masquer le groupe sélectionné, ou choisir le groupe d'un bouton.
+ * @param {import('./api.js').GroupPreview[]} groups  Groupes de l'écran (vide : aucun).
+ * @param {string} section  Section sélectionnée.
+ * @param {string} kind  Type de l'élément (« button », « static »…).
+ * @param {number} parent  Groupe actuel du bouton (`Parent`, 0 = aucun).
+ * @returns {{ kind: 'none' } | { kind: 'group', group: import('./api.js').GroupPreview } |
+ *   { kind: 'member', parent: number }}
+ */
+export function groupSetting(groups, section, kind, parent) {
+  if (groups.length === 0 || kind !== 'button') return { kind: 'none' };
+  const group = groups.find((entry) => entry.section.toLowerCase() === section.toLowerCase());
+  return group ? { kind: 'group', group } : { kind: 'member', parent };
+}
+
+/**
+ * Groupes proposés dans la liste « Groupe ouvert » : ceux qui ont des boutons (le jeu ne
+ * peut pas sélectionner un groupe vide).
+ * @param {import('./api.js').GroupPreview[] | undefined} groups
+ * @returns {import('./api.js').GroupPreview[]}
+ */
+export function openableGroups(groups) {
+  return (groups ?? []).filter((group) => group.hasButtons);
+}

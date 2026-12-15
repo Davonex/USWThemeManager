@@ -38,6 +38,8 @@ const TEXT_RULES = Object.freeze({
   SelectW: { min: 0, max: 2000 },
   SelectH: { min: 0, max: 2000 },
   Fade: { min: 0, max: 1 },
+  // Groupe de boutons du menu principal (0 = aucun ; octet dans le jeu).
+  Parent: { min: 0, max: 255 },
   // Image fixe : reflet (booléen), écart du reflet (entier) et opacité (flottant 0 à 1).
   Reflection: { min: 0, max: 1 },
   ReflectionSpacing: { min: 0, max: 2000 },

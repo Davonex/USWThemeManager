@@ -99,3 +99,31 @@ Inherits = Slide1
     });
   });
 });
+
+describe('pinnedEdit : groupe de boutons (Parent)', () => {
+  it('sortir Statistiques du groupe : Éditeur et Options (Inherits) y restent', () => {
+    const ini = parseIni(`[MainButtonStats]
+Parent = 1
+[MainButtonEditor]
+Inherits = MainButtonStats
+[MainButtonOptions]
+Inherits = MainButtonStats
+`);
+    assert.deepEqual(pinnedEdit(ini, null, 'MainButtonStats', 'Parent', '0'), {
+      MainButtonStats: { Parent: '0' },
+      MainButtonEditor: { Parent: '1' },
+      MainButtonOptions: { Parent: '1' },
+    });
+  });
+
+  it('rattacher un bouton à un groupe : ceux qui en héritent restent hors groupe (Parent = 0)', () => {
+    const ini = parseIni(`[A]
+[B]
+Inherits = A
+`);
+    assert.deepEqual(pinnedEdit(ini, null, 'A', 'Parent', '1'), {
+      A: { Parent: '1' },
+      B: { Parent: '0' },
+    });
+  });
+});

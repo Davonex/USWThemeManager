@@ -34,6 +34,7 @@ import {
   arrowStep,
   createEditSession,
   hitAt,
+  openableGroups,
   ownTexture,
   raiseHits,
   SCREEN_SELECTION,
@@ -130,6 +131,11 @@ let showUnder = false;
 let scoreRating = 5;
 /** Écran « Score » : nombre de joueurs montré (1, 2, 3, 4 ou 6), choix d'aperçu comme la note. */
 let scorePlayers = 1;
+/**
+ * Menu principal : groupe de boutons montré ouvert (0 : aucun, l'écran tel qu'à son
+ * ouverture). Choix d'aperçu, jamais écrit dans le thème.
+ */
+let mainGroup = 0;
 let backgroundsKey = '';
 
 // ---------- Aperçu ----------
@@ -173,6 +179,23 @@ function fillScoreRatings(labels, showPlayers) {
   selectById('score-players').value = String(scorePlayers);
 }
 
+/**
+ * Liste « Groupe ouvert » du menu principal (masquée ailleurs, ou sans groupe à ouvrir).
+ * Le serveur n'ouvre qu'un groupe qui a des boutons : sinon, retour à « Aucun ».
+ * @param {import('./api.js').GroupPreview[] | undefined} groups
+ */
+function fillMainGroups(groups) {
+  const openable = openableGroups(groups);
+  byId('main-group-field').hidden = openable.length === 0;
+  if (!openable.some((group) => group.index === mainGroup)) mainGroup = 0;
+  const select = selectById('main-group');
+  select.replaceChildren(
+    new Option(t('screens.mainGroupNone'), '0'),
+    ...openable.map((group) => new Option(group.label, String(group.index))),
+  );
+  select.value = String(mainGroup);
+}
+
 function renderScreen() {
   const screenId = activeScreen();
 
@@ -184,6 +207,7 @@ function renderScreen() {
     screenId === 'score' ? (preview?.scoreRatings ?? []) : [],
     PLAYER_COUNT_SCREENS.has(screenId),
   );
+  fillMainGroups(screenId === 'main' ? fullScreen?.groups : undefined);
   byId('status-screen').textContent = screenTitle(screenId);
   const message = preview ? t('preview.noBackground') : t('preview.noTheme');
   canvas.setAttribute(
@@ -266,8 +290,9 @@ async function loadPreview({ theme, skin, color, lang }) {
           session.skinEdits(),
           scoreRating,
           scorePlayers,
+          mainGroup,
         )
-      : await getPreview(theme, skin, color, lang, scoreRating, scorePlayers);
+      : await getPreview(theme, skin, color, lang, scoreRating, scorePlayers, mainGroup);
     if (id !== requestId) return;
     preview = data;
     session.setCreations(creationsOf(data));
@@ -1031,6 +1056,17 @@ async function setButtonValue(section, key, value) {
 }
 
 /**
+ * Groupe d'un bouton du menu principal (ce bouton seulement). Rattaché à un groupe, il n'est
+ * visible que groupe ouvert : l'aperçu ouvre ce groupe pour qu'il reste sélectionnable.
+ * @param {string} section
+ * @param {number} parent  0 : hors de tout groupe.
+ */
+function setButtonGroup(section, parent) {
+  if (parent !== 0) mainGroup = parent;
+  return setButtonValue(section, 'Parent', String(parent));
+}
+
+/**
  * Nouvelle position d'un bouton ou d'une image fixe (ce seul élément).
  * @param {string} section
  * @param {number} x
@@ -1458,6 +1494,11 @@ const panel = createEditPanel(
     buttonTextHint: byId('edit-button-text-hint'),
     buttonTexts: byId('edit-button-texts'),
     keepRatio: /** @type {HTMLInputElement} */ (byId('edit-keep-ratio')),
+    groupBlock: byId('edit-group-block'),
+    groupField: byId('edit-group-field'),
+    buttonGroup: selectById('edit-button-group'),
+    groupHideField: byId('edit-group-hide-field'),
+    groupHide: /** @type {HTMLInputElement} */ (byId('edit-group-hide')),
     colors: byId('edit-colors'),
     noColors: byId('edit-no-colors'),
   },
@@ -1482,6 +1523,7 @@ const panel = createEditPanel(
     onFontApply: applyFontToTheme,
     onButtonImage: setButtonImage,
     onButtonChange: setButtonValue,
+    onGroupChange: setButtonGroup,
     onButtonTexts: setButtonTexts,
   },
 );
@@ -1646,6 +1688,11 @@ for (const id of ['edit-button-image-import', 'edit-rating-import']) {
 // Note de l'écran Score : un choix d'aperçu, les modifications en attente sont gardées.
 selectById('score-rating').addEventListener('change', (event) => {
   scoreRating = Number(/** @type {HTMLSelectElement} */ (event.target).value);
+  loadPreview(selectors.current());
+});
+// Groupe de boutons ouvert du menu principal : choix d'aperçu, comme la note.
+selectById('main-group').addEventListener('change', (event) => {
+  mainGroup = Number(/** @type {HTMLSelectElement} */ (event.target).value);
   loadPreview(selectors.current());
 });
 // Nombre de joueurs de l'écran Score : idem, la disposition du thème pour ce nombre.

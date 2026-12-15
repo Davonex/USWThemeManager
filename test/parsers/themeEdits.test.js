@@ -124,6 +124,14 @@ describe('isValidEdits', () => {
     assert.equal(isValidEdits({ MainText1: { Y: '1.5' } }), false);
   });
 
+  it('groupe de boutons : Parent entier de 0 à 255 (octet dans le jeu)', () => {
+    assert.ok(isValidEdits({ MainButtonStats: { Parent: '0' } }));
+    assert.ok(isValidEdits({ MainButtonStats: { Parent: '1' } }));
+    for (const value of ['-1', '256', '1.5', 'a', '']) {
+      assert.equal(isValidEdits({ MainButtonStats: { Parent: value } }), false, value);
+    }
+  });
+
   it('accepte les réglages de bouton (image, affichage, couleurs, tailles, texte masqué)', () => {
     assert.ok(
       isValidEdits({

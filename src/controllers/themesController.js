@@ -79,6 +79,8 @@ const PINNED_KEYS = new Set([
   'SBGW',
   'TextSize',
   'STColor',
+  // Menu principal : groupe de boutons (« Outils »).
+  'Parent',
 ]);
 
 /** Textes affichés tels quels quand aucun fichier de langue n'est disponible. */
@@ -234,10 +236,12 @@ export function createThemesController(library, languages, fonts, writer, deploy
         edits,
         skinEdits,
         // Écran Score : note et nombre de joueurs ; valeur invalide ou absente = valeur par
-        // défaut (ratingIndex, playerCount). Popup Aide : aide du menu principal (ID_001).
+        // défaut (ratingIndex, playerCount). Menu principal : groupe montré ouvert (openGroup,
+        // aucun si invalide). Popup Aide : aide du menu principal (ID_001).
         {
           rating: params.rating,
           players: params.players,
+          group: params.group,
           help: await languages.help(lang ?? DEFAULT_GAME_LANGUAGE, HELP_MAIN_MENU),
         },
       );

@@ -28,6 +28,8 @@
     "showUnder": "Show the screen underneath",
     "scoreRating": "Rating shown",
     "scorePlayers": "Players",
+    "mainGroup": "Open group",
+    "mainGroupNone": "None (as when the screen opens)",
     "groupScreens": "Screens",
     "groupPopups": "Popups",
     "groupParty": "Party",
@@ -106,6 +108,8 @@
     "INVALID_COLOR_NAME": "Color name “{color}” is not valid (letters, digits and _ only): ignored.",
     "COMPUTED_COLOR": "Color {color} is computed by the game: ignored in a color set.",
     "MISSING_COLORS_SECTION": "No [Colors] section: empty color set.",
+    "EMPTY_BUTTON_GROUP": "The button group “{label}” ([{section}]) has no button left: it is drawn but leads nowhere. Hide it (Arrange tab).",
+    "UNKNOWN_BUTTON_GROUP": "[{section}]: Parent = {parent}, but there is no such button group (unpredictable in the game).",
     "UNREADABLE_COLOR_SET": "Color set {colorSet} could not be read."
   },
   "selectors": {
@@ -270,6 +274,12 @@
     "groupSizePosition": "Size / Position",
     "keepRatio": "Keep proportions",
     "dragHint": "You can also drag the selected element in the preview, or move it with the arrow keys after clicking the preview (Shift: one grid step).",
+    "groupTitle": "Button group",
+    "buttonGroup": "Group",
+    "buttonGroupNone": "None (always visible)",
+    "buttonGroupHint": "A button in a group stays hidden until the group is selected in the game. Its action does not change: it depends on its rank in the screen.",
+    "groupHide": "Hide this group",
+    "groupHideHint": "The game ignores Visible for a group: it is moved off the screen (X = -1000). Its buttons can still be reached with the keyboard: move them out of the group first (Group: None).",
     "tabs": {
       "style": "Style",
       "text": "Text",

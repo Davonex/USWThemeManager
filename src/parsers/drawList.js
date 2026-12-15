@@ -58,6 +58,7 @@ const FADE_TEXTURE_CUT = 0.9;
  * @property {{ size: number, colorName: string } | null} optionText  Liste de choix : taille
  *   des textes (`TextSize`) et couleur du choix affiché (`STColor`). La police n'est pas
  *   réglable : le jeu écrit toujours en police 0, style normal (TSelectSlide). null ailleurs.
+ * @property {number} [parent]  Bouton : groupe de boutons (`Parent`, 0 = aucun).
  */
 
 /**
@@ -295,6 +296,7 @@ function buttonInfo(button) {
       text.section ? [{ section: text.section, textId: text.textId ?? '' }] : [],
     ),
     optionText: null,
+    parent: button.parent,
   };
 }
 
@@ -303,10 +305,13 @@ function buttonInfo(button) {
  * (`parent` ≠ 0), ne dessine rien — comme au lancement de l'écran.
  * @param {import('./menuElements.js').ThemeButton} button
  * @param {boolean} isSelected
+ * @param {boolean} [isGroupOpen]  Le groupe du bouton (`parent`) est ouvert : le jeu rend
+ *   visibles tous ses boutons, même ceux qui ont `Visible = 0` (TButtonCollection.SetSelect).
  * @returns {Primitive[]}
  */
-export function buttonPrimitives(button, isSelected) {
-  if (!button.visible || button.parent !== 0) return [];
+export function buttonPrimitives(button, isSelected, isGroupOpen = false) {
+  const isShown = button.parent === 0 ? button.visible : isGroupOpen;
+  if (!isShown) return [];
   const progress = isSelected ? 1 : 0;
   const color = isSelected
     ? scaleColor(button.color, button.int)

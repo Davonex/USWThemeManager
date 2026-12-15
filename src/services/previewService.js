@@ -13,7 +13,12 @@ import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackgrou
 import { buildErrorPopupScene, ERROR_DIALOG_SECTION } from '../parsers/screens/errorPopup.js';
 import { buildHelpPopupScene } from '../parsers/screens/helpPopup.js';
 import { buildLoadingScene } from '../parsers/screens/loadingScreen.js';
-import { buildMainScene } from '../parsers/screens/mainScreen.js';
+import {
+  buildMainScene,
+  buttonGroupWarnings,
+  HIDDEN_GROUP_X,
+  mainGroups,
+} from '../parsers/screens/mainScreen.js';
 import { buildNameScene } from '../parsers/screens/nameScreen.js';
 import { buildOptionsScene } from '../parsers/screens/optionsScreen.js';
 import {
@@ -38,7 +43,11 @@ import {
   buildTournamentRoundsScene,
   buildTournamentWinScene,
 } from '../parsers/screens/tournamentScreens.js';
-import { createSectionResolver, readInherited } from '../parsers/sectionResolver.js';
+import {
+  createSectionResolver,
+  readInherited,
+  readInheritedInteger,
+} from '../parsers/sectionResolver.js';
 import { parseSkin, SKIN_COLOR_NAMES, textureFile } from '../parsers/skinFile.js';
 import { applyEdits } from '../parsers/themeEdits.js';
 import { themeWarning } from '../parsers/themeWarning.js';
@@ -51,7 +60,9 @@ const PALETTE_NAMES = Object.freeze(['ColorDark', 'ColorLight', 'ColorLightest']
 /** Écrans dessinés élément par élément. */
 const SCENE_BUILDERS = Object.freeze({
   loading: buildLoadingScene,
-  main: buildMainScene,
+  // Groupe de boutons montré ouvert : seulement sur cet écran (pas sous « Quitter »).
+  main: (/** @type {import('../parsers/menuElements.js').ThemeContext} */ context) =>
+    buildMainScene(context, /** @type {number} */ (context.group ?? 0)),
   name: buildNameScene,
   partyOptions: buildPartyOptionsScene,
   partyPlayer: buildPartyPlayerScene,
@@ -112,6 +123,13 @@ const SCENE_BUILDERS = Object.freeze({
  * @property {[number, number, number]} tint
  * @property {number} alpha
  * @property {ScenePrimitive[] | null} elements  null : écran pas encore dessiné en détail.
+ * @property {GroupPreview[]} [groups]  Menu principal : groupes de boutons (« Outils »).
+ */
+
+/**
+ * Groupe de boutons, avec la position X à remettre quand on ne le masque plus : celle du
+ * thème enregistré, sinon celle de son BaseTheme, si elle est dans l'écran ; sinon 0.
+ * @typedef {import('../parsers/screens/mainScreen.js').ButtonGroup & { restoreX: number }} GroupPreview
  */
 
 /**
@@ -154,9 +172,10 @@ export const textureUrl = (theme, skin, texture) =>
  *   enregistrées, appliquées au texte du fichier comme le ferait l'enregistrement.
  * @param {import('../parsers/themeEdits.js').ThemeEdits} [skinEdits]  Idem pour le skin
  *   (fonds dans [Textures]).
- * @param {{ rating?: unknown, players?: unknown, help?: import('../parsers/helpFile.js').HelpEntry | null }} [options]
+ * @param {{ rating?: unknown, players?: unknown, group?: unknown, help?: import('../parsers/helpFile.js').HelpEntry | null }} [options]
  *   Écran Score : `rating` = note montrée (0 à 7, sinon la note par défaut), `players` =
- *   nombre de joueurs (1, 2, 3, 4 ou 6, sinon 1). Popup Aide : `help` = texte d'aide.
+ *   nombre de joueurs (1, 2, 3, 4 ou 6, sinon 1). Menu principal : `group` = groupe de
+ *   boutons montré ouvert (sinon aucun). Popup Aide : `help` = texte d'aide.
  * @returns {Promise<ThemePreview>}
  */
 export async function buildPreview(
@@ -194,6 +213,7 @@ export async function buildPreview(
     usedColors,
     rating: options.rating,
     players: options.players,
+    group: options.group,
     help: options.help ?? null,
   };
   // Textes de bouton masqués (Text vide) : valeur à remettre, lue dans les fichiers enregistrés.
@@ -203,6 +223,17 @@ export async function buildPreview(
   const restoreText = (section) =>
     readInherited(savedResolver.sectionList(section), 'Text') ||
     (baseResolver ? readInherited(baseResolver.sectionList(section), 'Text') : '');
+  /**
+   * X d'un groupe de boutons à remettre quand on ne le masque plus.
+   * @param {string} section
+   */
+  const restoreGroupX = (section) => {
+    const visibleX = [savedResolver, baseResolver].flatMap((source) => {
+      const value = source ? readInheritedInteger(source.sectionList(section), 'X', 0) : null;
+      return value !== null && value > HIDDEN_GROUP_X ? [value] : [];
+    });
+    return visibleX[0] ?? 0;
+  };
   /** @param {import('../parsers/drawList.js').EditableImage} info @returns {EditablePreview} */
   const describeEditable = (info) => ({
     ...info,
@@ -232,6 +263,10 @@ export async function buildPreview(
     const file = background.texture ? textureFile(skin.skin, background.texture) : null;
     screens[screen] = { ...background, file, url, elements };
   }
+  screens.main.groups = mainGroups(context).map((group) => ({
+    ...group,
+    restoreX: restoreGroupX(group.section),
+  }));
   // Fond des fenêtres : texture du skin, modifiable comme un fond. Celle de « Erreur » vient
   // de [CheckPopupStatic1] dans Modern : même image que la fenêtre de question.
   /** @type {[keyof typeof SCREEN_SECTIONS, string, 'question' | 'search' | 'songMenu'][]} */
@@ -275,7 +310,7 @@ export async function buildPreview(
     skinVersion: skin.mtimeMs,
     screens,
     scoreRatings: RATING_LEVELS.map(([, textId]) => translate(textId)),
-    warnings: uniqueWarnings([...warnings, ...resolver.warnings]),
+    warnings: uniqueWarnings([...warnings, ...resolver.warnings, ...buttonGroupWarnings(context)]),
   };
 }
 

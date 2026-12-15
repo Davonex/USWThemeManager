@@ -352,6 +352,24 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
 - Ces réglages ne concernent que le bouton choisi : les sections qui héritaient de la clé
   (`Inherits`) reçoivent leur valeur actuelle (`POST /api/themes/:theme/pinned-edit`,
   parsers/pinnedEdits.js ; valeurs par défaut du jeu si la clé n'était définie nulle part).
+- **Groupes de boutons du menu principal** (`[MainButtonCollection<n>]`, ex. « Outils » de
+  Modern, qui regroupe Statistiques, Éditeur et Options par `Parent = 1`) :
+  - **Groupe ouvert** (liste sous les écrans, menu principal seulement ; choix d'aperçu,
+    jamais écrit ; paramètre `group` de l'aperçu) : groupe et premier bouton (`FirstChild`,
+    sinon le premier rattaché) sélectionnés, boutons du groupe visibles, description de ce
+    bouton, comme dans le jeu quand on arrive sur le groupe. Seuls les groupes qui ont des
+    boutons s'ouvrent (le jeu ne peut pas sélectionner un groupe vide).
+  - Onglet Organiser d'un bouton : **Groupe** (Aucun / Outils…) écrit `Parent` pour ce seul
+    bouton (`pinned-edit` : Éditeur et Options, qui héritent de Statistiques, gardent le leur).
+    Rattaché à un groupe, le bouton n'est visible que groupe ouvert : l'aperçu ouvre ce groupe.
+    L'action d'un bouton ne dépend pas de son groupe mais de son rang dans l'écran.
+  - Groupe sélectionné : **Masquer ce groupe** écrit `X = -1000` (le jeu ignore `Visible`
+    pour un groupe : UMenu.AddButtonCollection ne le recopie pas) ; décoché : X du thème
+    enregistré, sinon de son BaseTheme. Un groupe n'est pas un arrêt de la navigation au
+    clavier : sans bouton, il n'est plus jamais sélectionné.
+  - Avertissements : groupe visible sans bouton ; `Parent` vers un groupe qui n'existe pas.
+  - Le bouton sélectionné à l'ouverture reste Chanter (`Interaction := 0` dans
+    TScreenMain.Create) : aucune clé de thème ne le change.
 - Texte masqué : `Text =` vide dans `[<Bouton>Text1]`. Pas `Texts = 0` : dans l'écran
   Options, un bouton sans texte reçoit la description du jeu (AddButtonChecked). Réafficher
   remet la valeur du thème enregistré ou de son BaseTheme.

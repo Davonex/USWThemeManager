@@ -50,6 +50,118 @@ describe('menu principal', () => {
       false,
     );
   });
+
+  /**
+   * Contexte NouvelAn-like : `override` par-dessus le Modern d'exemple (thème de base).
+   * @param {string} override
+   */
+  async function overridden(override) {
+    const { parseIni } = await import('../../../src/parsers/iniFile.js');
+    const { createSectionResolver } = await import('../../../src/parsers/sectionResolver.js');
+    const { loadIniFixture } = await import('../../helpers/fixtures.js');
+    return {
+      ...(await createThemeContext()),
+      resolver: createSectionResolver(
+        parseIni(override),
+        await loadIniFixture('themes/Modern.ini'),
+      ),
+    };
+  }
+
+  it('groupe « Outils » ouvert : groupe et premier enfant sélectionnés, sa description', async () => {
+    const scene = buildMainScene(await createThemeContext(), 1);
+    assert.deepEqual(summary(scene), [
+      'I:Button',
+      'I:ButtonFade',
+      'T:Tools',
+      'I:MainIcon',
+      'T:SING_STATS_DESC',
+      'T:Menu principal',
+      'I:Button',
+      'T:Chanter',
+      'I:Button',
+      'T:SING_MULTI',
+      'I:Button',
+    ]);
+    const stats = scene.at(-1);
+    assert.ok(stats?.kind === 'image' && stats.y === 310);
+    // Le bouton dessiné garde son vrai groupe (réglage « Groupe » du panneau).
+    assert.equal(stats.editable?.parent, 1);
+  });
+
+  it('groupe ouvert : FirstChild choisit le bouton sélectionné', async () => {
+    const context = await overridden(
+      '[MainButtonCollection1]\nInherits = MainButtonSolo\nX = 560\nFirstChild = 5\n' +
+        '[MainButtonEditor]\nX = 565\nY = 345\nW = 140\nH = 30\nTex = Button\nParent = 1\n',
+    );
+    const scene = buildMainScene(context, 1);
+    assert.ok(scene.some((p) => p.kind === 'text' && p.text === 'SING_EDITOR_DESC'));
+  });
+
+  it('groupe sans bouton ou numéro inconnu : rien d’ouvert (aperçu d’ouverture)', async () => {
+    const context = await overridden(
+      '[MainButtonStats]\nInherits = DefaultFadeButton\nParent = 0\n',
+    );
+    assert.deepEqual(summary(buildMainScene(context, 1)), summary(buildMainScene(context)));
+    const modern = await createThemeContext();
+    assert.deepEqual(summary(buildMainScene(modern, 7)), summary(buildMainScene(modern)));
+  });
+
+  it('mainGroups : groupes du thème, libellé traduit, boutons rattachés, masqué', async () => {
+    const { mainGroups } = await import('../../../src/parsers/screens/mainScreen.js');
+    assert.deepEqual(mainGroups(await createThemeContext()), [
+      {
+        index: 1,
+        section: 'MainButtonCollection1',
+        label: 'Tools',
+        hasButtons: true,
+        hidden: false,
+      },
+    ]);
+    const hidden = await overridden(
+      '[MainButtonCollection1]\nInherits = MainButtonSolo\nX = -1000\n' +
+        '[MainButtonStats]\nX = 560\nParent = 0\n',
+    );
+    assert.deepEqual(
+      mainGroups(hidden).map(({ hasButtons, hidden: isHidden }) => [hasButtons, isHidden]),
+      [[false, true]],
+    );
+  });
+
+  it('openGroup : numéro d’un groupe qui a des boutons, sinon 0', async () => {
+    const { mainGroups, openGroup } = await import('../../../src/parsers/screens/mainScreen.js');
+    const groups = mainGroups(await createThemeContext());
+    assert.equal(openGroup('1', groups), 1);
+    assert.equal(openGroup(1, groups), 1);
+    for (const value of ['2', '0', 'abc', '', undefined, ['1'], '1.5']) {
+      assert.equal(openGroup(value, groups), 0, String(value));
+    }
+    assert.equal(openGroup('1', [{ ...groups[0], hasButtons: false }]), 0);
+  });
+
+  it('buttonGroupWarnings : groupe visible sans bouton, Parent sans groupe', async () => {
+    const { buttonGroupWarnings } = await import('../../../src/parsers/screens/mainScreen.js');
+    assert.deepEqual(buttonGroupWarnings(await createThemeContext()), []);
+    const empty = await overridden('[MainButtonStats]\nX = 560\nParent = 0\n');
+    assert.deepEqual(
+      buttonGroupWarnings(empty).map(({ code, params }) => [code, params]),
+      [['EMPTY_BUTTON_GROUP', { section: 'MainButtonCollection1', label: 'Tools' }]],
+    );
+    // Groupe vide mais masqué (hors de l'écran) : voulu, pas d'avertissement.
+    const hidden = await overridden(
+      '[MainButtonCollection1]\nInherits = MainButtonSolo\nX = -1000\n' +
+        '[MainButtonStats]\nX = 560\nParent = 0\n',
+    );
+    assert.deepEqual(buttonGroupWarnings(hidden), []);
+    const unknown = await overridden('[MainButtonStats]\nX = 560\nParent = 3\n');
+    assert.deepEqual(
+      buttonGroupWarnings(unknown).map(({ code, params }) => [code, params]),
+      [
+        ['EMPTY_BUTTON_GROUP', { section: 'MainButtonCollection1', label: 'Tools' }],
+        ['UNKNOWN_BUTTON_GROUP', { section: 'MainButtonStats', parent: 3 }],
+      ],
+    );
+  });
 });
 
 describe('grille des options', () => {

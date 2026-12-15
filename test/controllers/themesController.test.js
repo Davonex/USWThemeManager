@@ -55,6 +55,21 @@ describe('API des thèmes', () => {
     assert.deepEqual(await ratingTextures(''), ['Rating_5']);
   });
 
+  it('GET /preview ?group= : groupe « Outils » ouvert, aucun si la valeur est invalide', async () => {
+    /** @param {string} query */
+    const hasStats = async (query) => {
+      const res = await request(app.baseUrl, `/api/themes/NouvelAn/preview${query}`);
+      assert.equal(res.status, 200, query);
+      return res.json.data.screens.main.elements.some(
+        (/** @type {any} */ p) => p.editable?.section === 'MainButtonStats',
+      );
+    };
+    assert.equal(await hasStats('?group=1'), true);
+    for (const query of ['?group=2', '?group=abc', '?group=1&group=1', '']) {
+      assert.equal(await hasStats(query), false, query);
+    }
+  });
+
   /** @param {any} res @returns {string[]} Sections des images de note de l'écran Score. */
   const ratingSections = (res) =>
     res.json.data.screens.score.elements
@@ -90,6 +105,16 @@ describe('API des thèmes', () => {
       (/** @type {any} */ p) => p.editable?.section === 'ScoreStaticRatingPicture3',
     );
     assert.equal(third.editable.x, 600);
+  });
+
+  it('POST /pinned-edit : la clé Parent (groupe de boutons) est acceptée', async () => {
+    const res = await request(app.baseUrl, '/api/themes/NouvelAn/pinned-edit', {
+      method: 'POST',
+      headers: { 'x-uswtm-request': '1' },
+      body: { edits: {}, section: 'MainButtonStats', key: 'Parent', value: '0' },
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.json.data.MainButtonStats, { Parent: '0' });
   });
 
   it('GET /preview : erreurs 400 / 404', async () => {
