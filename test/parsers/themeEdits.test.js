@@ -37,6 +37,20 @@ describe('applyEdits', () => {
     assert.equal(result, theme.replace('Size=30', 'Size=36'));
   });
 
+  it('section en double : la modification compte', () => {
+    // Modern déclare [HelpPopupSelectVolAudio] deux fois ; la première valeur est lue.
+    const doubled = [
+      '[HelpPopupSelectVolAudio]',
+      'X = 140',
+      '',
+      '[HelpPopupSelectVolAudio]',
+      'X = 140',
+      '',
+    ].join('\r\n');
+    const result = applyEdits(doubled, { HelpPopupSelectVolAudio: { X: '200' } }, BASE);
+    assert.equal(readString(parseIni(result), 'HelpPopupSelectVolAudio', 'X'), '200');
+  });
+
   it('casse des sections et des clés ignorée', () => {
     const result = applyEdits(theme, { maintext2: { size: '36' } }, BASE);
     assert.match(result, /\r\nSize=36\r\n/);
@@ -110,6 +124,14 @@ describe('isValidEdits', () => {
     assert.equal(isValidEdits({ MainText1: { Y: '1.5' } }), false);
   });
 
+  it('groupe de boutons : Parent entier de 0 à 255 (octet dans le jeu)', () => {
+    assert.ok(isValidEdits({ MainButtonStats: { Parent: '0' } }));
+    assert.ok(isValidEdits({ MainButtonStats: { Parent: '1' } }));
+    for (const value of ['-1', '256', '1.5', 'a', '']) {
+      assert.equal(isValidEdits({ MainButtonStats: { Parent: value } }), false, value);
+    }
+  });
+
   it('accepte les réglages de bouton (image, affichage, couleurs, tailles, texte masqué)', () => {
     assert.ok(
       isValidEdits({
@@ -167,6 +189,15 @@ describe('isValidSkinEdits', () => {
     }
     for (const key of ['Rating_8', 'Rating_10', 'Rating_', 'rating_1']) {
       assert.equal(isValidSkinEdits({ Textures: { [key]: '[score]rating.png' } }), false, key);
+    }
+  });
+
+  it('accepte les icônes partagées (nom contenant « icon »)', () => {
+    for (const key of ['PartyIcon', 'IconEdit', 'icon_song_video', 'MainIcon']) {
+      assert.ok(isValidSkinEdits({ Textures: { [key]: '../Modern/[icon]party.png' } }), key);
+    }
+    for (const key of ['Button', 'Icon-Edit', `${'x'.repeat(61)}Icon`]) {
+      assert.equal(isValidSkinEdits({ Textures: { [key]: '[icon]a.png' } }), false, key);
     }
   });
 

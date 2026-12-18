@@ -5,6 +5,7 @@
  */
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { parseHelp } from '../parsers/helpFile.js';
 import { decodeIniBuffer, parseIni } from '../parsers/iniFile.js';
 import { createTranslator, parseLanguage } from '../parsers/languageFile.js';
 
@@ -17,6 +18,9 @@ const INI_EXTENSION = '.ini';
  * @property {() => Promise<string[]>} list  Noms des langues (ex. « French »), triés.
  * @property {(name: string) => Promise<((id: string) => string) | null>} translator
  *   Fonction de traduction, ou null si la langue n'existe pas.
+ * @property {(name: string, id: string) => Promise<import('../parsers/helpFile.js').HelpEntry | null>} help
+ *   Aide F1 d'un écran (`ID_001`…) dans cette langue, sinon en anglais (THelp.SetHelpID) ;
+ *   null si aucune des deux ne l'a.
  */
 
 /**
@@ -53,15 +57,36 @@ export function createLanguageLibrary({ languagesDir, logger = console }) {
     }
   }
 
+  /** @param {string} language  Nom tiré de `list()`. */
+  const fileOf = (language) =>
+    path.join(/** @type {string} */ (languagesDir), `${language}${INI_EXTENSION}`);
+
+  /**
+   * Nom exact parmi les fichiers présents : aucun chemin construit depuis la requête.
+   * @param {string} name
+   */
+  async function findLanguage(name) {
+    const names = await list();
+    return { names, found: names.find((entry) => entry.toLowerCase() === name.toLowerCase()) };
+  }
+
+  /**
+   * @param {string} language
+   * @param {string} id
+   */
+  async function readHelp(language, id) {
+    try {
+      return parseHelp(decodeIniBuffer(await readFile(fileOf(language))), id);
+    } catch {
+      return null;
+    }
+  }
+
   return {
     list,
     async translator(name) {
-      const names = await list();
-      // Nom exact parmi les fichiers présents : aucun chemin construit depuis la requête.
-      const found = names.find((entry) => entry.toLowerCase() === name.toLowerCase());
+      const { names, found } = await findLanguage(name);
       if (!found || !languagesDir) return null;
-      const fileOf = (/** @type {string} */ language) =>
-        path.join(/** @type {string} */ (languagesDir), `${language}${INI_EXTENSION}`);
       const [texts, fallback] = await Promise.all([
         readLanguage(fileOf(found)),
         names.includes(DEFAULT_GAME_LANGUAGE)
@@ -69,6 +94,14 @@ export function createLanguageLibrary({ languagesDir, logger = console }) {
           : Promise.resolve(new Map()),
       ]);
       return createTranslator(texts, fallback);
+    },
+    async help(name, id) {
+      const { names, found } = await findLanguage(name);
+      if (!found || !languagesDir) return null;
+      return (
+        (await readHelp(found, id)) ??
+        (names.includes(DEFAULT_GAME_LANGUAGE) ? await readHelp(DEFAULT_GAME_LANGUAGE, id) : null)
+      );
     },
   };
 }

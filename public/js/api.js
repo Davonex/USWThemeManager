@@ -104,7 +104,22 @@ export const getHealth = () => getJson('/health');
  *     color: [number, number, number], alpha: number }
  *   | { kind: 'lyric', x: number, y: number, w: number, h: number, size: number, font: number,
  *     style: number, parts: { text: string, color: [number, number, number] }[] }
+ *   | { kind: 'help', title: string, entry: HelpEntry }
  * ) & { under?: boolean }} ScenePrimitive  `under` : élément sous une fenêtre (masquable).
+ */
+
+/**
+ * Touches d'une ligne d'aide (entre crochets) et leur description.
+ * @typedef {{ keys: string[], description: string }} HelpRow
+ */
+
+/**
+ * Aide F1 d'un écran (fichier de langue du jeu, voir parsers/helpFile.js).
+ * @typedef {object} HelpEntry
+ * @property {string} title
+ * @property {string} description
+ * @property {{ title: string, lines: string[] }[]} subs
+ * @property {{ name: string, rows: HelpRow[] }[]} sections
  */
 
 /**
@@ -130,6 +145,7 @@ export const getHealth = () => getJson('/health');
  *   texte masqué ; `restore` : valeur à remettre pour le réafficher.
  * @property {{ size: number, colorName: string } | null} optionText  Liste de choix : taille
  *   des textes (`TextSize`) et couleur du choix affiché (`STColor`) ; null ailleurs.
+ * @property {number} [parent]  Bouton : groupe de boutons (`Parent`, 0 = aucun).
  */
 
 /**
@@ -143,6 +159,18 @@ export const getHealth = () => getJson('/health');
  * @property {[number, number, number]} tint  RVB de 0 à 1.
  * @property {number} alpha
  * @property {ScenePrimitive[] | null} elements  null : seul le fond est dessiné.
+ * @property {GroupPreview[]} [groups]  Menu principal : groupes de boutons (« Outils »).
+ */
+
+/**
+ * Groupe de boutons du menu principal ([MainButtonCollection<n>]).
+ * @typedef {object} GroupPreview
+ * @property {number} index  Numéro du groupe (`Parent` de ses boutons).
+ * @property {string} section
+ * @property {string} label  Texte du groupe dans la langue du jeu.
+ * @property {boolean} hasButtons  Au moins un bouton y est rattaché.
+ * @property {boolean} hidden  Sorti de l'écran (X ≤ -1000).
+ * @property {number} restoreX  X à remettre quand on ne le masque plus.
  */
 
 /**
@@ -187,14 +215,18 @@ export const getGameLanguages = () => getJson('/languages');
  * @param {string} color
  * @param {string} lang  Langue du jeu ; vide = langue par défaut du serveur.
  * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
+ * @param {number} [players]  Nombre de joueurs de l'écran Score (1, 2, 3, 4 ou 6).
+ * @param {number} [group]  Menu principal : groupe de boutons montré ouvert (0 : aucun).
  * @returns {Promise<{ data: ThemePreview }>}
  */
-export const getPreview = (theme, skin, color, lang, rating) => {
+export const getPreview = (theme, skin, color, lang, rating, players, group) => {
   const query = new URLSearchParams({
     skin,
     color,
     ...(lang ? { lang } : {}),
     ...(rating === undefined ? {} : { rating: String(rating) }),
+    ...(players === undefined ? {} : { players: String(players) }),
+    ...(group ? { group: String(group) } : {}),
   });
   return getJson(`/themes/${encodeURIComponent(theme)}/preview?${query}`);
 };
@@ -208,9 +240,21 @@ export const getPreview = (theme, skin, color, lang, rating) => {
  * @param {ThemeEdits} edits
  * @param {ThemeEdits} skinEdits  Fonds changés (section Textures du skin).
  * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
+ * @param {number} [players]  Nombre de joueurs de l'écran Score (1, 2, 3, 4 ou 6).
+ * @param {number} [group]  Menu principal : groupe de boutons montré ouvert (0 : aucun).
  * @returns {Promise<{ data: ThemePreview }>}
  */
-export const getEditedPreview = (theme, skin, color, lang, edits, skinEdits, rating) =>
+export const getEditedPreview = (
+  theme,
+  skin,
+  color,
+  lang,
+  edits,
+  skinEdits,
+  rating,
+  players,
+  group,
+) =>
   sendJson('POST', `/themes/${encodeURIComponent(theme)}/preview`, {
     skin,
     color,
@@ -218,13 +262,16 @@ export const getEditedPreview = (theme, skin, color, lang, edits, skinEdits, rat
     edits,
     skinEdits,
     ...(rating === undefined ? {} : { rating }),
+    ...(players === undefined ? {} : { players }),
+    ...(group ? { group } : {}),
   });
 
 /**
  * Images de fond utilisables par un skin.
  * @param {string} theme
  * @param {string} skin
- * @param {'screen' | 'popup' | 'button'} [kind]  Fonds d'écran, de fenêtre, ou images de bouton.
+ * @param {'screen' | 'popup' | 'button' | 'icon'} [kind]  Fonds d'écran, de fenêtre, images de
+ *   bouton (PNG) ou icônes (PNG ou JPEG).
  * @returns {Promise<{ data: BackgroundChoice[] }>}
  */
 export const getBackgrounds = (theme, skin, kind = 'screen') =>
@@ -266,11 +313,37 @@ export const saveThemeAs = (theme, name, edits, skinChange) =>
   });
 
 /**
+ * Endroit où une texture est utilisée (section null : chargée par le code du jeu).
+ * @typedef {{ screen: string, section: string | null }} TextureUse
+ */
+
+/**
+ * Image signalée par « Vérifier les images » (file null : demandée mais absente du skin).
+ * @typedef {object} ImageCheckItem
+ * @property {string} texture
+ * @property {string | null} file
+ * @property {'fix' | 'harmless'} verdict
+ * @property {TextureUse[]} uses
+ */
+
+/**
+ * Image introuvable du compte rendu de « Tester dans le jeu », avec sa gravité.
+ * @typedef {{ file: string, verdict: 'fix' | 'harmless', uses: TextureUse[] }} MissingImage
+ */
+
+/**
+ * « Vérifier les images » : images manquantes de chaque skin (version enregistrée).
+ * @param {string} theme
+ * @returns {Promise<{ data: { skins: Array<{ skin: string, images: ImageCheckItem[] }> } }>}
+ */
+export const getImageCheck = (theme) => getJson(`/themes/${encodeURIComponent(theme)}/image-check`);
+
+/**
  * « Tester dans le jeu » : copie le thème enregistré dans le dossier des thèmes du jeu.
  * @param {string} theme
  * @param {boolean} replace  Remplacer le thème du même nom déjà présent (refus 409 sinon).
  * @returns {Promise<{ data: { theme: string, replaced: boolean, addedImages: string[],
- *   missingImages: string[] } }>}
+ *   missingImages: MissingImage[] } }>}
  */
 export const copyThemeToGame = (theme, replace) =>
   sendJson('POST', `/themes/${encodeURIComponent(theme)}/game-copy`, { replace });
@@ -342,14 +415,15 @@ export const importBackground = (theme, skin, screen, name, data) =>
 /**
  * Importe une image PNG (en base64) pour un bouton ou une image fixe : copiée dans le dossier
  * du skin sous `[<écran ou popup>]<nom>.png`. `value` est le nom du fichier ; `reused` : un
- * fichier identique existait déjà, il est réutilisé.
+ * fichier identique existait déjà, il est réutilisé ; `replaced` : un fichier de même nom au
+ * contenu différent a été remplacé (l'ancien est dans les sauvegardes).
  * @param {string} theme
  * @param {string} skin
  * @param {string} screen
  * @param {string} name  Nom choisi, sans préfixe ni extension.
  * @param {string} data  Fichier PNG en base64.
  * @returns {Promise<{ data: { value: string, width: number, height: number,
- *   reused: boolean } }>}
+ *   reused: boolean, replaced: boolean } }>}
  */
 export const importButtonImage = (theme, skin, screen, name, data) =>
   sendJson(
@@ -391,3 +465,56 @@ export const saveColorSet = (name, colors) =>
  */
 export const deleteColorSet = (name) =>
   sendJson('DELETE', `/color-sets/${encodeURIComponent(name)}`, {});
+
+/**
+ * Icône du skin (Thème → Icônes) : texture partagée par plusieurs écrans.
+ * @typedef {object} IconTexture
+ * @property {string} texture  Nom de la texture (ex. « PartyIcon »).
+ * @property {string | null} file  Fichier du skin ; null : absente du skin.
+ * @property {TextureUse[]} uses  Sections qui l'affichent.
+ * @property {{ section: string, screen: string, texture: string }[]} overrides  Sections qui
+ *   ont leur propre image à la place de l'icône commune.
+ */
+
+/**
+ * Icônes d'un skin, avec les modifications en attente.
+ * @param {string} theme
+ * @param {string} skin
+ * @param {ThemeEdits} edits
+ * @param {ThemeEdits} skinEdits
+ * @returns {Promise<{ data: IconTexture[] }>}
+ */
+export const getIcons = (theme, skin, edits, skinEdits) =>
+  sendJson('POST', `/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/icons`, {
+    edits,
+    skinEdits,
+  });
+
+/**
+ * Importe une icône PNG (en base64), copiée dans le dossier du skin sous `[icon]<nom>.png`.
+ * Mêmes réponses que `importButtonImage`.
+ * @param {string} theme
+ * @param {string} skin
+ * @param {string} name  Nom choisi, sans préfixe ni extension.
+ * @param {string} data  Fichier PNG en base64.
+ * @returns {Promise<{ data: { value: string, width: number, height: number,
+ *   reused: boolean, replaced: boolean } }>}
+ */
+export const importIcon = (theme, skin, name, data) =>
+  sendJson(
+    'POST',
+    `/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/icon-images`,
+    { name, data },
+  );
+
+/**
+ * Adresse de l'image d'une texture du skin, désignée par son fichier (pas forcément
+ * enregistré), pour une balise <img>.
+ * @param {string} theme
+ * @param {string} skin
+ * @param {string} texture
+ * @param {string} file
+ * @param {number} stamp  Change après un remplacement d'image (sinon gardée en mémoire).
+ */
+export const textureImageUrl = (theme, skin, texture, file, stamp) =>
+  `/api/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/textures/${encodeURIComponent(texture)}?file=${encodeURIComponent(file)}&t=${stamp}`;

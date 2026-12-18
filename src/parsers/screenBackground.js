@@ -35,6 +35,15 @@ export const SCREEN_SECTIONS = Object.freeze({
   songMenuPlaylistDelItem: 'SongRoulette',
   songMenuParty: 'SongRoulette',
   songMenuJukebox: 'SongRoulette',
+  name: 'Name',
+  partyOptions: 'PartyOptions',
+  partyPlayer: 'PartyPlayer',
+  partyRounds: 'PartyRounds',
+  tournamentPlayer: 'PartyTournamentPlayer',
+  tournamentOptions: 'PartyTournamentOptions',
+  tournamentRounds: 'PartyTournamentRounds',
+  tournamentWin: 'PartyTournamentWin',
+  help: 'Main',
 });
 
 /** @typedef {keyof typeof SCREEN_SECTIONS} ScreenId */
@@ -69,6 +78,15 @@ export const BACKGROUND_PREFIXES = Object.freeze({
   songMenuPlaylistDelItem: 'bg-song',
   songMenuParty: 'bg-song',
   songMenuJukebox: 'bg-song',
+  name: 'bg-name',
+  partyOptions: 'bg-party',
+  partyPlayer: 'bg-party',
+  partyRounds: 'bg-party',
+  tournamentPlayer: 'bg-tournament',
+  tournamentOptions: 'bg-tournament',
+  tournamentRounds: 'bg-tournament',
+  tournamentWin: 'bg-tournament',
+  help: 'bg-main',
 });
 
 /**
@@ -110,6 +128,15 @@ export const BUTTON_IMAGE_PREFIXES = Object.freeze({
   songMenuPlaylistDelItem: 'popup-songmenu',
   songMenuParty: 'popup-songmenu',
   songMenuJukebox: 'popup-songmenu',
+  name: 'name',
+  partyOptions: 'party',
+  partyPlayer: 'party',
+  partyRounds: 'party',
+  tournamentPlayer: 'tournament',
+  tournamentOptions: 'tournament',
+  tournamentRounds: 'tournament',
+  tournamentWin: 'tournament',
+  help: 'popup-help',
 });
 
 /**

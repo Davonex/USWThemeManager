@@ -147,7 +147,7 @@ describe('API d’enregistrement des thèmes', () => {
     });
     const main = preview.json.data.screens.main;
     assert.equal(main.file, '../Modern/[bg-main]blue.jpg');
-    assert.match(main.url, /\?file=\.\.%2FModern%2F%5Bbg-main%5Dblue\.jpg$/);
+    assert.match(main.url, /\?file=\.\.%2FModern%2F%5Bbg-main%5Dblue\.jpg&t=\d+$/);
     const image = await request(app.baseUrl, main.url);
     assert.equal(image.status, 200);
     const evil = await request(
@@ -340,6 +340,22 @@ describe('API d’import d’une image de bouton', () => {
       body,
     });
 
+  it('POST /icon-images : icône copiée sous [icon]<nom>.png', async () => {
+    const result = await request(app.baseUrl, '/api/themes/NouvelAn/skins/2026/icon-images', {
+      method: 'POST',
+      headers,
+      body: { name: 'PartyIcon', data: pngBase64() },
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.json.data.value, '[icon]PartyIcon.png');
+    const missing = await request(app.baseUrl, '/api/themes/NouvelAn/skins/2026/icon-images', {
+      method: 'POST',
+      headers,
+      body: { name: 'PartyIcon' },
+    });
+    assert.equal(missing.status, 400);
+  });
+
   it('importe un PNG (corps > 100 ko), qui apparaît ensuite dans la liste des images de bouton', async () => {
     const result = await post('NouvelAn', '2026', {
       screen: 'quit',
@@ -352,6 +368,7 @@ describe('API d’import d’une image de bouton', () => {
       width: 200,
       height: 50,
       reused: false,
+      replaced: false,
     });
     assert.equal(result.text.includes(dirs.workDir), false, 'aucun chemin du disque');
 

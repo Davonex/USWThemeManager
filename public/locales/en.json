@@ -13,6 +13,7 @@
   "screens": {
     "loading": "Loading",
     "main": "Main menu",
+    "name": "Player names",
     "options": "Options",
     "song": "Song selection",
     "search": "Search window",
@@ -23,11 +24,25 @@
     "songMenu": "Song",
     "playlist": "Add to a playlist",
     "pause": "Pause",
+    "help": "Help (F1)",
     "showUnder": "Show the screen underneath",
     "scoreRating": "Rating shown",
+    "scorePlayers": "Players",
+    "mainGroup": "Open group",
+    "mainGroupNone": "None (as when the screen opens)",
     "groupScreens": "Screens",
     "groupPopups": "Popups",
+    "groupParty": "Party",
+    "partyOptions": "Party options",
+    "partyPlayer": "Players / teams",
+    "partyRounds": "Rounds",
+    "tournamentGroup": "Tournament",
+    "tournamentPlayer": "Players",
+    "tournamentOptions": "Options",
+    "tournamentRounds": "Rounds",
+    "tournamentWin": "Winner",
     "songMenuMode": "Song menu: {mode}",
+    "tournamentMode": "Tournament: {mode}",
     "songMenuGroup": "Song menu (M key)",
     "songMenuMain": "Main",
     "songMenuMedley": "Medley",
@@ -93,6 +108,8 @@
     "INVALID_COLOR_NAME": "Color name “{color}” is not valid (letters, digits and _ only): ignored.",
     "COMPUTED_COLOR": "Color {color} is computed by the game: ignored in a color set.",
     "MISSING_COLORS_SECTION": "No [Colors] section: empty color set.",
+    "EMPTY_BUTTON_GROUP": "The button group “{label}” ([{section}]) has no button left: it is drawn but leads nowhere. Hide it (Arrange tab).",
+    "UNKNOWN_BUTTON_GROUP": "[{section}]: Parent = {parent}, but there is no such button group (unpredictable in the game).",
     "UNREADABLE_COLOR_SET": "Color set {colorSet} could not be read."
   },
   "selectors": {
@@ -136,9 +153,11 @@
     "reload": "Reload themes",
     "fontImport": "Import a font…",
     "colors": "Colors…",
+    "icons": "Icons…",
     "fonts": "Game fonts…",
     "fontApply": "Font for the whole theme…",
-    "grid": "Grid…"
+    "grid": "Grid…",
+    "imageCheck": "Check images…"
   },
   "about": {
     "description": "Preview of UltraStar Deluxe themes.",
@@ -256,6 +275,12 @@
     "groupSizePosition": "Size / Position",
     "keepRatio": "Keep proportions",
     "dragHint": "You can also drag the selected element in the preview, or move it with the arrow keys after clicking the preview (Shift: one grid step).",
+    "groupTitle": "Button group",
+    "buttonGroup": "Group",
+    "buttonGroupNone": "None (always visible)",
+    "buttonGroupHint": "A button in a group stays hidden until the group is selected in the game. Its action does not change: it depends on its rank in the screen.",
+    "groupHide": "Hide this group",
+    "groupHideHint": "The game ignores Visible for a group: it is moved off the screen (X = -1000). Its buttons can still be reached with the keyboard: move them out of the group first (Group: None).",
     "tabs": {
       "style": "Style",
       "text": "Text",
@@ -285,9 +310,10 @@
   "buttonImageImport": {
     "title": "Import a button image",
     "file": "Image file (.png)",
-    "help": "The PNG image is copied into the skin folder, then used by this element only. Transparency is kept.",
+    "help": "The PNG image is copied into the skin folder, then used by this element only. Transparency is kept. An image with the same name is replaced; the old one is backed up.",
     "done": "Image “{file}” imported for {section}. Click Save to write the change.",
-    "reused": "Image “{file}” was already in the skin folder: it is reused for {section}. Click Save to write the change."
+    "reused": "Image “{file}” was already in the skin folder: it is reused for {section}. Click Save to write the change.",
+    "replaced": "Image “{file}” replaced for {section} (old version backed up). Click Save to write the change."
   },
   "fonts": {
     "importOpen": "Import a font…",
@@ -312,8 +338,25 @@
   },
   "themePanel": {
     "colors": "Colors",
+    "icons": "Icons",
     "fonts": "Game fonts",
     "fontApply": "Font for the whole theme"
+  },
+  "icons": {
+    "hint": "An icon is shared by several screens: changing it here changes it on all of them. The choice is written in the skin.",
+    "uses": "Shown by {n} element(s): {screens}",
+    "unused": "Shown by no screen of the theme (some are drawn by the game code).",
+    "missing": "(not in the skin)",
+    "image": "Image of {name}",
+    "import": "Import an image…",
+    "overridden": "Elements with their own image, which do not follow this icon: {names}",
+    "revert": "Back to the shared icon",
+    "imported": "Image imported: {file}",
+    "reused": "This image was already there: {file}",
+    "replaced": "Image replaced: {file} (the previous one is in the backups).",
+    "none": "This skin has no icon.",
+    "noTheme": "Open a theme to see its icons.",
+    "others": "Other icons of the skin, shown by no screen of the theme ({n})"
   },
   "colorSets": {
     "source": "Start from…",
@@ -379,8 +422,47 @@
     "copied": "The theme “{theme}” has been copied to the game's themes folder.",
     "replaced": "The theme “{theme}” has been replaced in the game's themes folder (old version backed up).",
     "added": "Images from another theme, added next to it:",
-    "missing": "Images not found (the game will not show them):",
+    "missing": "Images not found:",
     "restart": "Restart UltraStar Deluxe, then choose the theme in Options → Themes.",
-    "readOnly": "Only a theme of the working folder can be copied: the game already sees its own themes."
+    "readOnly": "Only a theme of the working folder can be copied: the game already sees its own themes.",
+    "harmless": "no effect"
+  },
+  "imageCheck": {
+    "title": "Theme images",
+    "hint": "Saved version of the theme.",
+    "fix": "To fix ({n}): the game will not show these images",
+    "harmless": "No effect ({n}): nothing uses them",
+    "allFound": "All images were found.",
+    "undeclared": "not in the skin",
+    "skin": "Skin {name}"
+  },
+  "gameScreens": {
+    "all": "All screens",
+    "loading": "Loading",
+    "main": "Main menu",
+    "name": "Player names",
+    "songSelection": "Song selection",
+    "sing": "Singing",
+    "score": "Score",
+    "highScores": "High scores",
+    "options": "Options",
+    "optionsSub": "Option sub-screens",
+    "stats": "Statistics",
+    "about": "About",
+    "jukebox": "Jukebox",
+    "jukeboxPlaylist": "Jukebox: playlist",
+    "editor": "Editor",
+    "party": "Party mode",
+    "partyTournament": "Tournament",
+    "popupCheck": "Question popup",
+    "popupError": "Error popup",
+    "popupSearch": "Search",
+    "popupSongMenu": "Song menu",
+    "popupPause": "Pause",
+    "popupHelp": "Help",
+    "popupInsertUser": "New user",
+    "popupSendScore": "Score upload",
+    "popupScoreDownload": "Score download",
+    "other": "Other"
   }
 }

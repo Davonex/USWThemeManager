@@ -141,9 +141,9 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 4   | Écran **Chargement**                                                          | comparaison avec une capture du jeu             |
 | 5   | Écran **Menu principal**                                                      | idem                                            |
 | 6   | Écran **Options**                                                             | idem                                            |
-| 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | mesure de l'écart, réglages                     |
+| 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 308 tests au total avec les flèches du clavier) ; voir aussi § 8 bis à 8 octies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes) ; voir aussi § 8 bis à 8 nonies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -170,7 +170,10 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   **thème** ou de **skin**, ou relire les thèmes, avec des modifications en attente : fenêtre
   « Enregistrer / Abandonner les modifications / Annuler » (Enregistrer grisé pour un thème du
   jeu : utiliser Enregistrer sous). La teinte et la langue du jeu changent sans question (les
-  modifications sont gardées). Le navigateur prévient aussi à la fermeture de l'onglet.
+  modifications sont gardées), et l'écran aussi quand seuls des choix du **skin** sont en
+  attente (icônes, fonds, images de note : ils valent pour tous les écrans, gardés, ex. pour
+  voir une icône changée sur les autres écrans). Le navigateur prévient aussi à la fermeture
+  de l'onglet.
 - On clique un texte de l'aperçu (ou on le choisit dans la liste « Élément ») : panneau à
   droite avec **Taille, Couleur (nom), Alignement, Police, Style**. Couleurs du thème : les
   couleurs propres (NA_…) d'abord, les autres repliées.
@@ -218,7 +221,31 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   (dans le jeu, l'image est l'avatar du joueur, ou `NoAvatar_P1` du skin) ; onglet
   Organiser : position, largeur × hauteur (dessiné à cette taille), proportions, glisser.
 - Couleurs des joueurs P1Dark / P1Light / P1Lightest … P6 ajoutées à la table des couleurs.
-- Pas encore : affichages Échiquier et Liste, plusieurs joueurs, égaliseur, bulle des paroles.
+- **Score à plusieurs joueurs** : liste **Joueurs** (sous les écrans, Score seulement, comme
+  « Note affichée » : choix d'aperçu, jamais écrit ; 1 par défaut ; paramètre `players` de
+  l'aperçu, valeur invalide = 1). USDX propose 1, 2, 3, 4 ou 6 joueurs (`IPlayers`, UIni.pas),
+  et la disposition change complètement selon ce nombre. Il y a **5 dispositions** dans le
+  thème (UThemes.pas, `ThemeScoreLoad` ; UScreenScore.pas, `MapPlayersToPosition`) :
+
+  | Joueurs | Préfixe       | Numéros des sections       |
+  | ------- | ------------- | -------------------------- |
+  | 1       | aucun         | `…1`                       |
+  | 2       | aucun         | `…2`, `…3`                 |
+  | 3       | aucun         | `…4` à `…6`                |
+  | 4       | `ScoreFourP…` | `…1` à `…4`, un seul écran |
+  | 6       | `ScoreSixP…`  | `…1` à `…6`, un seul écran |
+
+  Sections concernées : `ScorePlayer<n>Static`, `…Text`, `…Avatar`, `ScoreTextName<n>`,
+  `ScoreTextScore<n>`, `ScoreStaticBox…<n>`, `ScoreStaticLevel…<n>`, `ScoreStaticBackLevel<n>`
+  et `ScoreStaticRatingPicture<n>` (`parsers/screens/scoreScreen.js`, `scoreLayout`). Les
+  avatars suivent la même numérotation (sur un seul écran, `ArrayStartModifier` y revient) ;
+  image `NoAvatar_P<joueur>`. Barres aux couleurs du **joueur** (P1 à P6), pas de sa place.
+  Notes d'exemple : le joueur 1 a la note choisie, chaque joueur suivant une de moins (après
+  « Casserole », on repart d'« Ultrastar »). Section absente (Modern à 6 joueurs : ni barres,
+  ni cases, ni image de note) : rien n'est dessiné, comme dans le jeu. En 4 et 6 joueurs avec
+  2 écrans (`Screens = 2`), le jeu utilise les dispositions 2 et 3 sur chaque écran : l'outil
+  se limite à un seul écran.
+- Pas encore : affichages Échiquier et Liste, égaliseur, bulle des paroles.
 - **Popups ajoutés** (onglet Popups, case « Afficher l'écran dessous ») :
   - **Fenêtre d'erreur** (`ErrorPopup…`, TScreenPopupError) par-dessus le menu principal,
     message « Chansons introuvables » (ERROR_NO_SONGS), titre MSG_ERROR_TITLE imposé au
@@ -253,8 +280,9 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
 ## 8 quater. Disposition du mode édition
 
 - Commun à tout le thème : menu **Thème** (panneau à droite, voir § 8 quinquies) : palette de
-  la teinte, couleurs du thème ([Colors]), polices du jeu (fonts.ini, numéro = valeur de
-  « Font = »), police de tout le thème. Avertissements : barre d'état.
+  la teinte, couleurs du thème ([Colors]), icônes du skin (ci-dessous), polices du jeu
+  (fonts.ini, numéro = valeur de « Font = »), police de tout le thème. Avertissements : barre
+  d'état.
 - À droite : réglages de l'**élément sélectionné, et de lui seul** (liste « Élément » de la
   barre d'état ou clic dans l'aperçu ; clic dans le vide de l'aperçu = l'**Écran** ; clic
   autour de l'aperçu ou Échap = rien, panneau vide), en trois onglets comme draw.io
@@ -272,6 +300,29 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   rotation et l'ordre de dessin est fixé par le code du jeu.
   Reflet, écart du reflet et opacité (`Alpha`) ne concernent que les images fixes (pas les
   boutons, qui ont déjà leur propre effet de sélection).
+
+### Icônes du skin (Thème → Icônes)
+
+- Une icône est une texture du skin partagée par plusieurs écrans : Modern déclare
+  `PartyIcon` une seule fois, dans `[DefaultPartyIcon]`, dont héritent 14 sections (écrans
+  Fête et Tournoi, `Song…StaticParty1`, `JukeboxPlaylistStatic3`). Changer la ligne du skin
+  change l'icône partout ; choisir une image pour un seul élément (§ Boutons et images fixes)
+  crée au contraire une texture propre (`PartyOptionsStatic3Img`).
+- Liste (`parsers/iconTextures.js`, `POST /api/themes/:theme/skins/:skin/icons { edits,
+  skinEdits }`, avec les modifications en attente) : textures dont le nom contient « icon »
+  (casse ignorée), du skin puis demandées par le thème ; pour chacune, son fichier, les
+  sections qui l'affichent (`textureUses`) et les sections **remplacées** (leur propre `Tex`
+  dans le thème, alors que la suite de leur chaîne `Inherits`, ou la même section du
+  BaseTheme, donnerait l'icône). Les icônes qu'aucun écran du thème n'affiche (ex.
+  `LyricIcon_P1`, dessinées par le code du jeu) sont repliées en bas.
+- Choix d'une image (PNG ou JPEG, liste `kind=icon`) : écrit dans `[Textures]` du skin,
+  comme les fonds (modifications en attente, Enregistrer / Enregistrer sous).
+  **Importer une image…** (dossier de travail seulement) : PNG copié sous
+  `[icon]<texture>.png` (nom du skin ajouté si le thème en a plusieurs ; `POST …/icon-images`),
+  même remplacement après sauvegarde que les images d'élément.
+- **Revenir à l'icône commune** : écrit `Tex = <icône>` dans chaque section remplacée (même
+  image que par héritage, et elle suit de nouveau l'icône). La texture propre reste déclarée
+  dans le skin (« Sans effet » dans Vérifier les images).
 
 ### Polices du jeu (FONTS_DIR)
 
@@ -316,11 +367,36 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   uniquement (transparence), copié dans le dossier du skin sous `[<écran>]<nom>.png`, un
   préfixe par écran et par popup comme dans USDX (`[main]`, `[options]`, `[popup-question]`,
   `[popup-search]`…) (`POST /api/themes/:theme/skins/:skin/button-images`), puis choisi pour
-  cet élément ; même fenêtre que l'import d'un fond. Un fichier de même nom et de contenu
-  identique est réutilisé (fonds compris) au lieu d'être refusé.
+  cet élément ; même fenêtre que l'import d'un fond. **Nom proposé** : la texture de
+  l'élément sans le préfixe de l'écran (`OptionsButtonGameImg` → `[options]ButtonGameImg.png`,
+  `SongJumptoStatic1Img` → `[popup-search]Static1Img.png`, `Rating_5` → `[score]Rating_5.png`),
+  modifiable ; thème à plusieurs skins (ils partagent son dossier) : nom du skin ajouté
+  (`[options]ButtonGameImg-flower.png`), sinon l'import pour un skin remplacerait l'image d'un
+  autre. Fichier de même nom : contenu identique → réutilisé (fonds compris) ; contenu
+  différent → **remplacé** après une copie dans `BACKUP_DIR/<date>/<dossier du skin>/`
+  (immédiat, avant « Enregistrer » : « Abandonner » ne ramène pas l'ancienne image). Fonds :
+  nom tiré du fichier choisi, nom déjà pris refusé.
 - Ces réglages ne concernent que le bouton choisi : les sections qui héritaient de la clé
   (`Inherits`) reçoivent leur valeur actuelle (`POST /api/themes/:theme/pinned-edit`,
   parsers/pinnedEdits.js ; valeurs par défaut du jeu si la clé n'était définie nulle part).
+- **Groupes de boutons du menu principal** (`[MainButtonCollection<n>]`, ex. « Outils » de
+  Modern, qui regroupe Statistiques, Éditeur et Options par `Parent = 1`) :
+  - **Groupe ouvert** (liste sous les écrans, menu principal seulement ; choix d'aperçu,
+    jamais écrit ; paramètre `group` de l'aperçu) : groupe et premier bouton (`FirstChild`,
+    sinon le premier rattaché) sélectionnés, boutons du groupe visibles, description de ce
+    bouton, comme dans le jeu quand on arrive sur le groupe. Seuls les groupes qui ont des
+    boutons s'ouvrent (le jeu ne peut pas sélectionner un groupe vide).
+  - Onglet Organiser d'un bouton : **Groupe** (Aucun / Outils…) écrit `Parent` pour ce seul
+    bouton (`pinned-edit` : Éditeur et Options, qui héritent de Statistiques, gardent le leur).
+    Rattaché à un groupe, le bouton n'est visible que groupe ouvert : l'aperçu ouvre ce groupe.
+    L'action d'un bouton ne dépend pas de son groupe mais de son rang dans l'écran.
+  - Groupe sélectionné : **Masquer ce groupe** écrit `X = -1000` (le jeu ignore `Visible`
+    pour un groupe : UMenu.AddButtonCollection ne le recopie pas) ; décoché : X du thème
+    enregistré, sinon de son BaseTheme. Un groupe n'est pas un arrêt de la navigation au
+    clavier : sans bouton, il n'est plus jamais sélectionné.
+  - Avertissements : groupe visible sans bouton ; `Parent` vers un groupe qui n'existe pas.
+  - Le bouton sélectionné à l'ouverture reste Chanter (`Interaction := 0` dans
+    TScreenMain.Create) : aucune clé de thème ne le change.
 - Texte masqué : `Text =` vide dans `[<Bouton>Text1]`. Pas `Texts = 0` : dans l'écran
   Options, un bouton sans texte reçoit la description du jeu (AddButtonChecked). Réafficher
   remet la valeur du thème enregistré ou de son BaseTheme.
@@ -376,7 +452,7 @@ d'USDX. Préfixe = début des noms de sections du thème (`[<préfixe>Background
 | --------------------------------- | -------------------------------------------- | ---------------------- | ----- |
 | Chargement                        | `Loading`                                    | UScreenLoading         | ✓     |
 | Menu principal                    | `Main`                                       | UScreenMain            | ✓     |
-| Noms des joueurs                  | `Name`                                       | UScreenName            | —     |
+| Noms des joueurs                  | `Name`                                       | UScreenName            | ✓     |
 | Choix des chansons : Roulette     | `SongRoulette`                               | UScreenSong            | ✓     |
 | Choix des chansons : Échiquier    | `SongChessboard`                             | UScreenSong            | —     |
 | Choix des chansons : Liste        | `SongList`                                   | UScreenSong            | —     |
@@ -401,13 +477,13 @@ conversion, ouverture, édition.
 
 | Écran              | Préfixe des sections | Code USDX               | Outil |
 | ------------------ | -------------------- | ----------------------- | ----- |
-| Options de la fête | `PartyOptions`       | UScreenPartyOptions     | —     |
-| Joueurs / équipes  | `PartyPlayer`        | UScreenPartyPlayer      | —     |
-| Manches            | `PartyRounds`        | UScreenPartyRounds      | —     |
+| Options de la fête | `PartyOptions`       | UScreenPartyOptions     | ✓     |
+| Joueurs / équipes  | `PartyPlayer`        | UScreenPartyPlayer      | ✓     |
+| Manches            | `PartyRounds`        | UScreenPartyRounds      | ✓     |
 | Nouvelle manche    | `PartyNewRound`      | UScreenPartyNewRound    | —     |
 | Score de la manche | `PartyScore`         | UScreenPartyScore       | —     |
 | Vainqueur          | `PartyWin`           | UScreenPartyWin         | —     |
-| Tournoi (4)        | `PartyTournament…`   | UScreenPartyTournament* | —     |
+| Tournoi (4)        | `PartyTournament…`   | UScreenPartyTournament* | ✓     |
 
 (4) Joueurs, options, manches, vainqueur : `PartyTournamentPlayer`, `…Options`, `…Rounds`,
 `…Win`.
@@ -421,7 +497,7 @@ conversion, ouverture, édition.
 | Recherche (touche J)                 | `SongJumpto`         | UScreenSongJumpto            | ✓     |
 | Menu de la chanson, touche M (6)     | `SongMenu`           | UScreenSongMenu              | ✓     |
 | Pause pendant le chant               | `PausePopUpStatic`   | UScreenSingView              | ✓     |
-| Aide (F1, volumes)                   | `HelpPopup`          | UScreenPopup (Help)          | —     |
+| Aide (F1, volumes)                   | `HelpPopup`          | UScreenPopup (Help)          | ✓     |
 | Nouvel utilisateur (scores en ligne) | `InsertUserPopup`    | UScreenPopup (InsertUser)    | —     |
 | Envoi du score en ligne              | `SendScorePopup`     | UScreenPopup (SendScore)     | —     |
 | Téléchargement des scores            | `ScoreDownloadPopup` | UScreenPopup (ScoreDownload) | —     |
@@ -461,7 +537,8 @@ sauf Actualiser les scores et Joker (mode Fête, noms des équipes).
     est remplacé en entier (copie complète à côté, puis échange).
   - Images `../Modern/…` des skins absentes à côté du thème copié : ajoutées au même endroit
     relatif (USDX les cherche par rapport au dossier du skin) ; introuvables ou hors du
-    dossier des thèmes : listées dans le compte rendu.
+    dossier des thèmes : listées dans le compte rendu, chacune avec sa gravité (voir
+    « Vérifier les images » ci-dessous).
   - Le jeu lit la liste des thèmes au démarrage : le relancer.
 - **Paramètres → Taille du texte** : Petite (10 px, d'origine), Moyenne, Grande, Très grande ;
   change `--ui-scale` (toute l'interface est en rem), mémorisée dans le navigateur.
@@ -470,6 +547,66 @@ sauf Actualiser les scores et Joker (mode Fête, noms des équipes).
   (`themeKey` dans `editState.js`), X / Y / H de la liste.
   Onglet Texte : taille des textes (`TextSize`) et couleur du choix affiché (`STColor`). Pas
   de police : TSelectSlide écrit toujours en police 0, style normal (`SetFontFamily(0)`).
+- **Thème → Vérifier les images…** (`GET /api/themes/:theme/image-check`,
+  `services/imageCheck.js`, `parsers/textureUsage.js`) : pour chaque skin, les images
+  manquantes avec leur gravité. Porte sur la **version enregistrée**.
+  - **À corriger** : utilisée par une section du thème ou de son BaseTheme (clés `Tex`,
+    `TexSBG`, `FadeTex`, `DTex`, `…Texture`, en suivant `Inherits` ; une section `Default…`
+    ne compte qu'à travers celles qui en héritent) ou chargée par le code du jeu (`Cursor`,
+    notes du chant, `Rating_0…7`, `ScoreLevel_*`, `SongCover`, `NoAvatar_P1…6`,
+    `ProgressBar`, `Picker`… relevé dans UGraphic.pas et les écrans). Écran déduit du
+    préfixe le plus long de la section (tableau du § 8 septies) ; aussi pour les écrans que
+    l'outil ne dessine pas. Une texture demandée mais absente du skin est aussi à corriger.
+  - **Sans effet** : déclarée dans le skin, mais rien ne la demande (ex. restes d'un ancien
+    skin).
+  - Noms de texture comparés en respectant la casse, comme `TSkin.GetTextureFileName`.
+  - Exception : `[EditSubBackgroundImage]` (son `Tex = prevbackground` est remplacé par le
+    fond de la chanson dans UScreenEditSub) ne compte pas comme un usage.
+
+## 8 nonies. Noms des joueurs, mode Fête, Tournoi, Aide
+
+Conception : `docs/superpowers/specs/2026-12-14-ecrans-fete-aide-design.md`.
+
+- **Noms des joueurs** (`parsers/screens/nameScreen.js`, UScreenName) : liste **Joueurs**
+  (comme Score) ; emplacements du nombre choisi, noms « Player<n> », joueur 1 courant, liste
+  du nombre sélectionnée, couleur et niveau par défaut. Ordre de dessin propre à cet écran :
+  boutons, listes, images, textes. Avatars : image « sans avatar » du skin (`NoAvatar_P<n>`)
+  teintée de la couleur du joueur, aussi aux 5 places du carrousel (non modifiable).
+  Couleurs des joueurs et équipes du jeu : `GAME_PLAYER_COLORS` (colorTable.js).
+- **Onglet Fête** (3ᵉ groupe d'écrans, `parsers/screens/partyScreens.js`) :
+  - **Options de la fête** : Mode « Classique » (sélectionné), Niveau « Facile » (le jeu le
+    remet toujours), Playlist « Toutes les chansons », Playlist 2 « --- ».
+  - **Joueurs / équipes** : 2 équipes d'un joueur (« Team1 », « Player1 », « Team2 »,
+    « Player5 »), listes du nombre de joueurs ; boutons et listes de chaque équipe aux
+    couleurs d'équipe du jeu (TeamColorButton : claire si sélectionné, foncée sinon).
+  - **Manches** : 7 manches (« Manche <n> », PARTY_SELECTMODE), chacune sur « Mode hasard »
+    (premier mode de la liste ; les autres viennent des plugins du jeu).
+  - Images importées : fonds `[bg-party]`, éléments `[party]`.
+- **Tournoi** (même onglet, intertitre « Tournoi », `parsers/screens/tournamentScreens.js`) ;
+  noms par défaut traduits « Joueur <n> » (OPTION_VALUE_PLAYER) :
+  - **Joueurs** : 2 joueurs (liste sélectionnée). **Options** : pour 2 joueurs, seule la
+    liste de la finale (« 1 »).
+  - **Manches** : exemple à **8 joueurs** (l'ouverture n'en a que 2) : boutons 1, 4, 5, 8
+    de chaque bloc, tableau du jeu (DrawGrid : traits blancs à 40 %, traits du duel en
+    cours aux couleurs des joueurs), duel Joueur 1 (sélectionné, bleu) contre Joueur 2
+    (rouge), marqueurs « P1 » / « P2 » (`[PartyTournamentRoundsNextPlayers]`, non
+    modifiables ici).
+  - **Vainqueur** : Joueur 1 bat Joueur 2, 1 à 0 ; fonds aux couleurs des joueurs (bleu,
+    jaune).
+  - Images importées : fonds `[bg-tournament]`, éléments `[tournament]`.
+- **Aide (F1)** (onglet Popups, `parsers/helpFile.js`, `parsers/screens/helpPopup.js`,
+  `public/js/helpLayout.js`) : par-dessus le menu principal, l'aide du menu principal
+  (`[ID_001]` du fichier de langue du jeu, sinon de `English.ini`, comme THelp ; seuls les
+  numéros jusqu'à `[config] NumIDs` comptent ; clés en double gardées), titre
+  « <MSG_HELP_TITLE traduit>: <titre> ». Tableau mis en page comme TScreenPopupHelp :
+  cadre 25 / 120 / 770 / 575, fond gris à 80 %, retours à la ligne mesurés, touches
+  `[Alt]+[Enter]` (`[Keymap]`), début de l'aide seulement et barre de défilement.
+  - Le jeu ne dessine rien des sections `HelpPopupBackground`, `HelpPopupStatic…`,
+    `HelpPopupButton1` : seules les 4 barres de volume (`HelpPopupSelectVolAudio`,
+    `…Vocals`, `…Sfx`, `…Preview`) viennent du thème : position, taille, libellé (`Text`,
+    `TextSize`, `TColor` / `TDColor`) ; fond, remplissage et contour sont des couleurs fixes
+    du jeu (DrawVolumeBarFill). Valeurs d'exemple 100, 100, 100, 30 ; Audio sélectionnée ;
+    largeur 0 = barre cachée. Images importées : `[popup-help]`.
 
 ## 9. Limites connues
 

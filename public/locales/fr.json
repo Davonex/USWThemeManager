@@ -13,6 +13,7 @@
   "screens": {
     "loading": "Chargement",
     "main": "Menu principal",
+    "name": "Noms des joueurs",
     "options": "Options",
     "song": "Choix des chansons",
     "search": "Fenêtre Recherche",
@@ -23,11 +24,25 @@
     "songMenu": "Chanson",
     "playlist": "Ajouter à une playlist",
     "pause": "Pause",
+    "help": "Aide (F1)",
     "showUnder": "Afficher l'écran dessous",
     "scoreRating": "Note affichée",
+    "scorePlayers": "Joueurs",
+    "mainGroup": "Groupe ouvert",
+    "mainGroupNone": "Aucun (comme à l’ouverture)",
     "groupScreens": "Écrans",
     "groupPopups": "Popups",
+    "groupParty": "Fête",
+    "partyOptions": "Options de la fête",
+    "partyPlayer": "Joueurs / équipes",
+    "partyRounds": "Manches",
+    "tournamentGroup": "Tournoi",
+    "tournamentPlayer": "Joueurs",
+    "tournamentOptions": "Options",
+    "tournamentRounds": "Manches",
+    "tournamentWin": "Vainqueur",
     "songMenuMode": "Menu de la chanson : {mode}",
+    "tournamentMode": "Tournoi : {mode}",
     "songMenuGroup": "Menu de la chanson (touche M)",
     "songMenuMain": "Principal",
     "songMenuMedley": "Medley",
@@ -93,6 +108,8 @@
     "INVALID_COLOR_NAME": "Nom de couleur « {color} » invalide (lettres, chiffres et _ seulement) : ignoré.",
     "COMPUTED_COLOR": "La couleur {color} est calculée par le jeu : ignorée dans un jeu de couleurs.",
     "MISSING_COLORS_SECTION": "Pas de section [Colors] : jeu de couleurs vide.",
+    "EMPTY_BUTTON_GROUP": "Le groupe de boutons « {label} » ([{section}]) n’a plus de bouton : il est dessiné mais ne mène à rien. Masquez-le (onglet Organiser).",
+    "UNKNOWN_BUTTON_GROUP": "[{section}] : Parent = {parent}, mais ce groupe de boutons n’existe pas (comportement imprévisible dans le jeu).",
     "UNREADABLE_COLOR_SET": "Le jeu de couleurs {colorSet} n’a pas pu être lu."
   },
   "selectors": {
@@ -136,9 +153,11 @@
     "reload": "Relire les thèmes",
     "fontImport": "Importer une police…",
     "colors": "Couleurs…",
+    "icons": "Icônes…",
     "fonts": "Polices du jeu…",
     "fontApply": "Police de tout le thème…",
-    "grid": "Grille…"
+    "grid": "Grille…",
+    "imageCheck": "Vérifier les images…"
   },
   "about": {
     "description": "Aperçu des thèmes d’UltraStar Deluxe.",
@@ -256,6 +275,12 @@
     "groupSizePosition": "Taille / Position",
     "keepRatio": "Conserver les proportions",
     "dragHint": "On peut aussi faire glisser l’élément sélectionné dans l’aperçu, ou le déplacer avec les flèches du clavier après un clic dans l’aperçu (Maj : un pas de la grille).",
+    "groupTitle": "Groupe de boutons",
+    "buttonGroup": "Groupe",
+    "buttonGroupNone": "Aucun (toujours visible)",
+    "buttonGroupHint": "Un bouton d’un groupe reste caché tant que le groupe n’est pas sélectionné dans le jeu. Son action ne change pas : elle dépend de son rang dans l’écran.",
+    "groupHide": "Masquer ce groupe",
+    "groupHideHint": "Le jeu ignore Visible pour un groupe : il est sorti de l’écran (X = -1000). Ses boutons restent accessibles au clavier : sortez-les d’abord du groupe (Groupe : Aucun).",
     "tabs": {
       "style": "Style",
       "text": "Texte",
@@ -285,9 +310,10 @@
   "buttonImageImport": {
     "title": "Importer une image de bouton",
     "file": "Fichier image (.png)",
-    "help": "L'image PNG est copiée dans le dossier du skin, puis utilisée par cet élément seulement. La transparence est conservée.",
+    "help": "L'image PNG est copiée dans le dossier du skin, puis utilisée par cet élément seulement. La transparence est conservée. Une image du même nom est remplacée ; l'ancienne est sauvegardée.",
     "done": "Image « {file} » importée pour {section}. Clique sur Enregistrer pour écrire la modification.",
-    "reused": "Image « {file} » déjà présente dans le dossier du skin : elle est réutilisée pour {section}. Clique sur Enregistrer pour écrire la modification."
+    "reused": "Image « {file} » déjà présente dans le dossier du skin : elle est réutilisée pour {section}. Clique sur Enregistrer pour écrire la modification.",
+    "replaced": "Image « {file} » remplacée pour {section} (ancienne version sauvegardée). Clique sur Enregistrer pour écrire la modification."
   },
   "fonts": {
     "importOpen": "Importer une police…",
@@ -312,8 +338,25 @@
   },
   "themePanel": {
     "colors": "Couleurs",
+    "icons": "Icônes",
     "fonts": "Polices du jeu",
     "fontApply": "Police de tout le thème"
+  },
+  "icons": {
+    "hint": "Une icône est partagée par plusieurs écrans : la changer ici la change sur tous. Le choix est écrit dans le skin.",
+    "uses": "Affichée par {n} élément(s) : {screens}",
+    "unused": "Affichée par aucun écran du thème (certaines sont dessinées par le code du jeu).",
+    "missing": "(absente du skin)",
+    "image": "Image de {name}",
+    "import": "Importer une image…",
+    "overridden": "Éléments avec leur propre image, qui ne suivent pas cette icône : {names}",
+    "revert": "Revenir à l’icône commune",
+    "imported": "Image importée : {file}",
+    "reused": "Cette image était déjà là : {file}",
+    "replaced": "Image remplacée : {file} (l’ancienne est dans les sauvegardes).",
+    "none": "Ce skin n’a aucune icône.",
+    "noTheme": "Ouvrez un thème pour voir ses icônes.",
+    "others": "Autres icônes du skin, affichées par aucun écran du thème ({n})"
   },
   "colorSets": {
     "source": "Partir de…",
@@ -379,8 +422,47 @@
     "copied": "Le thème « {theme} » a été copié dans le dossier des thèmes du jeu.",
     "replaced": "Le thème « {theme} » a été remplacé dans le dossier des thèmes du jeu (ancienne version sauvegardée).",
     "added": "Images d'un autre thème, ajoutées à côté :",
-    "missing": "Images introuvables (le jeu ne les affichera pas) :",
+    "missing": "Images introuvables :",
     "restart": "Relance UltraStar Deluxe, puis choisis le thème dans Options → Thèmes.",
-    "readOnly": "Seul un thème du dossier de travail peut être copié : le jeu voit déjà ses propres thèmes."
+    "readOnly": "Seul un thème du dossier de travail peut être copié : le jeu voit déjà ses propres thèmes.",
+    "harmless": "sans effet"
+  },
+  "imageCheck": {
+    "title": "Images du thème",
+    "hint": "Version enregistrée du thème.",
+    "fix": "À corriger ({n}) : le jeu n'affichera pas ces images",
+    "harmless": "Sans effet ({n}) : rien ne les utilise",
+    "allFound": "Toutes les images sont trouvées.",
+    "undeclared": "absente du skin",
+    "skin": "Skin {name}"
+  },
+  "gameScreens": {
+    "all": "Tous les écrans",
+    "loading": "Chargement",
+    "main": "Menu principal",
+    "name": "Noms des joueurs",
+    "songSelection": "Choix des chansons",
+    "sing": "Chant",
+    "score": "Score",
+    "highScores": "Meilleurs scores",
+    "options": "Options",
+    "optionsSub": "Sous-écrans d'options",
+    "stats": "Statistiques",
+    "about": "À propos",
+    "jukebox": "Jukebox",
+    "jukeboxPlaylist": "Jukebox : playlist",
+    "editor": "Éditeur",
+    "party": "Mode Fête",
+    "partyTournament": "Tournoi",
+    "popupCheck": "Fenêtre de question",
+    "popupError": "Fenêtre d'erreur",
+    "popupSearch": "Recherche",
+    "popupSongMenu": "Menu de la chanson",
+    "popupPause": "Pause",
+    "popupHelp": "Aide",
+    "popupInsertUser": "Nouvel utilisateur",
+    "popupSendScore": "Envoi du score",
+    "popupScoreDownload": "Téléchargement des scores",
+    "other": "Autre"
   }
 }

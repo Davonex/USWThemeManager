@@ -32,6 +32,8 @@ const DEFAULTS = {
   TypeSBG: () => 'Plain',
   SBGW: () => '400',
   TextSize: () => '30',
+  // Bouton hors de tout groupe.
+  Parent: () => '0',
 };
 
 /**

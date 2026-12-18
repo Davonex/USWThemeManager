@@ -80,11 +80,15 @@ function encodeOrFail(text, encoding) {
  * @property {(skin: import('./themeLibrary.js').SkinEntry,
  *   screen: import('../parsers/screenBackground.js').ScreenId, name: string,
  *   bytes: Uint8Array) => Promise<{ value: string, width: number, height: number,
- *   reused: boolean, warnings: string[] }>} importBackground
+ *   reused: boolean, replaced: boolean, warnings: string[] }>} importBackground
  * @property {(skin: import('./themeLibrary.js').SkinEntry,
  *   screen: import('../parsers/screenBackground.js').ScreenId, name: string,
  *   bytes: Uint8Array) => Promise<{ value: string, width: number, height: number,
- *   reused: boolean }>} importButtonImage
+ *   reused: boolean, replaced: boolean }>} importButtonImage
+ *   Un fichier de même nom au contenu différent est remplacé, après sauvegarde datée.
+ * @property {(skin: import('./themeLibrary.js').SkinEntry, name: string,
+ *   bytes: Uint8Array) => Promise<{ value: string, width: number, height: number,
+ *   reused: boolean, replaced: boolean }>} importIcon  Icône `[icon]<nom>.png`, mêmes règles.
  */
 
 /**
@@ -179,43 +183,79 @@ export function createThemeWriter({ library, themesDir, backupDir, now = () => n
     },
 
     async importBackground(skin, screen, name, bytes) {
-      const { value, info, reused } = await importImage(skin, name, bytes, (format) =>
-        backgroundFileName(screen, name, format),
+      // Fond : un nom déjà pris est refusé (le nom vient du fichier choisi, pas de l'élément).
+      const { value, info, reused, replaced } = await importImage(
+        skin,
+        name,
+        bytes,
+        (format) => backgroundFileName(screen, name, format),
+        'refuse',
       );
       return {
         value,
         width: info.width,
         height: info.height,
         reused,
+        replaced,
         warnings: backgroundWarnings(info),
       };
     },
 
     async importButtonImage(skin, screen, name, bytes) {
-      const { value, info, reused } = await importImage(skin, name, bytes, (format) => {
-        // PNG seulement : transparence des boutons, et seules images proposées dans la liste.
-        if (format !== 'png') throw new ThemeWriteError('PNG_REQUIRED', 400, 'Not a PNG image');
-        return buttonImageFileName(screen, name);
-      });
-      return { value, width: info.width, height: info.height, reused };
+      // Image d'élément : le nom vient de l'élément (« [options]ButtonGameImg.png ») ; une
+      // nouvelle image pour le même élément remplace l'ancienne, gardée dans les sauvegardes.
+      return importPng(skin, name, bytes, buttonImageFileName(screen, name));
+    },
+
+    async importIcon(skin, name, bytes) {
+      // Icône partagée (Thème → Icônes) : préfixe « [icon] » des icônes de Modern.
+      return importPng(skin, name, bytes, `[icon]${name}.png`);
     },
   };
+
+  /**
+   * Image PNG d'élément ou d'icône : un fichier de même nom au contenu différent est
+   * remplacé, après sauvegarde dans BACKUP_DIR/<date>/<dossier du skin>/.
+   * @param {import('./themeLibrary.js').SkinEntry} skin
+   * @param {string} name
+   * @param {Uint8Array} bytes
+   * @param {string} fileName
+   */
+  async function importPng(skin, name, bytes, fileName) {
+    const { value, info, reused, replaced } = await importImage(
+      skin,
+      name,
+      bytes,
+      (format) => {
+        // PNG seulement : transparence, et seules images proposées dans la liste.
+        if (format !== 'png') {
+          throw new ThemeWriteError('PNG_REQUIRED', 400, 'Not a PNG image');
+        }
+        return fileName;
+      },
+      (target) => backup(target, path.basename(skin.dir)),
+    );
+    return { value, width: info.width, height: info.height, reused, replaced };
+  }
 }
 
 /**
- * Copie une image importée dans le dossier du skin, sans jamais remplacer un fichier.
+ * Copie une image importée dans le dossier du skin.
  * Ordre des contrôles : droits, taille, contenu, nom, puis existence du fichier.
  * Un fichier de même nom et de contenu identique est réutilisé (`reused`) : réimporter la même
- * image n'est pas une erreur.
+ * image n'est pas une erreur. Contenu différent : refusé (`'refuse'`), ou remplacé après
+ * l'appel de `onExisting` (sauvegarde), `replaced` vaut alors true.
  * @param {import('./themeLibrary.js').SkinEntry} skin
  * @param {string} name  Nom choisi, sans préfixe ni extension.
  * @param {Uint8Array} bytes
  * @param {(format: 'png' | 'jpeg') => string} fileNameOf  Nom du fichier créé (peut refuser
  *   le format en levant une ThemeWriteError).
+ * @param {'refuse' | ((target: string) => Promise<void>)} onExisting  Fichier de même nom au
+ *   contenu différent : refus, ou fonction appelée avant de le remplacer (sauvegarde).
  * @returns {Promise<{ value: string, info: import('../parsers/imageFile.js').ImageInfo,
- *   reused: boolean }>}
+ *   reused: boolean, replaced: boolean }>}
  */
-async function importImage(skin, name, bytes, fileNameOf) {
+async function importImage(skin, name, bytes, fileNameOf, onExisting) {
   if (!skin.isWritable) {
     throw new ThemeWriteError('THEME_READ_ONLY', 403, 'Skin is outside THEMES_DIR');
   }
@@ -230,13 +270,18 @@ async function importImage(skin, name, bytes, fileNameOf) {
   const value = fileNameOf(info.format);
   const target = resolveInside(skin.dir, value);
   if (!target) throw new ThemeWriteError('INVALID_FILE_NAME', 400, 'Invalid file name');
-  // Jamais d'écrasement : pas de sauvegarde à faire, rien n'est remplacé.
-  if (await exists(target)) {
-    if (Buffer.compare(await readFile(target), bytes) === 0) return { value, info, reused: true };
-    throw new ThemeWriteError('BACKGROUND_EXISTS', 409, 'A file with this name exists');
+  const isPresent = await exists(target);
+  if (isPresent) {
+    if (Buffer.compare(await readFile(target), bytes) === 0) {
+      return { value, info, reused: true, replaced: false };
+    }
+    if (onExisting === 'refuse') {
+      throw new ThemeWriteError('BACKGROUND_EXISTS', 409, 'A file with this name exists');
+    }
+    await onExisting(target);
   }
   await writeAtomic(target, bytes);
-  return { value, info, reused: false };
+  return { value, info, reused: false, replaced: isPresent };
 }
 
 /**

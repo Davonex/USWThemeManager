@@ -1,12 +1,12 @@
 // @ts-check
 /**
- * Panneau du menu Thème : Couleurs, Polices du jeu, Police de tout le thème. Offcanvas
+ * Panneau du menu Thème : Couleurs, Icônes, Polices du jeu, Police de tout le thème. Offcanvas
  * Bootstrap sans voile, à droite : l'aperçu reste visible et suit les réglages.
  * @module themePanel
  */
 import { t } from './i18n.js';
 
-/** @typedef {'colors' | 'fonts' | 'fontApply'} ThemePanelName */
+/** @typedef {'colors' | 'icons' | 'fonts' | 'fontApply'} ThemePanelName */
 
 /**
  * @param {HTMLElement} element  Offcanvas `#theme-panel` et ses blocs `[data-theme-panel]`.

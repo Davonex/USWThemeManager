@@ -205,6 +205,14 @@ export function createThemeSelectors({ theme, skin, color, lang }, onChange, bef
     },
     current,
     /**
+     * Nombre de skins d'un thème (ils partagent le dossier du thème).
+     * @param {string} name
+     * @returns {number}
+     */
+    skinCount(name) {
+      return themes.find((entry) => entry.name === name)?.skins.length ?? 0;
+    },
+    /**
      * Bouton « Ouvrir » : applique le thème et le skin choisis dans les listes, après la
      * question sur les modifications en attente.
      * @returns {Promise<boolean>} false : changement refusé, les listes reviennent au choix

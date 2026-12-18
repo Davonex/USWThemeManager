@@ -25,6 +25,11 @@ const DEFAULT_REFLECTION_SPACING = 15;
  * @property {(id: string) => string} translate  Textes du jeu (fichier de langue).
  * @property {Set<string>} [usedColors]  Rempli avec les noms de couleurs réellement utilisés.
  * @property {unknown} [rating]  Écran Score : note à montrer (0 à 7, voir ratingIndex).
+ * @property {unknown} [players]  Écran Score : nombre de joueurs (1, 2, 3, 4 ou 6, voir
+ *   playerCount).
+ * @property {unknown} [group]  Menu principal : groupe de boutons montré ouvert (voir openGroup).
+ * @property {import('./helpFile.js').HelpEntry | null} [help]  Popup Aide : aide du menu
+ *   principal (ID_001) dans la langue du jeu.
  */
 
 /**
@@ -251,7 +256,8 @@ export function readButton(context, name) {
     fadeTexture: readInherited(list, 'FadeTex'),
     fadeTexturePosition:
       fadeTexturePosition >= 0 && fadeTexturePosition <= 4 ? fadeTexturePosition : 0,
-    parent: readInheritedInteger(list, 'Parent', 0),
+    // Section absente ou désactivée : hors de tout groupe (TTheme.ThemeLoadButton).
+    parent: state.exists && state.isEnabled ? readInheritedInteger(list, 'Parent', 0) : 0,
     texts,
   };
 }

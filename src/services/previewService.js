@@ -4,15 +4,28 @@
  * thème, un skin et une teinte donnés.
  * @module services/previewService
  */
+import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { colorSignature } from '../parsers/colorSet.js';
 import { buildColorTable, toBytes } from '../parsers/colorTable.js';
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
 import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackground.js';
 import { buildErrorPopupScene, ERROR_DIALOG_SECTION } from '../parsers/screens/errorPopup.js';
+import { buildHelpPopupScene } from '../parsers/screens/helpPopup.js';
 import { buildLoadingScene } from '../parsers/screens/loadingScreen.js';
-import { buildMainScene } from '../parsers/screens/mainScreen.js';
+import {
+  buildMainScene,
+  buttonGroupWarnings,
+  HIDDEN_GROUP_X,
+  mainGroups,
+} from '../parsers/screens/mainScreen.js';
+import { buildNameScene } from '../parsers/screens/nameScreen.js';
 import { buildOptionsScene } from '../parsers/screens/optionsScreen.js';
+import {
+  buildPartyOptionsScene,
+  buildPartyPlayerScene,
+  buildPartyRoundsScene,
+} from '../parsers/screens/partyScreens.js';
 import { buildPausePopupScene } from '../parsers/screens/pausePopup.js';
 import { buildQuitPopupScene, dialogTexture } from '../parsers/screens/quitPopup.js';
 import { buildScoreScene, RATING_LEVELS } from '../parsers/screens/scoreScreen.js';
@@ -24,7 +37,17 @@ import {
   SONG_MENU_MODES,
 } from '../parsers/screens/songMenuPopup.js';
 import { buildSongScene } from '../parsers/screens/songScreen.js';
-import { createSectionResolver, readInherited } from '../parsers/sectionResolver.js';
+import {
+  buildTournamentOptionsScene,
+  buildTournamentPlayerScene,
+  buildTournamentRoundsScene,
+  buildTournamentWinScene,
+} from '../parsers/screens/tournamentScreens.js';
+import {
+  createSectionResolver,
+  readInherited,
+  readInheritedInteger,
+} from '../parsers/sectionResolver.js';
 import { parseSkin, SKIN_COLOR_NAMES, textureFile } from '../parsers/skinFile.js';
 import { applyEdits } from '../parsers/themeEdits.js';
 import { themeWarning } from '../parsers/themeWarning.js';
@@ -37,9 +60,20 @@ const PALETTE_NAMES = Object.freeze(['ColorDark', 'ColorLight', 'ColorLightest']
 /** Écrans dessinés élément par élément. */
 const SCENE_BUILDERS = Object.freeze({
   loading: buildLoadingScene,
-  main: buildMainScene,
+  // Groupe de boutons montré ouvert : seulement sur cet écran (pas sous « Quitter »).
+  main: (/** @type {import('../parsers/menuElements.js').ThemeContext} */ context) =>
+    buildMainScene(context, /** @type {number} */ (context.group ?? 0)),
+  name: buildNameScene,
+  partyOptions: buildPartyOptionsScene,
+  partyPlayer: buildPartyPlayerScene,
+  partyRounds: buildPartyRoundsScene,
+  tournamentPlayer: buildTournamentPlayerScene,
+  tournamentOptions: buildTournamentOptionsScene,
+  tournamentRounds: buildTournamentRoundsScene,
+  tournamentWin: buildTournamentWinScene,
   options: buildOptionsScene,
   quit: buildQuitPopupScene,
+  help: buildHelpPopupScene,
   song: buildSongScene,
   sing: buildSingScene,
   score: buildScoreScene,
@@ -89,6 +123,13 @@ const SCENE_BUILDERS = Object.freeze({
  * @property {[number, number, number]} tint
  * @property {number} alpha
  * @property {ScenePrimitive[] | null} elements  null : écran pas encore dessiné en détail.
+ * @property {GroupPreview[]} [groups]  Menu principal : groupes de boutons (« Outils »).
+ */
+
+/**
+ * Groupe de boutons, avec la position X à remettre quand on ne le masque plus : celle du
+ * thème enregistré, sinon celle de son BaseTheme, si elle est dans l'écran ; sinon 0.
+ * @typedef {import('../parsers/screens/mainScreen.js').ButtonGroup & { restoreX: number }} GroupPreview
  */
 
 /**
@@ -131,8 +172,10 @@ export const textureUrl = (theme, skin, texture) =>
  *   enregistrées, appliquées au texte du fichier comme le ferait l'enregistrement.
  * @param {import('../parsers/themeEdits.js').ThemeEdits} [skinEdits]  Idem pour le skin
  *   (fonds dans [Textures]).
- * @param {{ rating?: unknown }} [options]  `rating` : note montrée par l'écran Score (0 à 7,
- *   sinon la note par défaut).
+ * @param {{ rating?: unknown, players?: unknown, group?: unknown, help?: import('../parsers/helpFile.js').HelpEntry | null }} [options]
+ *   Écran Score : `rating` = note montrée (0 à 7, sinon la note par défaut), `players` =
+ *   nombre de joueurs (1, 2, 3, 4 ou 6, sinon 1). Menu principal : `group` = groupe de
+ *   boutons montré ouvert (sinon aucun). Popup Aide : `help` = texte d'aide.
  * @returns {Promise<ThemePreview>}
  */
 export async function buildPreview(
@@ -169,6 +212,9 @@ export async function buildPreview(
     translate,
     usedColors,
     rating: options.rating,
+    players: options.players,
+    group: options.group,
+    help: options.help ?? null,
   };
   // Textes de bouton masqués (Text vide) : valeur à remettre, lue dans les fichiers enregistrés.
   const savedResolver = createSectionResolver(theme.ini, base?.ini ?? null);
@@ -177,6 +223,17 @@ export async function buildPreview(
   const restoreText = (section) =>
     readInherited(savedResolver.sectionList(section), 'Text') ||
     (baseResolver ? readInherited(baseResolver.sectionList(section), 'Text') : '');
+  /**
+   * X d'un groupe de boutons à remettre quand on ne le masque plus.
+   * @param {string} section
+   */
+  const restoreGroupX = (section) => {
+    const visibleX = [savedResolver, baseResolver].flatMap((source) => {
+      const value = source ? readInheritedInteger(source.sectionList(section), 'X', 0) : null;
+      return value !== null && value > HIDDEN_GROUP_X ? [value] : [];
+    });
+    return visibleX[0] ?? 0;
+  };
   /** @param {import('../parsers/drawList.js').EditableImage} info @returns {EditablePreview} */
   const describeEditable = (info) => ({
     ...info,
@@ -206,6 +263,10 @@ export async function buildPreview(
     const file = background.texture ? textureFile(skin.skin, background.texture) : null;
     screens[screen] = { ...background, file, url, elements };
   }
+  screens.main.groups = mainGroups(context).map((group) => ({
+    ...group,
+    restoreX: restoreGroupX(group.section),
+  }));
   // Fond des fenêtres : texture du skin, modifiable comme un fond. Celle de « Erreur » vient
   // de [CheckPopupStatic1] dans Modern : même image que la fenêtre de question.
   /** @type {[keyof typeof SCREEN_SECTIONS, string, 'question' | 'search' | 'songMenu'][]} */
@@ -249,7 +310,7 @@ export async function buildPreview(
     skinVersion: skin.mtimeMs,
     screens,
     scoreRatings: RATING_LEVELS.map(([, textId]) => translate(textId)),
-    warnings: uniqueWarnings([...warnings, ...resolver.warnings]),
+    warnings: uniqueWarnings([...warnings, ...resolver.warnings, ...buttonGroupWarnings(context)]),
   };
 }
 
@@ -332,19 +393,23 @@ async function resolveTextureUrl(library, theme, skin, texture, warnings) {
     warnings.push(themeWarning('VIDEO_TEXTURE', 'Video texture not previewed', { texture, file }));
     return null;
   }
-  if (!(await library.locateTexture(skin, file))) {
+  const located = await library.locateTexture(skin, file);
+  if (!located) {
     warnings.push(
       themeWarning('TEXTURE_FILE_NOT_FOUND', 'Texture file not found', { texture, file }),
     );
     return null;
   }
   const url = textureUrl(theme.header.name, skin.name, texture);
+  // &t= : date du fichier image. Une image remplacée sous le même nom (import d'une image
+  // d'élément) change d'adresse, sinon le navigateur garderait l'ancienne en mémoire.
+  const imageDate = `t=${Math.round((await stat(located)).mtimeMs)}`;
   // Fond changé dans l'éditeur, pas encore enregistré : l'image est désignée par son fichier.
   const savedSkin = library.findSkin(theme, skin.name) ?? skin;
   if (textureFile(savedSkin.skin, texture) !== file) {
-    return `${url}?file=${encodeURIComponent(file)}`;
+    return `${url}?file=${encodeURIComponent(file)}&${imageDate}`;
   }
   // ?v= : date du skin. Après un enregistrement l'adresse change, sinon le navigateur
   // garderait l'ancienne image en mémoire.
-  return `${url}?v=${Math.round(savedSkin.mtimeMs)}`;
+  return `${url}?v=${Math.round(savedSkin.mtimeMs)}&${imageDate}`;
 }

@@ -17,6 +17,7 @@ import { copyFile, cp, mkdir, readFile, rename, rm, stat } from 'node:fs/promise
 import path from 'node:path';
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
 import { decodeText } from '../parsers/textEncoding.js';
+import { textureUses, verdictFor } from '../parsers/textureUsage.js';
 import { backupStamp, writeAtomic } from '../utils/fileWrite.js';
 import { resolveInside } from '../utils/safePath.js';
 import { ThemeWriteError } from './themeWriter.js';
@@ -40,7 +41,17 @@ async function exists(file) {
  * @property {string} theme  Nom du fichier du thème copié, sans « .ini ».
  * @property {boolean} replaced  Un thème du même nom a été remplacé (et sauvegardé).
  * @property {string[]} addedImages  Images « ../… » ajoutées à côté du thème copié.
- * @property {string[]} missingImages  Images « ../… » introuvables (ou hors des dossiers).
+ * @property {MissingImage[]} missingImages  Images « ../… » introuvables (ou hors des
+ *   dossiers), triées par fichier.
+ */
+
+/**
+ * Image introuvable et sa gravité : « fix » si un élément du thème ou le code du jeu
+ * l'utilise (parsers/textureUsage.js).
+ * @typedef {object} MissingImage
+ * @property {string} file  Chemin écrit dans le skin.
+ * @property {import('../parsers/textureUsage.js').ImageVerdict} verdict
+ * @property {import('../parsers/textureUsage.js').TextureUse[]} uses
  */
 
 /**
@@ -125,7 +136,7 @@ export function createGameDeploy({ library, gameThemesDir, backupDir, now = () =
       await backup(themeTarget);
       await writeAtomic(themeTarget, await readFile(theme.file));
 
-      const { addedImages, missingImages } = await addParentImages(skins, themeRoot);
+      const { addedImages, missingImages } = await addParentImages(theme, skins, themeRoot);
       return {
         theme: themeFileName.replace(/\.ini$/i, ''),
         replaced: isPresent,
@@ -137,30 +148,34 @@ export function createGameDeploy({ library, gameThemesDir, backupDir, now = () =
 
   /**
    * Images « ../… » des skins copiés : ajoutées dans le dossier du jeu si elles n'y sont pas.
+   * @param {import('./themeLibrary.js').ThemeEntry} theme
    * @param {import('./themeLibrary.js').SkinEntry[]} skins
    * @param {string} themeRoot
    */
-  async function addParentImages(skins, themeRoot) {
+  async function addParentImages(theme, skins, themeRoot) {
     const root = /** @type {string} */ (gameThemesDir);
     /** @type {Set<string>} */
     const added = new Set();
-    /** @type {Set<string>} */
-    const missing = new Set();
+    /** @type {Map<string, string[]>} Fichier introuvable → noms de texture qui le désignent. */
+    const missing = new Map();
+    /** @param {string} file @param {string} texture */
+    const addMissing = (file, texture) =>
+      missing.set(file, [...(missing.get(file) ?? []), texture]);
     for (const skin of skins) {
       const { text } = decodeText(await readFile(skin.file));
-      for (const { value } of sectionEntries(parseIni(text), 'Textures')) {
+      for (const { key, value } of sectionEntries(parseIni(text), 'Textures')) {
         if (!PARENT_PREFIX.test(value)) continue;
         const relative = path.join(path.relative(themeRoot, skin.dir), value);
         const target = resolveInside(root, relative);
         // Chemin qui sort du dossier des thèmes : jamais suivi.
         if (!target) {
-          missing.add(value);
+          addMissing(value, key);
           continue;
         }
         if (await exists(target)) continue;
         const source = await library.locateTexture(skin, value);
         if (!source) {
-          missing.add(value);
+          addMissing(value, key);
           continue;
         }
         await mkdir(path.dirname(target), { recursive: true });
@@ -168,6 +183,12 @@ export function createGameDeploy({ library, gameThemesDir, backupDir, now = () =
         added.add(path.relative(root, target).replaceAll('\\', '/'));
       }
     }
-    return { addedImages: [...added].sort(), missingImages: [...missing].sort() };
+    const { baseTheme } = theme.header;
+    const baseIni = baseTheme ? (library.findTheme(baseTheme)?.ini ?? null) : null;
+    const uses = textureUses(theme.ini, baseIni);
+    const missingImages = [...missing.keys()]
+      .sort()
+      .map((file) => ({ file, ...verdictFor(missing.get(file) ?? [], uses) }));
+    return { addedImages: [...added].sort(), missingImages };
   }
 }
