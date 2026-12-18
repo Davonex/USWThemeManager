@@ -18,6 +18,14 @@ Inherits = OptionsButtonGraphics
 `);
 
 describe('pinnedEdit', () => {
+  it('Visible : les boutons qui en héritaient restent visibles (valeur par défaut 1)', () => {
+    assert.deepEqual(pinnedEdit(BASE, null, 'OptionsButtonGame', 'Visible', '0'), {
+      OptionsButtonGame: { Visible: '0' },
+      OptionsButtonGraphics: { Visible: '1' },
+      OptionsButtonSound: { Visible: '1' },
+    });
+  });
+
   it('les sections qui héritaient de la clé gardent leur valeur (une fois par branche)', () => {
     assert.deepEqual(pinnedEdit(BASE, null, 'OptionsButtonGame', 'Tex', 'OptionsButtonGameImg'), {
       OptionsButtonGame: { Tex: 'OptionsButtonGameImg' },

@@ -65,6 +65,33 @@ describe('buildPreview', () => {
     assert.deepEqual(pictures, ['Rating_3', 'Rating_2']);
   });
 
+  it('éléments masqués : ajoutés à la fin, marqués hidden, sans changer le reste', async () => {
+    const theme = /** @type {any} */ (library.findTheme('NouvelAn'));
+    /** @param {Record<string, Record<string, string>>} edits */
+    const main = async (edits) =>
+      (
+        await buildPreview(
+          library,
+          theme,
+          theme.skins[0],
+          skinColorIndex('Brown'),
+          (id) => id,
+          edits,
+        )
+      ).screens.main.elements ?? [];
+    const shown = await main({});
+    const hidden = await main({ MainButtonMulti: { Visible: '0' } });
+    const multi = hidden.filter(
+      (/** @type {any} */ p) =>
+        p.editable?.section === 'MainButtonMulti' || p.section === 'MainButtonMultiText1',
+    );
+    assert.ok(multi.length > 0 && multi.every((/** @type {any} */ p) => p.hidden === true));
+    assert.equal(
+      shown.some((/** @type {any} */ p) => p.hidden),
+      false,
+    );
+  });
+
   it('menu principal : groupe ouvert (options.group) et groupes de l’écran', async () => {
     const theme = /** @type {any} */ (library.findTheme('NouvelAn'));
     /** @param {Record<string, unknown>} options */
@@ -85,6 +112,12 @@ describe('buildPreview', () => {
       screen.elements.some((/** @type {any} */ p) => p.editable?.section === 'MainButtonStats');
     assert.equal(stats(await main({})), false);
     assert.equal(stats(await main({ group: '1' })), true);
+    // Bouton sélectionné : Statistiques (rang 3) ouvre son groupe ; liste des boutons fournie.
+    assert.equal(stats(await main({ button: '3' })), true);
+    assert.deepEqual(
+      (await main({})).buttons?.map((/** @type {any} */ b) => b.section).slice(0, 3),
+      ['MainButtonSolo', 'MainButtonMulti', 'MainButtonJukebox'],
+    );
     // Liste des groupes : seulement pour l'écran qui les dessine (pas sous « Quitter »).
     assert.deepEqual((await main({})).groups, [
       {

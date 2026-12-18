@@ -105,7 +105,9 @@ export const getHealth = () => getJson('/health');
  *   | { kind: 'lyric', x: number, y: number, w: number, h: number, size: number, font: number,
  *     style: number, parts: { text: string, color: [number, number, number] }[] }
  *   | { kind: 'help', title: string, entry: HelpEntry }
- * ) & { under?: boolean }} ScenePrimitive  `under` : élément sous une fenêtre (masquable).
+ * ) & { under?: boolean, hidden?: boolean }} ScenePrimitive  `under` : élément sous une
+ *   fenêtre (masquable) ; `hidden` : élément masqué dans le jeu (Enabled = 0, Visible = 0),
+ *   dessiné estompé seulement si « Montrer les éléments masqués » est coché.
  */
 
 /**
@@ -160,7 +162,18 @@ export const getHealth = () => getJson('/health');
  * @property {number} alpha
  * @property {ScenePrimitive[] | null} elements  null : seul le fond est dessiné.
  * @property {GroupPreview[]} [groups]  Menu principal : groupes de boutons (« Outils »).
+ * @property {MainButtonChoice[]} [buttons]  Menu principal : ses boutons (« Bouton
+ *   sélectionné »).
  */
+
+/**
+ * Bouton du menu principal, dans l'ordre de l'écran.
+ * @typedef {object} MainButtonChoice
+ * @property {number} index  Rang du bouton (0 : Chanter).
+ * @property {string} section
+ * @property {string} label  Sa description dans la langue du jeu.
+ * @property {number} parent  Son groupe (`Parent`, 0 : aucun).
+ * @property {boolean} selectable  Le jeu peut le sélectionner (caché : non).
 
 /**
  * Groupe de boutons du menu principal ([MainButtonCollection<n>]).
@@ -216,17 +229,17 @@ export const getGameLanguages = () => getJson('/languages');
  * @param {string} lang  Langue du jeu ; vide = langue par défaut du serveur.
  * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
  * @param {number} [players]  Nombre de joueurs de l'écran Score (1, 2, 3, 4 ou 6).
- * @param {number} [group]  Menu principal : groupe de boutons montré ouvert (0 : aucun).
+ * @param {number} [button]  Menu principal : bouton montré sélectionné (rang, 0 : Chanter).
  * @returns {Promise<{ data: ThemePreview }>}
  */
-export const getPreview = (theme, skin, color, lang, rating, players, group) => {
+export const getPreview = (theme, skin, color, lang, rating, players, button) => {
   const query = new URLSearchParams({
     skin,
     color,
     ...(lang ? { lang } : {}),
     ...(rating === undefined ? {} : { rating: String(rating) }),
     ...(players === undefined ? {} : { players: String(players) }),
-    ...(group ? { group: String(group) } : {}),
+    ...(button ? { button: String(button) } : {}),
   });
   return getJson(`/themes/${encodeURIComponent(theme)}/preview?${query}`);
 };
@@ -241,7 +254,7 @@ export const getPreview = (theme, skin, color, lang, rating, players, group) => 
  * @param {ThemeEdits} skinEdits  Fonds changés (section Textures du skin).
  * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
  * @param {number} [players]  Nombre de joueurs de l'écran Score (1, 2, 3, 4 ou 6).
- * @param {number} [group]  Menu principal : groupe de boutons montré ouvert (0 : aucun).
+ * @param {number} [button]  Menu principal : bouton montré sélectionné (rang, 0 : Chanter).
  * @returns {Promise<{ data: ThemePreview }>}
  */
 export const getEditedPreview = (
@@ -253,7 +266,7 @@ export const getEditedPreview = (
   skinEdits,
   rating,
   players,
-  group,
+  button,
 ) =>
   sendJson('POST', `/themes/${encodeURIComponent(theme)}/preview`, {
     skin,
@@ -263,7 +276,7 @@ export const getEditedPreview = (
     skinEdits,
     ...(rating === undefined ? {} : { rating }),
     ...(players === undefined ? {} : { players }),
-    ...(group ? { group } : {}),
+    ...(button ? { button } : {}),
   });
 
 /**

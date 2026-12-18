@@ -124,7 +124,9 @@ const FADE_TEXTURE_CUT = 0.9;
 /**
  * Élément dessiné. `under` : élément de l'écran situé sous une fenêtre (menu principal sous
  * « Quitter ») ; l'interface peut le masquer.
- * @typedef {(ImagePrimitive | TextPrimitive | RectPrimitive | LyricPrimitive | HelpPrimitive) & { under?: boolean }} Primitive
+ * `hidden` : élément masqué (`Enabled = 0`, `Visible = 0`), dessiné seulement si l'éditeur
+ * montre les éléments masqués (parsers/hiddenElements.js).
+ * @typedef {(ImagePrimitive | TextPrimitive | RectPrimitive | LyricPrimitive | HelpPrimitive) & { under?: boolean, hidden?: boolean }} Primitive
  */
 
 /**

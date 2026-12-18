@@ -28,8 +28,12 @@ const DEFAULT_REFLECTION_SPACING = 15;
  * @property {unknown} [players]  Écran Score : nombre de joueurs (1, 2, 3, 4 ou 6, voir
  *   playerCount).
  * @property {unknown} [group]  Menu principal : groupe de boutons montré ouvert (voir openGroup).
+ * @property {unknown} [button]  Menu principal : bouton montré sélectionné (voir
+ *   selectedButton).
  * @property {import('./helpFile.js').HelpEntry | null} [help]  Popup Aide : aide du menu
  *   principal (ID_001) dans la langue du jeu.
+ * @property {boolean} [revealHidden]  Boutons cachés (`Visible = 0`) lus comme visibles :
+ *   seconde construction qui trouve les éléments masqués (parsers/hiddenElements.js).
  */
 
 /**
@@ -229,7 +233,11 @@ export function readButton(context, name) {
   const dColorName = readInherited(list, 'DColor');
   return {
     section: name,
-    visible: state.exists && state.isEnabled && readInheritedBoolean(list, 'Visible', true),
+    // Éléments masqués montrés par l'éditeur : `Visible = 0` ignoré (hiddenElements.js).
+    visible:
+      state.exists &&
+      state.isEnabled &&
+      (context.revealHidden === true || readInheritedBoolean(list, 'Visible', true)),
     texture: readInherited(list, 'Tex'),
     type: textureType(readInherited(list, 'Type')),
     x: readInheritedInteger(list, 'X', 0),

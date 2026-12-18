@@ -82,6 +82,8 @@ const PINNED_KEYS = new Set([
   'STColor',
   // Menu principal : groupe de boutons (« Outils »).
   'Parent',
+  // Bouton caché (Visible = 0) ; ceux qui en héritaient restent visibles.
+  'Visible',
 ]);
 
 /** Textes affichés tels quels quand aucun fichier de langue n'est disponible. */
@@ -237,12 +239,14 @@ export function createThemesController(library, languages, fonts, writer, deploy
         edits,
         skinEdits,
         // Écran Score : note et nombre de joueurs ; valeur invalide ou absente = valeur par
-        // défaut (ratingIndex, playerCount). Menu principal : groupe montré ouvert (openGroup,
-        // aucun si invalide). Popup Aide : aide du menu principal (ID_001).
+        // défaut (ratingIndex, playerCount). Menu principal : groupe montré ouvert (openGroup)
+        // ou bouton sélectionné (selectedButton, prioritaire) ; aucun si invalide. Popup Aide :
+        // aide du menu principal (ID_001).
         {
           rating: params.rating,
           players: params.players,
           group: params.group,
+          button: params.button,
           help: await languages.help(lang ?? DEFAULT_GAME_LANGUAGE, HELP_MAIN_MENU),
         },
       );

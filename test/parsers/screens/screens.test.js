@@ -107,6 +107,46 @@ describe('menu principal', () => {
     assert.deepEqual(summary(buildMainScene(modern, 7)), summary(buildMainScene(modern)));
   });
 
+  it('bouton sélectionné : sa description ; un bouton d’un groupe ouvre ce groupe', async () => {
+    const context = await createThemeContext();
+    const multi = buildMainScene(context, 0, '1');
+    assert.ok(multi.some((p) => p.kind === 'text' && p.text === 'SING_MULTI_DESC'));
+    assert.equal(
+      multi.some((p) => p.kind === 'image' && p.y === 310),
+      false,
+      'Outils reste fermé',
+    );
+    // Statistiques (rang 3) est dans « Outils » : le groupe s'ouvre, Statistiques sélectionné.
+    assert.deepEqual(summary(buildMainScene(context, 0, 3)), summary(buildMainScene(context, 1)));
+    // Prioritaire sur le groupe ouvert ; valeur invalide : comme sans choix.
+    assert.deepEqual(summary(buildMainScene(context, 1, 0)), summary(buildMainScene(context)));
+    assert.deepEqual(summary(buildMainScene(context, 0, 'x')), summary(buildMainScene(context)));
+  });
+
+  it('mainButtons : les 8 boutons, libellé traduit, groupe, sélectionnable', async () => {
+    const { mainButtons, selectedButton } = await import(
+      '../../../src/parsers/screens/mainScreen.js'
+    );
+    const context = await overridden(
+      '[MainButtonJukebox]\nInherits = MainButtonSolo\nVisible = 0\n',
+    );
+    const buttons = mainButtons(context);
+    assert.equal(buttons.length, 8);
+    assert.deepEqual(buttons[0], {
+      index: 0,
+      section: 'MainButtonSolo',
+      label: 'Chanter',
+      parent: 0,
+      selectable: true,
+    });
+    assert.equal(buttons[2].selectable, false, 'Jukebox caché (Visible = 0)');
+    assert.equal(buttons[3].parent, 1);
+    assert.equal(buttons[3].selectable, true, 'dans un groupe qui existe');
+    assert.equal(selectedButton(2, buttons), null);
+    assert.equal(selectedButton('3', buttons), 3);
+    assert.equal(selectedButton(8, buttons), null);
+  });
+
   it('mainGroups : groupes du thème, libellé traduit, boutons rattachés, masqué', async () => {
     const { mainGroups } = await import('../../../src/parsers/screens/mainScreen.js');
     assert.deepEqual(mainGroups(await createThemeContext()), [

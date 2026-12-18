@@ -122,11 +122,14 @@ possible que si `FONTS_DIR` est en dehors du dossier du jeu.
 - Barre fine sous les menus : **teinte** et **langue des textes du jeu** (changées sans perdre
   les modifications en attente).
 - **À gauche** : les écrans, en trois onglets Écrans / Popups / Fête, et les choix d'aperçu de
-  l'écran affiché (note, joueurs, groupe ouvert).
+  l'écran affiché (note, joueurs, bouton sélectionné du menu principal).
 - **Au centre** : l'aperçu. Un clic sur un élément le sélectionne, un clic dans le vide de
   l'aperçu sélectionne l'**Écran**, un clic autour ou Échap vide la sélection.
-- **Barre d'état** : liste Élément, écran affiché, position de la souris (coordonnées 800×600),
-  nombre d'avertissements (clic pour la liste), zoom.
+- **Barre d'état** : liste Élément, _Montrer les éléments masqués_, écran affiché, position de
+  la souris (coordonnées 800×600), nombre d'avertissements (clic pour la liste), zoom.
+- **Masquer / afficher** un élément : case _Visible_ de l'onglet Organiser, ou touche Suppr.
+  Rien n'est supprimé : `Visible = 0` pour un bouton, `Enabled = 0` pour une image ou un texte ;
+  recocher _Visible_ le réaffiche.
 - Changer de thème ou de skin avec des modifications en attente demande : Enregistrer /
   Abandonner les modifications / Annuler ; changer d'écran ne le demande que si le fichier du
   thème lui-même a des modifications en attente (les choix du skin, comme les icônes et les

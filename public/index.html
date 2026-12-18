@@ -574,11 +574,13 @@
             <option value="6">6</option>
           </select>
         </div>
-        <!-- Menu principal : groupe de boutons montré ouvert (« Outils »), comme quand on
-             arrive dessus dans le jeu ; rien n'est écrit -->
-        <div id="main-group-field" class="score-rating" hidden>
-          <label class="form-label mb-0" for="main-group" data-i18n="screens.mainGroup">Open group</label>
-          <select id="main-group" class="form-select form-select-sm"></select>
+        <!-- Menu principal : bouton montré sélectionné, comme quand on y navigue au clavier
+             dans le jeu (un bouton d'un groupe ouvre son groupe) ; rien n'est écrit -->
+        <div id="main-button-field" class="score-rating" hidden>
+          <label class="form-label mb-0" for="main-button" data-i18n="screens.mainButton">
+            Selected button
+          </label>
+          <select id="main-button" class="form-select form-select-sm"></select>
         </div>
       </aside>
 
@@ -804,6 +806,18 @@
         <!-- ===== Organiser : position et taille ===== -->
         <div id="edit-tabpanel-arrange" class="prop-tabpanel" role="tabpanel"
           aria-labelledby="edit-tab-arrange" hidden>
+          <!-- Masquer / afficher : Enabled (image fixe, texte) ou Visible (bouton). Jamais
+               supprimé : la section reste dans le thème, on peut la réafficher -->
+          <details id="edit-visible-block" class="prop-group" open data-for="text button static">
+            <summary data-i18n="edit.groupVisible">Display</summary>
+            <div class="prop-body">
+              <label class="show-under form-check">
+                <input id="edit-visible" class="form-check-input" type="checkbox" />
+                <span class="form-check-label" data-i18n="edit.visible">Visible</span>
+              </label>
+              <p id="edit-visible-hint" class="edit-hint"></p>
+            </div>
+          </details>
           <!-- Texte -->
           <details class="prop-group" open data-for="text">
             <summary data-i18n="edit.groupPosition">Position</summary>
@@ -909,6 +923,11 @@
         <label for="edit-element" data-i18n="edit.element">Element</label>
         <select id="edit-element" class="form-select form-select-sm"></select>
       </div>
+      <!-- Éléments masqués (Enabled = 0, Visible = 0) : dessinés estompés, sélectionnables -->
+      <label id="show-hidden-field" class="status-toggle form-check" hidden>
+        <input id="show-hidden" class="form-check-input" type="checkbox" />
+        <span class="form-check-label" data-i18n="edit.showHidden">Show hidden elements</span>
+      </label>
       <span id="status-screen" class="status-item"></span>
       <span id="status-pointer" class="status-item status-pointer"></span>
       <button

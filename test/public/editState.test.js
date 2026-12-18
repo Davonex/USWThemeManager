@@ -12,7 +12,7 @@ import {
   hitAt,
   keepRatio,
   kindOfSelection,
-  openableGroups,
+  mainButtonEntries,
   ownTexture,
   PROPERTY_TABS,
   raiseHits,
@@ -20,6 +20,7 @@ import {
   SCREEN_SELECTION,
   sectionBox,
   themeKey,
+  visibilityKey,
 } from '../../public/js/editState.js';
 
 describe('editState', () => {
@@ -259,9 +260,34 @@ describe('groupes de boutons (menu principal)', () => {
     assert.deepEqual(groupSetting([], 'OptionsButtonGame', 'button', 0), { kind: 'none' });
   });
 
-  it('openableGroups : seulement les groupes qui ont des boutons (les autres ne s’ouvrent pas)', () => {
-    assert.deepEqual(openableGroups(groups), [groups[0]]);
-    assert.deepEqual(openableGroups(undefined), []);
+  it('visibilityKey : Visible (bouton), Enabled (image ou texte numéroté), sinon rien', () => {
+    assert.equal(visibilityKey('MainButtonSolo', 'button', false), 'Visible');
+    assert.equal(visibilityKey('MainStatic3', 'static', false), 'Enabled');
+    assert.equal(visibilityKey('MainText1', 'text', false), 'Enabled');
+    assert.equal(visibilityKey('MainButtonSoloText1', 'text', true), null, 'texte de bouton');
+    assert.equal(visibilityKey('MainTextDescription', 'text', false), null, 'non numéroté');
+    assert.equal(visibilityKey('ScoreStaticRatingPicture1', 'rating', false), null);
+    assert.equal(visibilityKey('SongMenuSelectSlide3', 'selectSlide', false), null);
+  });
+
+  it('mainButtonEntries : boutons dans l’ordre, ceux d’un groupe réunis sous son nom', () => {
+    const button = (/** @type {number} */ index, /** @type {number} */ parent) => ({
+      index,
+      section: `B${index}`,
+      label: `L${index}`,
+      parent,
+      selectable: true,
+    });
+    const buttons = [button(0, 0), button(1, 1), button(2, 0), button(3, 1), button(4, 9)];
+    const entries = mainButtonEntries(buttons, groups);
+    assert.deepEqual(
+      entries.map((entry) =>
+        entry.kind === 'button'
+          ? entry.button.index
+          : `${entry.group.label}:${entry.buttons.map((b) => b.index)}`,
+      ),
+      [0, `${groups[0].label}:1,3`, 2, 4],
+    );
   });
 
   it('HIDDEN_GROUP_X : même valeur que le serveur (mainScreen.js)', async () => {

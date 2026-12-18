@@ -1048,6 +1048,18 @@ html {
   font-size: var(--text-small);
 }
 
+.status-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.status-toggle .form-check-input {
+  margin: 0;
+}
+
 .status-pointer {
   min-width: 7rem;
   font-variant-numeric: tabular-nums;

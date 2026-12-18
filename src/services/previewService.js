@@ -8,6 +8,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { colorSignature } from '../parsers/colorSet.js';
 import { buildColorTable, toBytes } from '../parsers/colorTable.js';
+import { hiddenPrimitives, revealingResolver } from '../parsers/hiddenElements.js';
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
 import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackground.js';
 import { buildErrorPopupScene, ERROR_DIALOG_SECTION } from '../parsers/screens/errorPopup.js';
@@ -17,6 +18,7 @@ import {
   buildMainScene,
   buttonGroupWarnings,
   HIDDEN_GROUP_X,
+  mainButtons,
   mainGroups,
 } from '../parsers/screens/mainScreen.js';
 import { buildNameScene } from '../parsers/screens/nameScreen.js';
@@ -62,7 +64,7 @@ const SCENE_BUILDERS = Object.freeze({
   loading: buildLoadingScene,
   // Groupe de boutons montré ouvert : seulement sur cet écran (pas sous « Quitter »).
   main: (/** @type {import('../parsers/menuElements.js').ThemeContext} */ context) =>
-    buildMainScene(context, /** @type {number} */ (context.group ?? 0)),
+    buildMainScene(context, /** @type {number} */ (context.group ?? 0), context.button),
   name: buildNameScene,
   partyOptions: buildPartyOptionsScene,
   partyPlayer: buildPartyPlayerScene,
@@ -124,6 +126,8 @@ const SCENE_BUILDERS = Object.freeze({
  * @property {number} alpha
  * @property {ScenePrimitive[] | null} elements  null : écran pas encore dessiné en détail.
  * @property {GroupPreview[]} [groups]  Menu principal : groupes de boutons (« Outils »).
+ * @property {import('../parsers/screens/mainScreen.js').MainButtonChoice[]} [buttons]  Menu
+ *   principal : ses boutons, pour la liste « Bouton sélectionné ».
  */
 
 /**
@@ -172,10 +176,11 @@ export const textureUrl = (theme, skin, texture) =>
  *   enregistrées, appliquées au texte du fichier comme le ferait l'enregistrement.
  * @param {import('../parsers/themeEdits.js').ThemeEdits} [skinEdits]  Idem pour le skin
  *   (fonds dans [Textures]).
- * @param {{ rating?: unknown, players?: unknown, group?: unknown, help?: import('../parsers/helpFile.js').HelpEntry | null }} [options]
+ * @param {{ rating?: unknown, players?: unknown, group?: unknown, button?: unknown, help?: import('../parsers/helpFile.js').HelpEntry | null }} [options]
  *   Écran Score : `rating` = note montrée (0 à 7, sinon la note par défaut), `players` =
  *   nombre de joueurs (1, 2, 3, 4 ou 6, sinon 1). Menu principal : `group` = groupe de
- *   boutons montré ouvert (sinon aucun). Popup Aide : `help` = texte d'aide.
+ *   boutons montré ouvert (sinon aucun), `button` = bouton montré sélectionné (prioritaire).
+ *   Popup Aide : `help` = texte d'aide.
  * @returns {Promise<ThemePreview>}
  */
 export async function buildPreview(
@@ -214,8 +219,18 @@ export async function buildPreview(
     rating: options.rating,
     players: options.players,
     group: options.group,
+    button: options.button,
     help: options.help ?? null,
   };
+  // Seconde construction sans rien masquer (Enabled = 0, Visible = 0) : trouve les éléments
+  // masqués. Ses propres couleurs, résolveur et avertissements : rien ne change pour l'aperçu.
+  const revealContext = {
+    ...context,
+    resolver: revealingResolver(createSectionResolver(themeIni, base?.ini ?? null)),
+    revealHidden: true,
+    usedColors: new Set(),
+  };
+  const hiddenTextures = createTextureResolver(library, theme, skin, []);
   // Textes de bouton masqués (Text vide) : valeur à remettre, lue dans les fichiers enregistrés.
   const savedResolver = createSectionResolver(theme.ini, base?.ini ?? null);
   const baseResolver = base ? createSectionResolver(base.ini, null) : null;
@@ -258,7 +273,15 @@ export async function buildPreview(
     const background = readScreenBackground(resolver, screen);
     const url = background.texture ? await textures(background.texture) : null;
     const builder = SCENE_BUILDERS[/** @type {keyof typeof SCENE_BUILDERS} */ (screen)];
-    const elements = builder ? await withUrls(builder(context), textures, describeEditable) : null;
+    // Éléments masqués, ajoutés à la fin (l'éditeur ne les dessine que sur demande).
+    const scene = builder ? builder(context) : null;
+    const hidden = scene && builder ? hiddenPrimitives(scene, builder(revealContext)) : [];
+    const elements = scene
+      ? [
+          ...(await withUrls(scene, textures, describeEditable)),
+          ...(await withUrls(hidden, hiddenTextures, describeEditable)),
+        ]
+      : null;
     // Nom du fichier tel qu'écrit dans le skin (ex. « [bg-main]2026.jpg », « ../Modern/x.jpg »).
     const file = background.texture ? textureFile(skin.skin, background.texture) : null;
     screens[screen] = { ...background, file, url, elements };
@@ -267,6 +290,7 @@ export async function buildPreview(
     ...group,
     restoreX: restoreGroupX(group.section),
   }));
+  screens.main.buttons = mainButtons(context);
   // Fond des fenêtres : texture du skin, modifiable comme un fond. Celle de « Erreur » vient
   // de [CheckPopupStatic1] dans Modern : même image que la fenêtre de question.
   /** @type {[keyof typeof SCREEN_SECTIONS, string, 'question' | 'search' | 'songMenu'][]} */

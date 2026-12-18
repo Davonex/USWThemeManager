@@ -9,6 +9,9 @@
  * L'aperçu peut montrer un groupe « ouvert » (choix d'aperçu, jamais écrit) : le groupe et
  * son premier bouton (`FirstChild`) sélectionnés, ses boutons visibles, comme dans le jeu
  * quand on arrive sur le groupe (TMenu.SetInteraction, TButtonCollection.SetSelect).
+ * Il peut aussi montrer n'importe quel bouton sélectionné (choix d'aperçu « Bouton
+ * sélectionné ») : sa description s'affiche ; un bouton d'un groupe ouvre son groupe, comme
+ * quand on y navigue au clavier.
  * @module parsers/screens/mainScreen
  */
 import { buttonPrimitives, staticPrimitives, textPrimitives } from '../drawList.js';
@@ -81,6 +84,50 @@ export function mainGroups(context) {
 }
 
 /**
+ * @typedef {object} MainButtonChoice
+ * @property {number} index  Rang du bouton dans l'écran (0 : Chanter).
+ * @property {string} section  Ex. « MainButtonMulti ».
+ * @property {string} label  Sa description dans la langue du jeu (« Chanter », « Fête »…).
+ * @property {number} parent  Son groupe (`Parent`, 0 : aucun).
+ * @property {boolean} selectable  Le jeu peut le sélectionner : visible hors groupe, ou
+ *   rattaché à un groupe qui existe (un groupe ouvert montre tous ses boutons).
+ */
+
+/**
+ * Boutons du menu principal, dans l'ordre de l'écran (liste « Bouton sélectionné »).
+ * @param {import('../menuElements.js').ThemeContext} context
+ * @returns {MainButtonChoice[]}
+ */
+export function mainButtons(context) {
+  const groups = mainGroups(context);
+  return MAIN_BUTTONS.map(({ section, description }, index) => {
+    const { parent, visible } = readButton(context, section);
+    return {
+      index,
+      section,
+      label: context.translate(description),
+      parent,
+      selectable: parent === 0 ? visible : groups.some((group) => group.index === parent),
+    };
+  });
+}
+
+/**
+ * Bouton à montrer sélectionné : rang (entier) d'un bouton que le jeu peut sélectionner,
+ * sinon null (rien de choisi : l'écran tel qu'à son ouverture, ou le groupe ouvert).
+ * @param {unknown} value  Paramètre `button` de l'aperçu (texte ou nombre).
+ * @param {MainButtonChoice[]} buttons
+ * @returns {number | null}
+ */
+export function selectedButton(value, buttons) {
+  const index = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
+  if (!Number.isInteger(index)) return null;
+  return buttons.some((button) => button.index === index && button.selectable)
+    ? /** @type {number} */ (index)
+    : null;
+}
+
+/**
  * Groupe à montrer ouvert : numéro (entier) d'un groupe qui a des boutons, sinon 0 (aucun).
  * Un groupe sans bouton ne peut pas être sélectionné dans le jeu.
  * @param {unknown} value  Paramètre `group` de l'aperçu (texte ou nombre).
@@ -144,12 +191,16 @@ function groupSelection(context, buttons, group) {
 /**
  * @param {import('../menuElements.js').ThemeContext} context
  * @param {number} [group]  Groupe montré ouvert (0 : aucun, l'écran tel qu'à son ouverture).
+ * @param {unknown} [button]  Bouton montré sélectionné (rang, voir selectedButton) :
+ *   prioritaire sur `group` ; un bouton d'un groupe ouvre ce groupe.
  * @returns {import('../drawList.js').Primitive[]}
  */
-export function buildMainScene(context, group = 0) {
-  const opened = openGroup(group, mainGroups(context));
+export function buildMainScene(context, group = 0, button = null) {
   const buttons = MAIN_BUTTONS.map(({ section }) => readButton(context, section));
-  const selected = opened ? groupSelection(context, buttons, opened) : SELECTED_BUTTON;
+  const chosen = selectedButton(button, mainButtons(context));
+  const opened = chosen !== null ? buttons[chosen].parent : openGroup(group, mainGroups(context));
+  const selected =
+    chosen !== null ? chosen : opened ? groupSelection(context, buttons, opened) : SELECTED_BUTTON;
   const { description } = MAIN_BUTTONS[selected];
   return [
     // Un groupe n'a pas de parent et reste visible, même si sa section le cache.

@@ -40,6 +40,9 @@ const TEXT_RULES = Object.freeze({
   Fade: { min: 0, max: 1 },
   // Groupe de boutons du menu principal (0 = aucun ; octet dans le jeu).
   Parent: { min: 0, max: 255 },
+  // Masquer : image fixe ou texte désactivé (Enabled = 0), bouton caché (Visible = 0).
+  Enabled: { min: 0, max: 1 },
+  Visible: { min: 0, max: 1 },
   // Image fixe : reflet (booléen), écart du reflet (entier) et opacité (flottant 0 à 1).
   Reflection: { min: 0, max: 1 },
   ReflectionSpacing: { min: 0, max: 2000 },

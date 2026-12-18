@@ -34,6 +34,8 @@ const DEFAULTS = {
   TextSize: () => '30',
   // Bouton hors de tout groupe.
   Parent: () => '0',
+  // Bouton visible.
+  Visible: () => '1',
 };
 
 /**

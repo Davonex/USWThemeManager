@@ -334,12 +334,50 @@ export function groupSetting(groups, section, kind, parent) {
   return group ? { kind: 'group', group } : { kind: 'member', parent };
 }
 
+/** Sections que le jeu lit par numéro et peut désactiver (`Enabled = 0`). */
+const NUMBERED_SECTION = /(?:Static|Text)\d+$/i;
+
 /**
- * Groupes proposés dans la liste « Groupe ouvert » : ceux qui ont des boutons (le jeu ne
- * peut pas sélectionner un groupe vide).
- * @param {import('./api.js').GroupPreview[] | undefined} groups
- * @returns {import('./api.js').GroupPreview[]}
+ * Clé qui masque un élément dans le jeu, ou null s'il ne peut pas l'être :
+ * - bouton : `Visible = 0` (hérité par `Inherits`) ;
+ * - image fixe ou texte numéroté (`MainStatic3`, `MainText1`) : `Enabled = 0` (non hérité ;
+ *   la numérotation continue après une section désactivée) ;
+ * - texte d'un bouton : non (il a son propre réglage « Afficher le texte ») ; autres textes
+ *   et images (lus un par un par le code de l'écran) : non, le jeu ignore `Enabled`.
+ * @param {string} section
+ * @param {SelectionKind} kind
+ * @param {boolean} isButtonText
+ * @returns {'Visible' | 'Enabled' | null}
  */
-export function openableGroups(groups) {
-  return (groups ?? []).filter((group) => group.hasButtons);
+export function visibilityKey(section, kind, isButtonText) {
+  if (kind === 'button') return 'Visible';
+  if ((kind === 'static' || kind === 'text') && !isButtonText && NUMBERED_SECTION.test(section)) {
+    return 'Enabled';
+  }
+  return null;
+}
+
+/**
+ * Liste « Bouton sélectionné » du menu principal : les boutons dans l'ordre de l'écran ; ceux
+ * d'un groupe sont réunis sous le nom du groupe, à la place de son premier bouton.
+ * @param {import('./api.js').MainButtonChoice[]} buttons
+ * @param {import('./api.js').GroupPreview[]} groups
+ * @returns {({ kind: 'button', button: import('./api.js').MainButtonChoice } |
+ *   { kind: 'group', group: import('./api.js').GroupPreview,
+ *     buttons: import('./api.js').MainButtonChoice[] })[]}
+ */
+export function mainButtonEntries(buttons, groups) {
+  /** @type {ReturnType<typeof mainButtonEntries>} */
+  const entries = [];
+  for (const button of buttons) {
+    const group = groups.find((entry) => entry.index === button.parent);
+    if (!group) {
+      entries.push({ kind: 'button', button });
+      continue;
+    }
+    const known = entries.find((entry) => entry.kind === 'group' && entry.group === group);
+    if (known?.kind === 'group') known.buttons.push(button);
+    else entries.push({ kind: 'group', group, buttons: [button] });
+  }
+  return entries;
 }

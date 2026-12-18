@@ -447,6 +447,24 @@ async function fontsReady() {
   ]);
 }
 
+/** Opacité d'un élément masqué dessiné par l'éditeur. */
+const HIDDEN_ALPHA = 0.35;
+
+/**
+ * Pointillés autour d'un élément masqué.
+ * @param {CanvasRenderingContext2D} ctx  Déjà à l'échelle de l'écran USDX.
+ * @param {number} scale
+ * @param {{ x: number, y: number, w: number, h: number }} box
+ */
+function outlineHidden(ctx, scale, box) {
+  ctx.save();
+  ctx.lineWidth = 1.5 / scale;
+  ctx.setLineDash([6 / scale, 4 / scale]);
+  ctx.strokeStyle = 'rgb(255 255 255 / 0.8)';
+  ctx.strokeRect(box.x, box.y, box.w, box.h);
+  ctx.restore();
+}
+
 /**
  * Dessine les primitives par-dessus le contenu actuel du canvas.
  * Les images sont chargées avant de commencer, pour dessiner dans l'ordre exact du jeu.
@@ -476,6 +494,11 @@ export async function drawScene(ctx, scale, primitives, isCurrent) {
   ctx.save();
   ctx.scale(scale, scale);
   for (const primitive of primitives) {
+    // Élément masqué dans le jeu : estompé, entouré de pointillés.
+    if (primitive.hidden) {
+      ctx.save();
+      ctx.globalAlpha *= HIDDEN_ALPHA;
+    }
     try {
       if (primitive.kind === 'image') {
         // Bouton ou image fixe : zone cliquable même si son image est introuvable (non dessinée).
@@ -494,6 +517,11 @@ export async function drawScene(ctx, scale, primitives, isCurrent) {
       }
     } catch (error) {
       console.error(error);
+    }
+    if (primitive.hidden) {
+      ctx.restore();
+      const box = hits.at(-1);
+      if (box) outlineHidden(ctx, scale, box);
     }
   }
   ctx.restore();

@@ -28,8 +28,9 @@
     "showUnder": "Afficher l'écran dessous",
     "scoreRating": "Note affichée",
     "scorePlayers": "Joueurs",
-    "mainGroup": "Groupe ouvert",
-    "mainGroupNone": "Aucun (comme à l’ouverture)",
+    "mainButton": "Bouton sélectionné",
+    "mainButtonFirst": "{label} (à l’ouverture)",
+    "mainButtonHidden": "{label} (caché)",
     "groupScreens": "Écrans",
     "groupPopups": "Popups",
     "groupParty": "Fête",
@@ -288,7 +289,14 @@
     },
     "unsavedTitle": "Enregistrer les modifications ?",
     "unsavedMessage": "Vos modifications ne sont pas enregistrées. Les enregistrer avant de continuer, ou les abandonner ?",
-    "noElement": "(aucun)"
+    "noElement": "(aucun)",
+    "groupVisible": "Affichage",
+    "visible": "Visible",
+    "visibleHintVisible": "Décoché : le bouton est caché dans le jeu (Visible = 0), pour ce bouton seulement. Rien n’est supprimé : recochez pour le réafficher. Touche Suppr : masquer.",
+    "visibleHintEnabled": "Décoché : l’élément est désactivé dans le jeu (Enabled = 0). Rien n’est supprimé : recochez pour le réafficher. Touche Suppr : masquer.",
+    "visibleGroupHint": "Un bouton d’un groupe ne peut pas être caché : le jeu montre tous les boutons du groupe quand il s’ouvre. Sortez-le d’abord du groupe.",
+    "showHidden": "Montrer les éléments masqués",
+    "hiddenSuffix": "(masqué)"
   },
   "backgroundImport": {
     "open": "Importer une image…",

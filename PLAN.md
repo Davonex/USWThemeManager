@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes) ; voir aussi § 8 bis à 8 nonies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné) ; voir aussi § 8 bis à 8 nonies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -381,14 +381,17 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   parsers/pinnedEdits.js ; valeurs par défaut du jeu si la clé n'était définie nulle part).
 - **Groupes de boutons du menu principal** (`[MainButtonCollection<n>]`, ex. « Outils » de
   Modern, qui regroupe Statistiques, Éditeur et Options par `Parent = 1`) :
-  - **Groupe ouvert** (liste sous les écrans, menu principal seulement ; choix d'aperçu,
-    jamais écrit ; paramètre `group` de l'aperçu) : groupe et premier bouton (`FirstChild`,
-    sinon le premier rattaché) sélectionnés, boutons du groupe visibles, description de ce
-    bouton, comme dans le jeu quand on arrive sur le groupe. Seuls les groupes qui ont des
-    boutons s'ouvrent (le jeu ne peut pas sélectionner un groupe vide).
+  - **Bouton sélectionné** (liste sous les écrans, menu principal seulement ; choix d'aperçu,
+    jamais écrit ; paramètre `button` de l'aperçu, rang du bouton) : Chanter, Fête, Jukebox…
+    dans l'ordre de l'écran, ceux d'un groupe réunis sous son nom ; le bouton choisi est
+    sélectionné avec sa description, et un bouton d'un groupe ouvre ce groupe, comme quand on
+    y navigue au clavier. Bouton caché (`Visible = 0`, hors groupe) : grisé « (caché) ».
+    `mainButtons` / `selectedButton` (mainScreen.js). Le paramètre `group` (groupe ouvert,
+    premier bouton `FirstChild`) reste accepté par le serveur.
   - Onglet Organiser d'un bouton : **Groupe** (Aucun / Outils…) écrit `Parent` pour ce seul
     bouton (`pinned-edit` : Éditeur et Options, qui héritent de Statistiques, gardent le leur).
-    Rattaché à un groupe, le bouton n'est visible que groupe ouvert : l'aperçu ouvre ce groupe.
+    Rattaché à un groupe, le bouton n'est visible que groupe ouvert : l'aperçu le montre
+    sélectionné, son groupe ouvert.
     L'action d'un bouton ne dépend pas de son groupe mais de son rang dans l'écran.
   - Groupe sélectionné : **Masquer ce groupe** écrit `X = -1000` (le jeu ignore `Visible`
     pour un groupe : UMenu.AddButtonCollection ne le recopie pas) ; décoché : X du thème
@@ -397,6 +400,22 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   - Avertissements : groupe visible sans bouton ; `Parent` vers un groupe qui n'existe pas.
   - Le bouton sélectionné à l'ouverture reste Chanter (`Interaction := 0` dans
     TScreenMain.Create) : aucune clé de thème ne le change.
+- **Masquer / Afficher** (onglet Organiser, bloc « Affichage », case **Visible** ; touche
+  **Suppr** = masquer) : rien n'est jamais supprimé, la section reste dans le thème.
+  - Bouton : `Visible = 0` pour ce seul bouton (`pinned-edit` : ceux qui en héritent gardent
+    `Visible = 1`). Un bouton d'un groupe ne se masque pas (le jeu montre tous les boutons du
+    groupe ouvert) : case grisée.
+  - Image fixe ou texte numéroté (`…Static<n>`, `…Text<n>`) : `Enabled = 0` (non hérité ; la
+    numérotation continue après une section désactivée). Pas les textes d'un bouton (réglage
+    « Afficher le texte » ci-dessous), ni les sections lues une par une par le code de
+    l'écran (le jeu y ignore `Enabled`).
+  - Aperçu (`parsers/hiddenElements.js`) : chaque écran est construit une seconde fois sans
+    rien masquer (`revealingResolver`, `revealHidden`) ; les éléments qui n'apparaissent que
+    là sont ajoutés à la scène, marqués `hidden`. Liste Élément : « (masqué) ». Case
+    **Montrer les éléments masqués** (barre d'état, seulement si l'écran en a ; cochée en
+    choisissant un élément masqué dans la liste) : dessinés estompés, en pointillés,
+    cliquables.
+  - Un bouton ne change pas d'écran : son action dépend du code de l'écran et de son rang.
 - Texte masqué : `Text =` vide dans `[<Bouton>Text1]`. Pas `Texts = 0` : dans l'écran
   Options, un bouton sans texte reçoit la description du jeu (AddButtonChecked). Réafficher
   remet la valeur du thème enregistré ou de son BaseTheme.

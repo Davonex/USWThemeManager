@@ -19,6 +19,7 @@ import {
   rgbToHex,
   SCREEN_SELECTION,
   themeKey,
+  visibilityKey,
 } from './editState.js';
 import { t } from './i18n.js';
 import { initTabs } from './tabs.js';
@@ -111,6 +112,9 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLElement} groupBlock  Bloc « Groupe de boutons » (menu principal).
  * @property {HTMLElement} groupField  Choix du groupe d'un bouton.
  * @property {HTMLSelectElement} buttonGroup
+ * @property {HTMLElement} visibleBlock  Bloc « Affichage » (masquer / afficher).
+ * @property {HTMLInputElement} visible
+ * @property {HTMLElement} visibleHint
  * @property {HTMLElement} groupHideField  « Masquer ce groupe » (groupe sélectionné).
  * @property {HTMLInputElement} groupHide
  * @property {HTMLElement} colors  Conteneur des couleurs du thème.
@@ -133,6 +137,8 @@ const BUTTON_TYPES = Object.freeze([
  *   d'un bouton masqués (valeur vide) ou réaffichés.
  * @property {(font: number, from: number | null) => void} onFontApply  Changer la police de
  *   tous les textes du thème (from : seulement ceux de cette police, null : tous).
+ * @property {(section: string, key: 'Visible' | 'Enabled', visible: boolean) => void}
+ *   onVisibleChange  Masquer ou réafficher un élément (jamais supprimé).
  */
 
 /**
@@ -277,6 +283,9 @@ export function createEditPanel(el, callbacks) {
   /** Boutons et images fixes de l'écran affiché, par section. */
   /** @type {Map<string, EditablePreview>} */
   const buttonMap = new Map();
+  /** Sections des éléments masqués de l'écran affiché. */
+  /** @type {Set<string>} */
+  const hiddenSections = new Set();
   /** Groupes de boutons de l'écran affiché (menu principal ; vide ailleurs). */
   /** @type {import('./api.js').GroupPreview[]} */
   let shownGroups = [];
@@ -459,6 +468,30 @@ export function createEditPanel(el, callbacks) {
     callbacks.onFontApply(Number(el.fontApplyFont.value), from === '' ? null : Number(from));
   });
   el.element.addEventListener('change', () => callbacks.onSelect(el.element.value || null));
+  el.visible.addEventListener('change', () => {
+    const key = visibleKey();
+    if (selected && key) callbacks.onVisibleChange(selected, key, el.visible.checked);
+  });
+
+  /** Clé qui masque l'élément sélectionné (null : il ne peut pas l'être). */
+  function visibleKey() {
+    if (!selected) return null;
+    return visibilityKey(selected, kindOf(selected), parentOf.has(selected));
+  }
+
+  /**
+   * Bloc « Affichage » de l'élément sélectionné. Un bouton d'un groupe ne se masque pas : le
+   * jeu montre tous les boutons du groupe quand il est ouvert.
+   */
+  function fillVisible() {
+    const key = visibleKey();
+    el.visibleBlock.hidden = key === null;
+    if (!selected || key === null) return;
+    const inGroup = key === 'Visible' && (buttonMap.get(selected)?.parent ?? 0) !== 0;
+    el.visible.checked = !hiddenSections.has(selected);
+    el.visible.disabled = inGroup;
+    el.visibleHint.textContent = t(inGroup ? 'edit.visibleGroupHint' : `edit.visibleHint${key}`);
+  }
   el.parentButton.addEventListener('click', () => {
     if (el.parentButton.value) callbacks.onSelect(el.parentButton.value);
   });
@@ -521,6 +554,8 @@ export function createEditPanel(el, callbacks) {
    */
   function fillElementList(texts, buttons) {
     const sections = new Map();
+    const hiddenSuffix = (/** @type {string} */ section) =>
+      hiddenSections.has(section) ? ` ${t('edit.hiddenSuffix')}` : '';
     /** Boutons et images : type d'abord (« (bouton) OptionsButtonGame »), le nom reste lisible. */
     const kinds = new Map();
     for (const button of buttons) {
@@ -537,11 +572,12 @@ export function createEditPanel(el, callbacks) {
       { value: SCREEN_SELECTION, label: t('edit.screenElement') },
       ...[...sections].map(([section, text]) => ({
         value: section,
-        label: kinds.has(section)
-          ? `${kinds.get(section)} ${section}`
-          : text
-            ? `${section} — ${text}`
-            : section,
+        label:
+          (kinds.has(section)
+            ? `${kinds.get(section)} ${section}`
+            : text
+              ? `${section} — ${text}`
+              : section) + hiddenSuffix(section),
       })),
     ]);
     el.element.value =
@@ -918,6 +954,22 @@ export function createEditPanel(el, callbacks) {
       selected = section;
     },
     /**
+     * Élément masqué dans le jeu (dessiné seulement avec « Montrer les éléments masqués »).
+     * @param {string} section
+     */
+    isHidden: (section) => hiddenSections.has(section),
+    /**
+     * Touche Suppr : masque l'élément sélectionné s'il peut l'être (comme décocher Visible).
+     * @returns {boolean} true : masqué.
+     */
+    hideSelected() {
+      const key = visibleKey();
+      if (!selected || !key || el.visible.disabled || hiddenSections.has(selected)) return false;
+      el.visible.checked = false;
+      callbacks.onVisibleChange(selected, key, false);
+      return true;
+    },
+    /**
      * Met le panneau à jour avec l'aperçu courant.
      * @param {import('./api.js').ThemePreview} preview
      * @param {import('./api.js').ScenePrimitive[]} elements  Éléments de l'écran affiché.
@@ -943,6 +995,16 @@ export function createEditPanel(el, callbacks) {
         elements.filter((element) => element.kind === 'text' && element.section)
       );
       shownTexts = texts;
+      hiddenSections.clear();
+      for (const element of elements) {
+        const section =
+          element.kind === 'image'
+            ? element.editable?.section
+            : element.kind === 'text'
+              ? element.section
+              : null;
+        if (element.hidden && section) hiddenSections.add(section);
+      }
       buttonMap.clear();
       for (const element of elements) {
         if (element.kind === 'image' && element.editable) {
@@ -976,6 +1038,7 @@ export function createEditPanel(el, callbacks) {
       currentTab = chooseTab(currentTab, kind);
       tabs.select(currentTab);
       fillElementList(texts, buttons);
+      fillVisible();
       fillFields(texts.find((text) => text.section === selected) ?? null, preview);
       const shown = selected ? (buttonMap.get(selected) ?? null) : null;
       const rating = shown?.kind === 'rating' ? shown : null;

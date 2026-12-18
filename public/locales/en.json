@@ -28,8 +28,9 @@
     "showUnder": "Show the screen underneath",
     "scoreRating": "Rating shown",
     "scorePlayers": "Players",
-    "mainGroup": "Open group",
-    "mainGroupNone": "None (as when the screen opens)",
+    "mainButton": "Selected button",
+    "mainButtonFirst": "{label} (when the screen opens)",
+    "mainButtonHidden": "{label} (hidden)",
     "groupScreens": "Screens",
     "groupPopups": "Popups",
     "groupParty": "Party",
@@ -288,7 +289,14 @@
     },
     "unsavedTitle": "Save your changes?",
     "unsavedMessage": "Your changes have not been saved. Save them before leaving, or discard them?",
-    "noElement": "(none)"
+    "noElement": "(none)",
+    "groupVisible": "Display",
+    "visible": "Visible",
+    "visibleHintVisible": "Unchecked: the button is hidden in the game (Visible = 0), for this button only. Nothing is deleted: check again to show it. Delete key: hide.",
+    "visibleHintEnabled": "Unchecked: the element is disabled in the game (Enabled = 0). Nothing is deleted: check again to show it. Delete key: hide.",
+    "visibleGroupHint": "A button in a group cannot be hidden: the game shows every button of the group when it opens. Take it out of the group first.",
+    "showHidden": "Show hidden elements",
+    "hiddenSuffix": "(hidden)"
   },
   "backgroundImport": {
     "open": "Import an image…",

@@ -35,7 +35,7 @@ import {
   arrowStep,
   createEditSession,
   hitAt,
-  openableGroups,
+  mainButtonEntries,
   ownTexture,
   raiseHits,
   SCREEN_SELECTION,
@@ -164,10 +164,12 @@ let scoreRating = 5;
 /** Écran « Score » : nombre de joueurs montré (1, 2, 3, 4 ou 6), choix d'aperçu comme la note. */
 let scorePlayers = 1;
 /**
- * Menu principal : groupe de boutons montré ouvert (0 : aucun, l'écran tel qu'à son
- * ouverture). Choix d'aperçu, jamais écrit dans le thème.
+ * Menu principal : bouton montré sélectionné (rang dans l'écran, 0 : Chanter, comme à
+ * l'ouverture) ; un bouton d'un groupe ouvre ce groupe. Choix d'aperçu, jamais écrit.
  */
-let mainGroup = 0;
+let mainButton = 0;
+/** Éléments masqués dessinés (estompés) dans l'aperçu. */
+let showHidden = false;
 let backgroundsKey = '';
 
 // ---------- Aperçu ----------
@@ -175,16 +177,33 @@ let backgroundsKey = '';
 /** Redessine l'écran actif avec l'aperçu courant, et décrit l'image pour les lecteurs d'écran. */
 /**
  * Écran à dessiner. « Quitter » sans le menu dessous : la fenêtre seule, sur fond noir.
+ * Éléments masqués seulement avec « Montrer les éléments masqués » (ou `keepHidden`).
  * @param {import('./api.js').ScreenPreview | null} screen
+ * @param {boolean} [keepHidden]  Garder les éléments masqués (liste Élément du panneau).
  * @returns {import('./api.js').ScreenPreview | null}
  */
-function visiblePart(screen) {
-  if (!screen || showUnder || !screen.elements?.some((element) => element.under)) return screen;
+function visiblePart(screen, keepHidden = showHidden) {
+  if (!screen?.elements) return screen;
+  const hideUnder = !showUnder && screen.elements.some((element) => element.under);
+  const hideHidden = !keepHidden && screen.elements.some((element) => element.hidden);
+  if (!hideUnder && !hideHidden) return screen;
   return {
     ...screen,
-    url: null,
-    elements: screen.elements.filter((element) => !element.under),
+    url: hideUnder ? null : screen.url,
+    elements: screen.elements.filter(
+      (element) => !(hideUnder && element.under) && !(hideHidden && element.hidden),
+    ),
   };
+}
+
+/**
+ * Montrer les éléments masqués (Enabled = 0, Visible = 0) : dessinés estompés, en pointillés,
+ * et cliquables. Choix d'affichage, jamais écrit.
+ * @param {boolean} value
+ */
+function setShowHidden(value) {
+  showHidden = value;
+  /** @type {HTMLInputElement} */ (byId('show-hidden')).checked = value;
 }
 
 /** Écrans qui montrent la liste « Joueurs » (choix d'aperçu). */
@@ -212,20 +231,37 @@ function fillScoreRatings(labels, showPlayers) {
 }
 
 /**
- * Liste « Groupe ouvert » du menu principal (masquée ailleurs, ou sans groupe à ouvrir).
- * Le serveur n'ouvre qu'un groupe qui a des boutons : sinon, retour à « Aucun ».
- * @param {import('./api.js').GroupPreview[] | undefined} groups
+ * Liste « Bouton sélectionné » du menu principal (masquée ailleurs). Les boutons d'un groupe
+ * sont réunis sous son nom ; un bouton que le jeu ne peut pas sélectionner (caché) est grisé,
+ * et le choix revient à Chanter s'il l'était.
+ * @param {import('./api.js').ScreenPreview | null | undefined} screen  Menu principal, sinon
+ *   undefined.
  */
-function fillMainGroups(groups) {
-  const openable = openableGroups(groups);
-  byId('main-group-field').hidden = openable.length === 0;
-  if (!openable.some((group) => group.index === mainGroup)) mainGroup = 0;
-  const select = selectById('main-group');
+function fillMainButtons(screen) {
+  const buttons = screen?.buttons ?? [];
+  byId('main-button-field').hidden = buttons.length === 0;
+  if (!buttons.some((button) => button.index === mainButton && button.selectable)) mainButton = 0;
+  /** @param {import('./api.js').MainButtonChoice} button */
+  const option = (button) => {
+    const label = button.selectable
+      ? button.label
+      : t('screens.mainButtonHidden', { label: button.label });
+    const item = new Option(button.index === 0 ? t('screens.mainButtonFirst', { label }) : label);
+    item.value = String(button.index);
+    item.disabled = !button.selectable;
+    return item;
+  };
+  const select = selectById('main-button');
   select.replaceChildren(
-    new Option(t('screens.mainGroupNone'), '0'),
-    ...openable.map((group) => new Option(group.label, String(group.index))),
+    ...mainButtonEntries(buttons, screen?.groups ?? []).map((entry) => {
+      if (entry.kind === 'button') return option(entry.button);
+      const group = document.createElement('optgroup');
+      group.label = entry.group.label;
+      group.append(...entry.buttons.map(option));
+      return group;
+    }),
   );
-  select.value = String(mainGroup);
+  select.value = String(mainButton);
 }
 
 function renderScreen() {
@@ -235,11 +271,13 @@ function renderScreen() {
   const screen = visiblePart(fullScreen);
   // Fenêtre par-dessus un écran (« Quitter », « Recherche ») : case « écran dessous ».
   byId('show-under-field').hidden = !fullScreen?.elements?.some((element) => element.under);
+  // Écran sans élément masqué : case inutile, cachée (mais l'état est gardé).
+  byId('show-hidden-field').hidden = !fullScreen?.elements?.some((element) => element.hidden);
   fillScoreRatings(
     screenId === 'score' ? (preview?.scoreRatings ?? []) : [],
     PLAYER_COUNT_SCREENS.has(screenId),
   );
-  fillMainGroups(screenId === 'main' ? fullScreen?.groups : undefined);
+  fillMainButtons(screenId === 'main' ? fullScreen : undefined);
   byId('status-screen').textContent = screenTitle(screenId);
   const message = preview ? t('preview.noBackground') : t('preview.noTheme');
   canvas.setAttribute(
@@ -253,8 +291,16 @@ function renderScreen() {
         })
       : t('preview.canvasLabel'),
   );
-  renderTypography(byId('edit-typography'), screen?.elements ?? null, preview?.fontNames ?? []);
-  if (preview) panel.update(preview, screen?.elements ?? [], screen, backgrounds);
+  // Polices de cet écran : celles des textes affichés dans le jeu (pas des masqués).
+  renderTypography(
+    byId('edit-typography'),
+    screen?.elements?.filter((element) => !element.hidden) ?? null,
+    preview?.fontNames ?? [],
+  );
+  // Le panneau connaît aussi les éléments masqués : liste Élément, case « Visible ».
+  if (preview) {
+    panel.update(preview, visiblePart(fullScreen, true)?.elements ?? [], screen, backgrounds);
+  }
   updateBackgroundImport(fullScreen);
   updateButtonImageImport();
   shown = { screen, message };
@@ -322,9 +368,9 @@ async function loadPreview({ theme, skin, color, lang }) {
           session.skinEdits(),
           scoreRating,
           scorePlayers,
-          mainGroup,
+          mainButton,
         )
-      : await getPreview(theme, skin, color, lang, scoreRating, scorePlayers, mainGroup);
+      : await getPreview(theme, skin, color, lang, scoreRating, scorePlayers, mainButton);
     if (id !== requestId) return;
     preview = data;
     session.setCreations(creationsOf(data));
@@ -793,6 +839,8 @@ function usdxPoint(event) {
 function selectText(section) {
   flushNudge();
   panel.select(section);
+  // Élément masqué choisi dans la liste : on le montre (estompé) pour le voir et le cliquer.
+  if (section && panel.isHidden(section)) setShowHidden(true);
   renderScreen();
 }
 
@@ -1123,6 +1171,24 @@ function addPinnedEdit(section, key, value) {
 }
 
 /**
+ * Masquer ou réafficher un élément. Bouton : `Visible` pour lui seul (ceux qui en héritent
+ * restent visibles) ; image fixe ou texte : `Enabled` (non hérité). Rien n'est supprimé.
+ * @param {string} section
+ * @param {'Visible' | 'Enabled'} key
+ * @param {boolean} visible
+ */
+async function setElementVisible(section, key, visible) {
+  const value = visible ? '1' : '0';
+  if (key === 'Visible') {
+    await setButtonValue(section, key, value);
+    return;
+  }
+  session.set(section, key, value);
+  updateEditButtons();
+  schedulePreview();
+}
+
+/**
  * Réglage d'un bouton (affichage, couleurs, tailles, effet) : ce bouton seulement.
  * @param {string} section
  * @param {string} key
@@ -1140,12 +1206,15 @@ async function setButtonValue(section, key, value) {
 
 /**
  * Groupe d'un bouton du menu principal (ce bouton seulement). Rattaché à un groupe, il n'est
- * visible que groupe ouvert : l'aperçu ouvre ce groupe pour qu'il reste sélectionnable.
+ * visible que groupe ouvert : l'aperçu le montre sélectionné, son groupe ouvert.
  * @param {string} section
  * @param {number} parent  0 : hors de tout groupe.
  */
 function setButtonGroup(section, parent) {
-  if (parent !== 0) mainGroup = parent;
+  const button = preview?.screens.main?.buttons?.find(
+    (entry) => entry.section.toLowerCase() === section.toLowerCase(),
+  );
+  if (parent !== 0 && button) mainButton = button.index;
   return setButtonValue(section, 'Parent', String(parent));
 }
 
@@ -1475,6 +1544,16 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     return;
   }
+  // Suppr : masquer l'élément sélectionné (jamais supprimé : « Visible » le réaffiche).
+  if (
+    event.key === 'Delete' &&
+    isFreeFocus(event.target) &&
+    !document.querySelector('.modal.show') &&
+    panel.hideSelected()
+  ) {
+    event.preventDefault();
+    return;
+  }
   // Ctrl+0 : aperçu ajusté à la zone centrale.
   if (event.ctrlKey && event.key === '0') {
     event.preventDefault();
@@ -1500,6 +1579,11 @@ document.addEventListener('keydown', (event) => {
   ) {
     selectText(null);
   }
+});
+// Montrer les éléments masqués : redessine l'écran (sans nouvelle requête).
+byId('show-hidden').addEventListener('change', (event) => {
+  setShowHidden(/** @type {HTMLInputElement} */ (event.target).checked);
+  renderScreen();
 });
 // Fermer l'onglet avec des modifications non enregistrées : le navigateur demande confirmation.
 window.addEventListener('beforeunload', (event) => {
@@ -1580,6 +1664,9 @@ const panel = createEditPanel(
     groupBlock: byId('edit-group-block'),
     groupField: byId('edit-group-field'),
     buttonGroup: selectById('edit-button-group'),
+    visibleBlock: byId('edit-visible-block'),
+    visible: /** @type {HTMLInputElement} */ (byId('edit-visible')),
+    visibleHint: byId('edit-visible-hint'),
     groupHideField: byId('edit-group-hide-field'),
     groupHide: /** @type {HTMLInputElement} */ (byId('edit-group-hide')),
     colors: byId('edit-colors'),
@@ -1608,6 +1695,7 @@ const panel = createEditPanel(
     onButtonChange: setButtonValue,
     onGroupChange: setButtonGroup,
     onButtonTexts: setButtonTexts,
+    onVisibleChange: setElementVisible,
   },
 );
 // Zoom : zone centrale et boutons de la barre d'état ; grille par-dessus l'aperçu.
@@ -1776,9 +1864,9 @@ selectById('score-rating').addEventListener('change', (event) => {
   scoreRating = Number(/** @type {HTMLSelectElement} */ (event.target).value);
   loadPreview(selectors.current());
 });
-// Groupe de boutons ouvert du menu principal : choix d'aperçu, comme la note.
-selectById('main-group').addEventListener('change', (event) => {
-  mainGroup = Number(/** @type {HTMLSelectElement} */ (event.target).value);
+// Bouton sélectionné du menu principal : choix d'aperçu, comme la note.
+selectById('main-button').addEventListener('change', (event) => {
+  mainButton = Number(/** @type {HTMLSelectElement} */ (event.target).value);
   loadPreview(selectors.current());
 });
 // Nombre de joueurs de l'écran Score : idem, la disposition du thème pour ce nombre.

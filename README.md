@@ -117,11 +117,14 @@ game folder.
 - Thin bar under the menus: **tint** and **language of the game texts** (changed without
   losing pending edits).
 - **Left**: the screens, in three tabs Screens / Popups / Party, and the preview choices of the
-  screen shown (rating, players, open group).
+  screen shown (rating, players, selected button of the main menu).
 - **Centre**: the preview. Click an element to select it, click an empty area of the preview to
   select the **Screen**, click outside or press Esc to clear the selection.
-- **Status bar**: Element list, screen shown, mouse position (800×600 coordinates), warning
-  count (click for the list), zoom.
+- **Status bar**: Element list, _Show hidden elements_, screen shown, mouse position (800×600
+  coordinates), warning count (click for the list), zoom.
+- **Hide / show** an element: _Visible_ box in the Arrange tab, or the Delete key. Nothing is
+  deleted: buttons get `Visible = 0`, images and texts `Enabled = 0`; tick _Visible_ again to
+  bring them back.
 - Changing theme or skin with pending edits asks: Save / Discard changes / Cancel; changing
   screen asks only when the theme file itself has pending edits (skin choices such as icons
   and backgrounds are kept). The browser also warns when closing the tab.
