@@ -11,23 +11,44 @@ no build step). Runs on this PC only.
 
 ## Features
 
-- **8 screens**: Loading, Main menu, Options, Song selection (Roulette), Singing, Score, and two
-  popups — Search and Quit (“Quit the game?”) — with an option to show the screen underneath.
+- **Screens**, in three tabs on the left:
+  - _Screens_: Loading, Main menu, Player names, Options, Song selection (Roulette), Singing,
+    Score;
+  - _Popups_: Search (J), Quit question, Error, Pause, Help (F1) and the **song menu** (M) in
+    all its modes (main, song, medley, playlists, party, jukebox, add to a playlist…), with an
+    option to show the screen underneath;
+  - _Party_: Party options, Players / teams, Rounds, and the Tournament screens (players,
+    options, rounds, winner).
+- **Preview choices** (never written): rating and number of players (1, 2, 3, 4 or 6) of the
+  Score screen, number of players of the Player names screen, button group opened in the Main
+  menu.
 - **Faithful rendering**: same drawing order as the game, tinted images (`Plain`, `Transparent`,
-  `Colorized`), fading buttons, reflections, texts translated from the game's
+  `Colorized`), fading buttons, reflections, select slides, texts translated from the game's
   `languages/*.ini`, and the **game's real fonts** (`fonts.ini`, TTF/OTF and their metrics).
 - **Choices**: theme, skin, **tint** (the game's 9 colors) and language of the game texts.
 - **Theme checker**: a missing image, inherited section or unknown color gives a **warning**
-  (status bar); a broken theme never crashes the tool.
-- **Editing**, always on: click a text, button or static image in the preview (or pick it in the
-  **Element** list) and change it in the right panel, in three tabs like draw.io:
-  - **Style**: image, display type, colors, selection effect, background of the screen or of
-    the popup window;
+  (status bar); a broken theme never crashes the tool. **Check images…** lists, skin by skin,
+  the missing images with their severity (_to fix_: used by a screen; _no effect_: used by
+  nothing).
+- **Editing**, always on: click a text, button, static image or select slide in the preview (or
+  pick it in the **Element** list) and change it in the right panel, in three tabs like
+  draw.io:
+  - **Style**: image, display type, colors, selection effect, reflection, opacity, background of
+    the screen or of the popup window;
   - **Text**: font, style, size, color, alignment, show or hide a button's text;
-  - **Arrange**: position, size, enlarged size, keep proportions.
+  - **Arrange**: position, size, enlarged size, keep proportions, button group (Main menu).
 
-  Drag the selected element with the mouse. A change only affects the chosen element: sections
-  that inherited the value (`Inherits`) keep their current one.
+  Move the selected element with the mouse or the arrow keys (Shift = one grid step). A change
+  only affects the chosen element: sections that inherited the value (`Inherits`) keep their
+  current one.
+- **Import an image** (PNG or JPEG for backgrounds, PNG for elements) into the skin folder,
+  named after the screen and the element (`[options]ButtonGameImg.png`); an image with the same
+  name is replaced after a backup.
+- **Icons** (_Theme → Icons_): the skin's shared icons (e.g. `PartyIcon`, shown on 14 screens
+  of Modern). One choice in the skin changes the icon on every screen; elements that have their
+  own image are listed, with **Back to the shared icon**.
+- **Colors** (_Theme → Colors_): theme colors and tint palette, **color sets** library, “Start
+  from…” another set or theme (differences by name), draft to apply or cancel.
 - **What you see is what is saved**: the server applies the changes to the text of the theme
   file and reads it again to draw the preview.
 - **Save** (Ctrl+S) and **Save as…** — only in the working folder (`THEMES_DIR`): dated backup,
@@ -37,12 +58,17 @@ no build step). Runs on this PC only.
 - **New…**: full copy of a theme with its skins. **Import a font…** into the game fonts folder.
   **Font for the whole theme**: changes the font of every text (or of one font only) in as few
   sections as possible.
+- **Test in the game…**: copies the saved theme into the themes folder read by the installed
+  game (`%APPDATA%\ultrastardx\themes` by default), with the `../Modern/…` images it needs; an
+  existing copy is backed up before being replaced.
 - **Zoomable preview** (25 to 400 %, Ctrl + wheel, Ctrl + 0) and **magnetic grid** in theme
   coordinates (Alt while dragging = free).
 - **English and French** interface (browser language by default, can be changed in
-  _Settings_).
+  _Settings_), with four **text sizes**.
 
-Not yet: animations and videos, the Chessboard and List song views, several singers.
+Not yet: animations and videos, the Chessboard and List song views, duets and several singers
+on the Singing screen, and the other game screens (high scores, statistics, jukebox, editor,
+options sub-screens).
 
 ## Requirements
 
@@ -62,15 +88,17 @@ Open <http://127.0.0.1:3001> (port 3001, so it can run next to UltraStarWebManag
 
 ## Configuration (`.env`)
 
-| Variable        | Description                                                                                                                     |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`          | HTTP port (default `3001`)                                                                                                      |
-| `HOST`          | Must be a local address: `127.0.0.1` (default), `localhost` or `::1` — the server refuses to start otherwise                    |
-| `USDX_DIR`      | UltraStar Deluxe root, containing `themes\`, `fonts\` and `languages\` (read-only)                                              |
-| `THEMES_DIR`    | Optional: working folder of the themes, searched **before** `USDX_DIR\themes`; the only folder where themes are saved           |
-| `BACKUP_DIR`    | Dated backups made before each save (default: `backups\` in the project)                                                        |
-| `FONTS_DIR`     | Optional: fonts folder (`fonts.ini` + font files). Default, like the game: `%APPDATA%\ultrastardx\fonts`, then `USDX_DIR\fonts` |
-| `ALLOWED_HOSTS` | Extra host names allowed in the `Host` header, comma-separated                                                                  |
+| Variable          | Description                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`            | HTTP port (default `3001`)                                                                                                      |
+| `HOST`            | Must be a local address: `127.0.0.1` (default), `localhost` or `::1` — the server refuses to start otherwise                    |
+| `USDX_DIR`        | UltraStar Deluxe root, containing `themes\`, `fonts\` and `languages\` (read-only)                                              |
+| `THEMES_DIR`      | Optional: working folder of the themes, searched **before** `USDX_DIR\themes`; the only folder where themes are saved           |
+| `BACKUP_DIR`      | Dated backups made before each save (default: `backups\` in the project)                                                        |
+| `FONTS_DIR`       | Optional: fonts folder (`fonts.ini` + font files). Default, like the game: `%APPDATA%\ultrastardx\fonts`, then `USDX_DIR\fonts` |
+| `COLOR_SETS_DIR`  | Optional: color sets library (one `.ini` file per set). Default: `color-sets\` in the project                                   |
+| `GAME_THEMES_DIR` | Optional: themes folder read by the installed game, for _Test in the game_. Default: `%APPDATA%\ultrastardx\themes`             |
+| `ALLOWED_HOSTS`   | Extra host names allowed in the `Host` header, comma-separated                                                                  |
 
 Paths may contain spaces and parentheses, no quotes needed, e.g.
 `USDX_DIR=C:\Program Files (x86)\UltraStar Deluxe`.
@@ -82,18 +110,21 @@ game folder.
 
 ## Using the interface
 
-- **Menus**: _File_ (New…, Open a theme…, Save, Save as…, Reload themes, Import a font…),
-  _Theme_ (colors of the tint and of the theme, game fonts, font for the whole theme — side
-  panel, the preview follows), _Settings_ (interface language, Grid…, About).
+- **Menus**: _File_ (New…, Open a theme…, Save, Save as…, Test in the game…, Reload themes,
+  Import a font…), _Theme_ (Colors, Icons, Game fonts, Font for the whole theme — side panel,
+  the preview follows; Check images…), _Settings_ (interface language, Text size, Grid…,
+  About).
 - Thin bar under the menus: **tint** and **language of the game texts** (changed without
   losing pending edits).
-- **Left**: the screens, in two tabs Screens / Popups.
+- **Left**: the screens, in three tabs Screens / Popups / Party, and the preview choices of the
+  screen shown (rating, players, open group).
 - **Centre**: the preview. Click an element to select it, click an empty area of the preview to
   select the **Screen**, click outside or press Esc to clear the selection.
 - **Status bar**: Element list, screen shown, mouse position (800×600 coordinates), warning
   count (click for the list), zoom.
-- Changing screen, theme or skin with pending edits asks: Save / Discard changes / Cancel. The browser
-  also warns when closing the tab.
+- Changing theme or skin with pending edits asks: Save / Discard changes / Cancel; changing
+  screen asks only when the theme file itself has pending edits (skin choices such as icons
+  and backgrounds are kept). The browser also warns when closing the tab.
 
 ## Development
 
