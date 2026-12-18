@@ -23,6 +23,8 @@ export const TEXT_PROPERTIES = Object.freeze(['Size', 'Color', 'Align', 'Font', 
  * @property {(texture: string, file: string) => void} setBackground
  * @property {() => boolean} isDirty  Au moins une modification depuis l'ouverture / le dernier
  *   enregistrement.
+ * @property {() => boolean} hasThemeEdits  Au moins une modification du fichier du thème (pas
+ *   seulement des choix du skin : fonds, icônes, images de note).
  * @property {() => void} reset  Oublie les modifications (enregistrées ou abandonnées).
  * @property {(creations: Record<string, ThemeEdits>) => void} setCreations  Sections pas
  *   encore dans le thème (texte ajouté par le jeu à un bouton) : modifications qui les
@@ -71,6 +73,7 @@ export function createEditSession() {
       backgrounds[texture] = file;
     },
     isDirty: () => Object.keys(pending).length > 0 || Object.keys(backgrounds).length > 0,
+    hasThemeEdits: () => Object.keys(pending).length > 0,
     reset() {
       pending = {};
       backgrounds = {};

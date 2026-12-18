@@ -340,6 +340,22 @@ describe('API d’import d’une image de bouton', () => {
       body,
     });
 
+  it('POST /icon-images : icône copiée sous [icon]<nom>.png', async () => {
+    const result = await request(app.baseUrl, '/api/themes/NouvelAn/skins/2026/icon-images', {
+      method: 'POST',
+      headers,
+      body: { name: 'PartyIcon', data: pngBase64() },
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.json.data.value, '[icon]PartyIcon.png');
+    const missing = await request(app.baseUrl, '/api/themes/NouvelAn/skins/2026/icon-images', {
+      method: 'POST',
+      headers,
+      body: { name: 'PartyIcon' },
+    });
+    assert.equal(missing.status, 400);
+  });
+
   it('importe un PNG (corps > 100 ko), qui apparaît ensuite dans la liste des images de bouton', async () => {
     const result = await post('NouvelAn', '2026', {
       screen: 'quit',

@@ -5,10 +5,11 @@
  */
 
 import { colorSignature } from '../parsers/colorSet.js';
+import { listIcons } from '../parsers/iconTextures.js';
 import { parseIni } from '../parsers/iniFile.js';
 import { pinnedEdit } from '../parsers/pinnedEdits.js';
 import { isScreenId } from '../parsers/screenBackground.js';
-import { SKIN_COLOR_NAMES, skinColorIndex, textureFile } from '../parsers/skinFile.js';
+import { parseSkin, SKIN_COLOR_NAMES, skinColorIndex, textureFile } from '../parsers/skinFile.js';
 import { applyEdits, isValidEdits, isValidSkinEdits } from '../parsers/themeEdits.js';
 import { listTextFonts, planFontChange } from '../parsers/themeTextFonts.js';
 import { DEFAULT_GAME_LANGUAGE } from '../services/languageLibrary.js';
@@ -294,8 +295,50 @@ export function createThemesController(library, languages, fonts, writer, deploy
     },
 
     /**
-     * GET /api/themes/:theme/skins/:skin/backgrounds?kind=screen|popup — images de fond
-     * proposées dans l'éditeur (écrans ou fenêtres).
+     * POST /api/themes/:theme/skins/:skin/icons { edits, skinEdits } — icônes du skin
+     * (Thème → Icônes), avec les modifications en attente : fichier, écrans qui les
+     * affichent, sections qui ont leur propre image à la place.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async icons(req, res) {
+      const { edits = {}, skinEdits = {} } = req.body ?? {};
+      if (!isValidEdits(edits) || !isValidSkinEdits(skinEdits)) {
+        sendError(res, 400, 'INVALID_EDITS', 'Invalid edits');
+        return;
+      }
+      const found = await findThemeAndSkin(req, res, String(req.params.skin));
+      if (!found) return;
+      const files = await editedFiles(req, res, edits);
+      if (!files) return;
+      const skin =
+        Object.keys(skinEdits).length === 0
+          ? found.skin.skin
+          : parseSkin(parseIni(applyEdits(found.skin.text, skinEdits, null)));
+      res.json({ data: listIcons(files.themeIni, files.baseIni, skin) });
+    },
+
+    /**
+     * POST /api/themes/:theme/skins/:skin/icon-images { name, data } — copie une image PNG
+     * (base64) dans le dossier du skin sous `[icon]<nom>.png`.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async importIcon(req, res) {
+      const { name, data } = req.body ?? {};
+      const bytes = decodeBase64(data, MAX_BACKGROUND_BODY_BYTES);
+      if (typeof name !== 'string' || !bytes) {
+        sendError(res, 400, 'INVALID_REQUEST', 'Invalid icon import request');
+        return;
+      }
+      const found = await findThemeAndSkin(req, res, String(req.params.skin));
+      if (!found) return;
+      await runWrite(res, () => writer.importIcon(found.skin, name, bytes));
+    },
+
+    /**
+     * GET /api/themes/:theme/skins/:skin/backgrounds?kind=screen|popup|button|icon — images
+     * proposées dans l'éditeur (fonds d'écran ou de fenêtre, images de bouton, icônes).
      * @param {import('express').Request} req
      * @param {import('express').Response} res
      */
@@ -303,7 +346,7 @@ export function createThemesController(library, languages, fonts, writer, deploy
       const found = await findThemeAndSkin(req, res, String(req.params.skin));
       if (!found) return;
       const { kind: asked } = req.query;
-      const kind = asked === 'popup' || asked === 'button' ? asked : 'screen';
+      const kind = asked === 'popup' || asked === 'button' || asked === 'icon' ? asked : 'screen';
       res.json({ data: await library.listBackgrounds(found.skin, kind) });
     },
 

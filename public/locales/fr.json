@@ -153,6 +153,7 @@
     "reload": "Relire les thèmes",
     "fontImport": "Importer une police…",
     "colors": "Couleurs…",
+    "icons": "Icônes…",
     "fonts": "Polices du jeu…",
     "fontApply": "Police de tout le thème…",
     "grid": "Grille…",
@@ -337,8 +338,25 @@
   },
   "themePanel": {
     "colors": "Couleurs",
+    "icons": "Icônes",
     "fonts": "Polices du jeu",
     "fontApply": "Police de tout le thème"
+  },
+  "icons": {
+    "hint": "Une icône est partagée par plusieurs écrans : la changer ici la change sur tous. Le choix est écrit dans le skin.",
+    "uses": "Affichée par {n} élément(s) : {screens}",
+    "unused": "Affichée par aucun écran du thème (certaines sont dessinées par le code du jeu).",
+    "missing": "(absente du skin)",
+    "image": "Image de {name}",
+    "import": "Importer une image…",
+    "overridden": "Éléments avec leur propre image, qui ne suivent pas cette icône : {names}",
+    "revert": "Revenir à l’icône commune",
+    "imported": "Image importée : {file}",
+    "reused": "Cette image était déjà là : {file}",
+    "replaced": "Image remplacée : {file} (l’ancienne est dans les sauvegardes).",
+    "none": "Ce skin n’a aucune icône.",
+    "noTheme": "Ouvrez un thème pour voir ses icônes.",
+    "others": "Autres icônes du skin, affichées par aucun écran du thème ({n})"
   },
   "colorSets": {
     "source": "Partir de…",

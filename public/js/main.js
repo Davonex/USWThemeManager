@@ -17,6 +17,7 @@ import {
   importBackground,
   importButtonImage,
   importFont,
+  importIcon,
   saveTheme,
   saveThemeAs,
 } from './api.js';
@@ -44,6 +45,7 @@ import {
 import { setGameFonts } from './fontRegistry.js';
 import { snapDrag } from './grid.js';
 import { initI18n, onLanguageChange, t } from './i18n.js';
+import { createIconPanel } from './iconPanel.js';
 import { openImageCheck } from './imageCheck.js';
 import { describeUses } from './imageCheckText.js';
 import { clearImageCache, drawPreview, USDX_HEIGHT, USDX_WIDTH } from './previewCanvas.js';
@@ -116,12 +118,42 @@ const colorPanel = createColorPanel({
   onNameError: (input, errorBox, error) => showNameError(input, errorBox, error),
   onMessage: (text) => flashStatus(text),
 });
+// Panneau Thème → Icônes : icônes partagées du skin (une ligne du skin pour tous les écrans).
+const iconPanel = createIconPanel(byId('icon-panel'), {
+  context: () =>
+    preview
+      ? {
+          theme: preview.theme,
+          skin: preview.skin,
+          edits: session.edits(),
+          skinEdits: session.skinEdits(),
+          isWritable: preview.isWritable ?? false,
+          images: backgrounds.icon,
+        }
+      : null,
+  choose(texture, file) {
+    session.setBackground(texture, file);
+    updateEditButtons();
+    schedulePreview();
+    iconPanel.refresh();
+  },
+  revert(sections, texture) {
+    // `Tex = <icône>` dans la section : même image que par héritage, et elle suit de
+    // nouveau les changements de l'icône.
+    for (const section of sections) session.set(section, 'Tex', texture);
+    updateEditButtons();
+    schedulePreview();
+    iconPanel.refresh();
+  },
+  importFile: (texture, file) => importIconFile(texture, file),
+  showError: (error) => showError(error),
+});
 /** Réglages de la grille (Paramètres → Grille), mémorisés dans le navigateur. */
 const storage = browserStorage();
 let gridSettings = readGridSettings(storage);
 /** Fonds proposés pour le skin affiché, et la clé « thème|skin » correspondante. */
-/** @type {{ screen: import('./api.js').BackgroundChoice[], popup: import('./api.js').BackgroundChoice[], button: import('./api.js').BackgroundChoice[] }} */
-let backgrounds = { screen: [], popup: [], button: [] };
+/** @type {{ screen: import('./api.js').BackgroundChoice[], popup: import('./api.js').BackgroundChoice[], button: import('./api.js').BackgroundChoice[], icon: import('./api.js').BackgroundChoice[] }} */
+let backgrounds = { screen: [], popup: [], button: [], icon: [] };
 /** Écran « Quitter » : menu principal visible sous la fenêtre (sinon la fenêtre seule). */
 let showUnder = false;
 /**
@@ -305,6 +337,8 @@ async function loadPreview({ theme, skin, color, lang }) {
     colorPanel.refresh();
     selectors.setColorUseful(data.usesSkinColor);
     showWarnings(data.warnings);
+    // Thème, skin, modifications enregistrées ou abandonnées : les icônes suivent.
+    if (iconPanel.isShown()) iconPanel.refresh();
   } catch (error) {
     if (id !== requestId) return;
     preview = null;
@@ -321,15 +355,16 @@ async function loadBackgrounds() {
   const key = `${preview.theme}|${preview.skin}`;
   if (key === backgroundsKey) return;
   try {
-    const [screen, popup, button] = await Promise.all([
+    const [screen, popup, button, icon] = await Promise.all([
       getBackgrounds(preview.theme, preview.skin, 'screen'),
       getBackgrounds(preview.theme, preview.skin, 'popup'),
       getBackgrounds(preview.theme, preview.skin, 'button'),
+      getBackgrounds(preview.theme, preview.skin, 'icon'),
     ]);
-    backgrounds = { screen: screen.data, popup: popup.data, button: button.data };
+    backgrounds = { screen: screen.data, popup: popup.data, button: button.data, icon: icon.data };
     backgroundsKey = key;
   } catch (error) {
-    backgrounds = { screen: [], popup: [], button: [] };
+    backgrounds = { screen: [], popup: [], button: [], icon: [] };
     showError(error);
   }
 }
@@ -665,6 +700,43 @@ async function submitButtonImage(section, name, data) {
   });
 }
 
+/**
+ * Icône partagée : PNG copié dans le skin sous `[icon]<texture>.png` (nom du skin ajouté si
+ * le thème en a plusieurs), puis choisi pour cette icône.
+ * @param {string} texture
+ * @param {File} file
+ * @returns {Promise<string>}  Message affiché sous l'icône.
+ */
+async function importIconFile(texture, file) {
+  if (!preview) return '';
+  // Contrôlés aussi par le serveur : ici, pour éviter un envoi inutile.
+  if (file.size > MAX_BACKGROUND_BYTES) {
+    throw new ApiError('IMAGE_TOO_LARGE', 'Image is too large', 413);
+  }
+  if (file.type !== 'image/png') throw new ApiError('PNG_REQUIRED', 'Not a PNG image', 400);
+  const skin = selectors.skinCount(preview.theme) > 1 ? preview.skin : '';
+  const name = suggestElementImageName('', texture, skin);
+  const { data: result } = await importIcon(
+    preview.theme,
+    preview.skin,
+    name,
+    await readBase64(file),
+  );
+  backgroundsKey = '';
+  await loadBackgrounds();
+  // Fichier remplacé : même nom, nouveau contenu ; l'aperçu ne doit pas garder l'ancienne image.
+  if (result.replaced) clearImageCache();
+  session.setBackground(texture, result.value);
+  updateEditButtons();
+  schedulePreview();
+  const message = result.replaced
+    ? 'icons.replaced'
+    : result.reused
+      ? 'icons.reused'
+      : 'icons.imported';
+  return t(message, { file: result.value });
+}
+
 /** (Re)lit la liste des thèmes sur le serveur. */
 async function loadThemes() {
   await loadGameFonts();
@@ -992,6 +1064,17 @@ async function confirmLeave() {
   updateEditButtons();
   await loadPreview(selectors.current());
   return true;
+}
+
+/**
+ * Avant de changer d'écran. Des choix du skin seuls (icônes, fonds, images de note) valent
+ * pour tous les écrans et l'aperçu les contient déjà : ils sont gardés sans question, pour
+ * voir une icône changée sur les autres écrans. Une modification du thème pose la question.
+ * @returns {Promise<boolean>}
+ */
+async function confirmScreenChange() {
+  await colorPanel.settle();
+  return session.hasThemeEdits() ? confirmLeave() : true;
 }
 
 /**
@@ -1569,8 +1652,9 @@ viewport.onChange((zoom, isFit) => {
   byId('zoom-fit').classList.toggle('active', isFit);
   byId('zoom-fit').setAttribute('aria-pressed', String(isFit));
 });
-// Changer d'écran, de thème ou de skin, ou relire les thèmes : enregistrer ou abandonner
-// d'abord les modifications en attente (confirmLeave).
+// Changer de thème ou de skin, ou relire les thèmes : enregistrer ou abandonner d'abord les
+// modifications en attente (confirmLeave). Changer d'écran : seulement s'il y en a dans le
+// thème (confirmScreenChange).
 const activeScreen = initScreenTabs(
   byId('screen-tabs'),
   byId('preview-panel'),
@@ -1579,7 +1663,7 @@ const activeScreen = initScreenTabs(
     panel.select(null);
     renderScreen();
   },
-  confirmLeave,
+  confirmScreenChange,
   byId('screen-groups'),
 );
 const selectors = createThemeSelectors(
@@ -1607,6 +1691,7 @@ byId('menu-font-import').addEventListener('click', openFontImport);
 const themePanel = createThemePanel(byId('theme-panel'), {
   onOpen(name) {
     if (name === 'colors') colorPanel.begin();
+    if (name === 'icons') iconPanel.refresh();
   },
   async beforeLeave(name) {
     if (name === 'colors') await colorPanel.settle();
@@ -1615,6 +1700,7 @@ const themePanel = createThemePanel(byId('theme-panel'), {
 byId('menu-colors').addEventListener('click', () => themePanel.open('colors'));
 byId('menu-fonts').addEventListener('click', () => themePanel.open('fonts'));
 byId('menu-font-apply').addEventListener('click', () => themePanel.open('fontApply'));
+byId('menu-icons').addEventListener('click', () => themePanel.open('icons'));
 // Fichier → Ouvrir un thème : la fenêtre se ferme d'abord, puis le choix est appliqué (la
 // question « modifications non enregistrées » ne s'ouvre jamais par-dessus une autre fenêtre).
 const openDialog = Modal.getOrCreateInstance(byId('open-dialog'));
@@ -1721,6 +1807,7 @@ onLanguageChange(() => {
   selectors.translate();
   themePanel.translate();
   colorPanel.translate();
+  iconPanel.translate();
   panel.reset();
   if (preview) selectors.setColorUseful(preview.usesSkinColor);
   if (preview) showWarnings(preview.warnings);

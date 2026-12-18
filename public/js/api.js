@@ -270,7 +270,8 @@ export const getEditedPreview = (
  * Images de fond utilisables par un skin.
  * @param {string} theme
  * @param {string} skin
- * @param {'screen' | 'popup' | 'button'} [kind]  Fonds d'écran, de fenêtre, ou images de bouton.
+ * @param {'screen' | 'popup' | 'button' | 'icon'} [kind]  Fonds d'écran, de fenêtre, images de
+ *   bouton (PNG) ou icônes (PNG ou JPEG).
  * @returns {Promise<{ data: BackgroundChoice[] }>}
  */
 export const getBackgrounds = (theme, skin, kind = 'screen') =>
@@ -464,3 +465,56 @@ export const saveColorSet = (name, colors) =>
  */
 export const deleteColorSet = (name) =>
   sendJson('DELETE', `/color-sets/${encodeURIComponent(name)}`, {});
+
+/**
+ * Icône du skin (Thème → Icônes) : texture partagée par plusieurs écrans.
+ * @typedef {object} IconTexture
+ * @property {string} texture  Nom de la texture (ex. « PartyIcon »).
+ * @property {string | null} file  Fichier du skin ; null : absente du skin.
+ * @property {TextureUse[]} uses  Sections qui l'affichent.
+ * @property {{ section: string, screen: string, texture: string }[]} overrides  Sections qui
+ *   ont leur propre image à la place de l'icône commune.
+ */
+
+/**
+ * Icônes d'un skin, avec les modifications en attente.
+ * @param {string} theme
+ * @param {string} skin
+ * @param {ThemeEdits} edits
+ * @param {ThemeEdits} skinEdits
+ * @returns {Promise<{ data: IconTexture[] }>}
+ */
+export const getIcons = (theme, skin, edits, skinEdits) =>
+  sendJson('POST', `/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/icons`, {
+    edits,
+    skinEdits,
+  });
+
+/**
+ * Importe une icône PNG (en base64), copiée dans le dossier du skin sous `[icon]<nom>.png`.
+ * Mêmes réponses que `importButtonImage`.
+ * @param {string} theme
+ * @param {string} skin
+ * @param {string} name  Nom choisi, sans préfixe ni extension.
+ * @param {string} data  Fichier PNG en base64.
+ * @returns {Promise<{ data: { value: string, width: number, height: number,
+ *   reused: boolean, replaced: boolean } }>}
+ */
+export const importIcon = (theme, skin, name, data) =>
+  sendJson(
+    'POST',
+    `/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/icon-images`,
+    { name, data },
+  );
+
+/**
+ * Adresse de l'image d'une texture du skin, désignée par son fichier (pas forcément
+ * enregistré), pour une balise <img>.
+ * @param {string} theme
+ * @param {string} skin
+ * @param {string} texture
+ * @param {string} file
+ * @param {number} stamp  Change après un remplacement d'image (sinon gardée en mémoire).
+ */
+export const textureImageUrl = (theme, skin, texture, file, stamp) =>
+  `/api/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/textures/${encodeURIComponent(texture)}?file=${encodeURIComponent(file)}&t=${stamp}`;

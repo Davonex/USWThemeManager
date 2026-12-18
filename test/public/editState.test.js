@@ -45,6 +45,9 @@ describe('editState', () => {
     assert.deepEqual(session.skinEdits(), {});
     session.setBackground('MainBG', 'x.jpg');
     assert.equal(session.isDirty(), true, 'un fond suffit');
+    assert.equal(session.hasThemeEdits(), false, 'choix du skin seulement');
+    session.set('PartyOptionsStatic3', 'Tex', 'PartyIcon');
+    assert.equal(session.hasThemeEdits(), true);
   });
 
   it('session : une section écrite avec une autre casse reste une seule entrée', () => {

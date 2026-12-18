@@ -48,6 +48,8 @@ export function createApiRouter({
   router.get('/themes/:theme/skins/:skin/backgrounds', themes.backgrounds);
   router.post('/themes/:theme/skins/:skin/backgrounds', themes.importBackground);
   router.post('/themes/:theme/skins/:skin/button-images', themes.importButtonImage);
+  router.post('/themes/:theme/skins/:skin/icons', themes.icons);
+  router.post('/themes/:theme/skins/:skin/icon-images', themes.importIcon);
   router.get('/themes/:theme/skins/:skin/textures/:texture', themes.texture);
   const fontRoutes = createFontsController(fonts);
   router.get('/color-sets', sets.list);

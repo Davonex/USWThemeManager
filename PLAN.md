@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide) ; voir aussi § 8 bis à 8 nonies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes) ; voir aussi § 8 bis à 8 nonies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -170,7 +170,10 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   **thème** ou de **skin**, ou relire les thèmes, avec des modifications en attente : fenêtre
   « Enregistrer / Abandonner les modifications / Annuler » (Enregistrer grisé pour un thème du
   jeu : utiliser Enregistrer sous). La teinte et la langue du jeu changent sans question (les
-  modifications sont gardées). Le navigateur prévient aussi à la fermeture de l'onglet.
+  modifications sont gardées), et l'écran aussi quand seuls des choix du **skin** sont en
+  attente (icônes, fonds, images de note : ils valent pour tous les écrans, gardés, ex. pour
+  voir une icône changée sur les autres écrans). Le navigateur prévient aussi à la fermeture
+  de l'onglet.
 - On clique un texte de l'aperçu (ou on le choisit dans la liste « Élément ») : panneau à
   droite avec **Taille, Couleur (nom), Alignement, Police, Style**. Couleurs du thème : les
   couleurs propres (NA_…) d'abord, les autres repliées.
@@ -277,8 +280,9 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
 ## 8 quater. Disposition du mode édition
 
 - Commun à tout le thème : menu **Thème** (panneau à droite, voir § 8 quinquies) : palette de
-  la teinte, couleurs du thème ([Colors]), polices du jeu (fonts.ini, numéro = valeur de
-  « Font = »), police de tout le thème. Avertissements : barre d'état.
+  la teinte, couleurs du thème ([Colors]), icônes du skin (ci-dessous), polices du jeu
+  (fonts.ini, numéro = valeur de « Font = »), police de tout le thème. Avertissements : barre
+  d'état.
 - À droite : réglages de l'**élément sélectionné, et de lui seul** (liste « Élément » de la
   barre d'état ou clic dans l'aperçu ; clic dans le vide de l'aperçu = l'**Écran** ; clic
   autour de l'aperçu ou Échap = rien, panneau vide), en trois onglets comme draw.io
@@ -296,6 +300,29 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   rotation et l'ordre de dessin est fixé par le code du jeu.
   Reflet, écart du reflet et opacité (`Alpha`) ne concernent que les images fixes (pas les
   boutons, qui ont déjà leur propre effet de sélection).
+
+### Icônes du skin (Thème → Icônes)
+
+- Une icône est une texture du skin partagée par plusieurs écrans : Modern déclare
+  `PartyIcon` une seule fois, dans `[DefaultPartyIcon]`, dont héritent 14 sections (écrans
+  Fête et Tournoi, `Song…StaticParty1`, `JukeboxPlaylistStatic3`). Changer la ligne du skin
+  change l'icône partout ; choisir une image pour un seul élément (§ Boutons et images fixes)
+  crée au contraire une texture propre (`PartyOptionsStatic3Img`).
+- Liste (`parsers/iconTextures.js`, `POST /api/themes/:theme/skins/:skin/icons { edits,
+  skinEdits }`, avec les modifications en attente) : textures dont le nom contient « icon »
+  (casse ignorée), du skin puis demandées par le thème ; pour chacune, son fichier, les
+  sections qui l'affichent (`textureUses`) et les sections **remplacées** (leur propre `Tex`
+  dans le thème, alors que la suite de leur chaîne `Inherits`, ou la même section du
+  BaseTheme, donnerait l'icône). Les icônes qu'aucun écran du thème n'affiche (ex.
+  `LyricIcon_P1`, dessinées par le code du jeu) sont repliées en bas.
+- Choix d'une image (PNG ou JPEG, liste `kind=icon`) : écrit dans `[Textures]` du skin,
+  comme les fonds (modifications en attente, Enregistrer / Enregistrer sous).
+  **Importer une image…** (dossier de travail seulement) : PNG copié sous
+  `[icon]<texture>.png` (nom du skin ajouté si le thème en a plusieurs ; `POST …/icon-images`),
+  même remplacement après sauvegarde que les images d'élément.
+- **Revenir à l'icône commune** : écrit `Tex = <icône>` dans chaque section remplacée (même
+  image que par héritage, et elle suit de nouveau l'icône). La texture propre reste déclarée
+  dans le skin (« Sans effet » dans Vérifier les images).
 
 ### Polices du jeu (FONTS_DIR)
 

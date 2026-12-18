@@ -128,6 +128,8 @@ export function isValidEdits(edits) {
 const BACKGROUND_TEXTURE = /^(?:[A-Za-z0-9_]{1,62}BG|interface_dialog_background\d?)$/;
 /** Image d'un bouton choisie dans l'éditeur : texture propre au bouton (« OptionsButtonGameImg »). */
 const BUTTON_TEXTURE = /^[A-Za-z0-9_]{1,61}Img$/;
+/** Icône partagée par plusieurs écrans (Thème → Icônes : « PartyIcon », « icon_song_video »). */
+const ICON_TEXTURE = /^(?=[A-Za-z0-9_]{1,64}$)[A-Za-z0-9_]*icon[A-Za-z0-9_]*$/i;
 /** Image d'une des 8 notes de l'écran Score (`Rating_0` à `Rating_7`, UGraphic.LoadTextures). */
 const RATING_TEXTURE = /^Rating_[0-7]$/;
 /**
@@ -139,8 +141,8 @@ const BACKGROUND_VALUE =
 const MAX_SKIN_EDITS = 60;
 
 /**
- * Vérifie des modifications de skin : seulement des images dans [Textures] (fonds et images
- * de bouton).
+ * Vérifie des modifications de skin : seulement des images dans [Textures] (fonds, images
+ * de bouton, notes du Score et icônes).
  * @param {unknown} edits
  * @returns {edits is ThemeEdits}
  */
@@ -156,7 +158,9 @@ export function isValidSkinEdits(edits) {
     entries.length <= MAX_SKIN_EDITS &&
     entries.every(
       ([key, value]) =>
-        (BACKGROUND_TEXTURE.test(key) || BUTTON_TEXTURE.test(key) || RATING_TEXTURE.test(key)) &&
+        [BACKGROUND_TEXTURE, BUTTON_TEXTURE, RATING_TEXTURE, ICON_TEXTURE].some((rule) =>
+          rule.test(key),
+        ) &&
         typeof value === 'string' &&
         BACKGROUND_VALUE.test(value) &&
         !value.split('/').includes('..', 1),

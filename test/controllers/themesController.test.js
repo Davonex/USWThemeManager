@@ -29,6 +29,37 @@ describe('API des thèmes', () => {
     assert.equal(res.text.includes(dirs.workDir), false);
   });
 
+  it('POST /skins/:skin/icons : icônes, écrans, sections remplacées et fichier en attente', async () => {
+    /** @param {unknown} body */
+    const icons = (body) =>
+      request(app.baseUrl, '/api/themes/NouvelAn/skins/2026/icons', {
+        method: 'POST',
+        headers: { 'x-uswtm-request': '1' },
+        body,
+      });
+    const plain = await icons({});
+    assert.equal(plain.status, 200);
+    const main = plain.json.data.find((/** @type {any} */ i) => i.texture === 'MainIcon');
+    assert.deepEqual(
+      main.uses.map((/** @type {any} */ use) => use.section),
+      ['MainStatic1', 'NameStatic1'],
+    );
+    assert.deepEqual(main.overrides, []);
+
+    const edited = await icons({
+      edits: { MainStatic1: { Tex: 'MainStatic1Img' } },
+      skinEdits: { Textures: { MainIcon: '../Modern/[icon]main.png' } },
+    });
+    const after = edited.json.data.find((/** @type {any} */ i) => i.texture === 'MainIcon');
+    assert.equal(after.file, '../Modern/[icon]main.png');
+    assert.deepEqual(after.overrides, [
+      { section: 'MainStatic1', screen: 'main', texture: 'MainStatic1Img' },
+    ]);
+
+    const invalid = await icons({ skinEdits: { Textures: { Button: 'x.png' } } });
+    assert.equal(invalid.status, 400);
+  });
+
   it('GET /preview : teinte du skin par défaut, ou celle demandée', async () => {
     const byDefault = await request(app.baseUrl, '/api/themes/NouvelAn/preview');
     assert.equal(byDefault.status, 200);

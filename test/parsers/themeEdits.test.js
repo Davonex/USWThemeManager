@@ -192,6 +192,15 @@ describe('isValidSkinEdits', () => {
     }
   });
 
+  it('accepte les icônes partagées (nom contenant « icon »)', () => {
+    for (const key of ['PartyIcon', 'IconEdit', 'icon_song_video', 'MainIcon']) {
+      assert.ok(isValidSkinEdits({ Textures: { [key]: '../Modern/[icon]party.png' } }), key);
+    }
+    for (const key of ['Button', 'Icon-Edit', `${'x'.repeat(61)}Icon`]) {
+      assert.equal(isValidSkinEdits({ Textures: { [key]: '[icon]a.png' } }), false, key);
+    }
+  });
+
   it('accepte un fond du skin, d’un thème voisin ou de la racine', () => {
     assert.equal(isValidSkinEdits({}), true);
     for (const value of ['[bg-main]2026.jpg', '../Modern/[bg-main]blue.JPG', '../[bg-load]x.png']) {

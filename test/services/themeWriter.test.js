@@ -193,6 +193,16 @@ describe('themeWriter', () => {
     );
   });
 
+  it('listBackgrounds icon : images PNG et JPEG, sans les fonds', async () => {
+    await writeFile(path.join(dirs.workDir, 'NouvelAn', '[icon]fete.jpg'), 'x');
+    const skin = library.findSkin(theme('NouvelAn'), '2026');
+    assert.ok(skin);
+    const values = (await library.listBackgrounds(skin, 'icon')).map((b) => b.value);
+    assert.ok(values.includes('[icon]fete.jpg'));
+    assert.ok(values.includes('../Modern/[icon]main.png'));
+    assert.equal(values.includes('[bg-main]2026.jpg'), false);
+  });
+
   it('save : change le fond dans le skin (sauvegarde du skin, version vérifiée)', async () => {
     const nouvelAn = theme('NouvelAn');
     const skin = nouvelAn.skins[0];
@@ -430,6 +440,17 @@ describe('themeWriter', () => {
       );
       const saved = path.join(backupDir, STAMP, 'NouvelAn', '[options]ButtonGameImg.png');
       assert.deepEqual(new Uint8Array(await readFile(saved)), old);
+    });
+
+    it('icône partagée : [icon]<nom>.png, remplacée après sauvegarde', async () => {
+      const skin = skinOf('NouvelAn');
+      const first = await writer.importIcon(skin, 'PartyIcon', png(64, 64));
+      assert.equal(first.value, '[icon]PartyIcon.png');
+      const second = await writer.importIcon(skin, 'PartyIcon', png(128, 128));
+      assert.equal(second.replaced, true);
+      const saved = path.join(backupDir, STAMP, 'NouvelAn', '[icon]PartyIcon.png');
+      assert.deepEqual(new Uint8Array(await readFile(saved)), png(64, 64));
+      await assert.rejects(writer.importIcon(skin, 'Photo', jpeg()), { code: 'PNG_REQUIRED' });
     });
 
     it('refuse un JPEG (400 PNG_REQUIRED) sans créer de fichier', async () => {

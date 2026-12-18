@@ -86,6 +86,9 @@ function encodeOrFail(text, encoding) {
  *   bytes: Uint8Array) => Promise<{ value: string, width: number, height: number,
  *   reused: boolean, replaced: boolean }>} importButtonImage
  *   Un fichier de même nom au contenu différent est remplacé, après sauvegarde datée.
+ * @property {(skin: import('./themeLibrary.js').SkinEntry, name: string,
+ *   bytes: Uint8Array) => Promise<{ value: string, width: number, height: number,
+ *   reused: boolean, replaced: boolean }>} importIcon  Icône `[icon]<nom>.png`, mêmes règles.
  */
 
 /**
@@ -201,22 +204,39 @@ export function createThemeWriter({ library, themesDir, backupDir, now = () => n
     async importButtonImage(skin, screen, name, bytes) {
       // Image d'élément : le nom vient de l'élément (« [options]ButtonGameImg.png ») ; une
       // nouvelle image pour le même élément remplace l'ancienne, gardée dans les sauvegardes.
-      const { value, info, reused, replaced } = await importImage(
-        skin,
-        name,
-        bytes,
-        (format) => {
-          // PNG seulement : transparence des boutons, et seules images proposées dans la liste.
-          if (format !== 'png') {
-            throw new ThemeWriteError('PNG_REQUIRED', 400, 'Not a PNG image');
-          }
-          return buttonImageFileName(screen, name);
-        },
-        (target) => backup(target, path.basename(skin.dir)),
-      );
-      return { value, width: info.width, height: info.height, reused, replaced };
+      return importPng(skin, name, bytes, buttonImageFileName(screen, name));
+    },
+
+    async importIcon(skin, name, bytes) {
+      // Icône partagée (Thème → Icônes) : préfixe « [icon] » des icônes de Modern.
+      return importPng(skin, name, bytes, `[icon]${name}.png`);
     },
   };
+
+  /**
+   * Image PNG d'élément ou d'icône : un fichier de même nom au contenu différent est
+   * remplacé, après sauvegarde dans BACKUP_DIR/<date>/<dossier du skin>/.
+   * @param {import('./themeLibrary.js').SkinEntry} skin
+   * @param {string} name
+   * @param {Uint8Array} bytes
+   * @param {string} fileName
+   */
+  async function importPng(skin, name, bytes, fileName) {
+    const { value, info, reused, replaced } = await importImage(
+      skin,
+      name,
+      bytes,
+      (format) => {
+        // PNG seulement : transparence, et seules images proposées dans la liste.
+        if (format !== 'png') {
+          throw new ThemeWriteError('PNG_REQUIRED', 400, 'Not a PNG image');
+        }
+        return fileName;
+      },
+      (target) => backup(target, path.basename(skin.dir)),
+    );
+    return { value, width: info.width, height: info.height, reused, replaced };
+  }
 }
 
 /**

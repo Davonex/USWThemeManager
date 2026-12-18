@@ -153,6 +153,7 @@
     "reload": "Reload themes",
     "fontImport": "Import a font…",
     "colors": "Colors…",
+    "icons": "Icons…",
     "fonts": "Game fonts…",
     "fontApply": "Font for the whole theme…",
     "grid": "Grid…",
@@ -337,8 +338,25 @@
   },
   "themePanel": {
     "colors": "Colors",
+    "icons": "Icons",
     "fonts": "Game fonts",
     "fontApply": "Font for the whole theme"
+  },
+  "icons": {
+    "hint": "An icon is shared by several screens: changing it here changes it on all of them. The choice is written in the skin.",
+    "uses": "Shown by {n} element(s): {screens}",
+    "unused": "Shown by no screen of the theme (some are drawn by the game code).",
+    "missing": "(not in the skin)",
+    "image": "Image of {name}",
+    "import": "Import an image…",
+    "overridden": "Elements with their own image, which do not follow this icon: {names}",
+    "revert": "Back to the shared icon",
+    "imported": "Image imported: {file}",
+    "reused": "This image was already there: {file}",
+    "replaced": "Image replaced: {file} (the previous one is in the backups).",
+    "none": "This skin has no icon.",
+    "noTheme": "Open a theme to see its icons.",
+    "others": "Other icons of the skin, shown by no screen of the theme ({n})"
   },
   "colorSets": {
     "source": "Start from…",
