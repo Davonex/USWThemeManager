@@ -143,7 +143,8 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité) ; voir aussi § 8 bis à 8 nonies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 439 avec À propos, Statistiques et Jukebox) ; voir aussi § 8 bis à
+8 decies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -480,25 +481,26 @@ d'USDX. Préfixe = début des noms de sections du thème (`[<préfixe>Background
 
 ### Écrans principaux
 
-| Écran                             | Préfixe des sections                         | Code USDX              | Outil |
-| --------------------------------- | -------------------------------------------- | ---------------------- | ----- |
-| Chargement                        | `Loading`                                    | UScreenLoading         | ✓     |
-| Menu principal                    | `Main`                                       | UScreenMain            | ✓     |
-| Noms des joueurs                  | `Name`                                       | UScreenName            | ✓     |
-| Choix des chansons : Roulette     | `SongRoulette`                               | UScreenSong            | ✓     |
-| Choix des chansons : Échiquier    | `SongChessboard`                             | UScreenSong            | —     |
-| Choix des chansons : Liste        | `SongList`                                   | UScreenSong            | —     |
-| Chant (1 joueur)                  | `Sing`, `SingP1…`, `SingLyrics`              | UScreenSingView        | ✓     |
-| Chant en duo / à plusieurs        | `SingDuetP…`, `SingP…` (1)                   | UScreenSingView        | —     |
-| Score                             | `Score`                                      | UScreenScore           | ✓     |
-| Meilleurs scores (Top 5)          | `HighScores`                                 | UScreenHighScores      | —     |
-| Options (grille principale)       | `Options`                                    | UScreenOptions         | ✓     |
-| Sous-écrans d'options (2)         | `OptionsSub…`                                | UScreenOptions*        | —     |
-| Statistiques (accueil / détail)   | `StatMain`, `StatDetail`                     | UScreenStat*           | ✓     |
-| À propos                          | `AboutMain`                                  | UScreenAbout           | ✓     |
-| Jukebox (lecture, liste, options) | `Jukebox…`                                   | UScreenJukebox*        | —     |
-| Jukebox : choix de la playlist    | `JukeboxPlaylist`                            | UScreenJukeboxPlaylist | —     |
-| Éditeur (3)                       | `Edit`, `EditConvert`, `EditOpen`, `EditSub` | UScreenEdit*           | —     |
+| Écran                            | Préfixe des sections                         | Code USDX              | Outil |
+| -------------------------------- | -------------------------------------------- | ---------------------- | ----- |
+| Chargement                       | `Loading`                                    | UScreenLoading         | ✓     |
+| Menu principal                   | `Main`                                       | UScreenMain            | ✓     |
+| Noms des joueurs                 | `Name`                                       | UScreenName            | ✓     |
+| Choix des chansons : Roulette    | `SongRoulette`                               | UScreenSong            | ✓     |
+| Choix des chansons : Échiquier   | `SongChessboard`                             | UScreenSong            | —     |
+| Choix des chansons : Liste       | `SongList`                                   | UScreenSong            | —     |
+| Chant (1 joueur)                 | `Sing`, `SingP1…`, `SingLyrics`              | UScreenSingView        | ✓     |
+| Chant en duo / à plusieurs       | `SingDuetP…`, `SingP…` (1)                   | UScreenSingView        | —     |
+| Score                            | `Score`                                      | UScreenScore           | ✓     |
+| Meilleurs scores (Top 5)         | `HighScores`                                 | UScreenHighScores      | —     |
+| Options (grille principale)      | `Options`                                    | UScreenOptions         | ✓     |
+| Sous-écrans d'options (2)        | `OptionsSub…`                                | UScreenOptions*        | —     |
+| Statistiques (accueil / détail)  | `StatMain`, `StatDetail`                     | UScreenStat*           | ✓     |
+| À propos                         | `AboutMain`                                  | UScreenAbout           | ✓     |
+| Jukebox : lecture, liste ouverte | `Jukebox…`                                   | UScreenJukebox         | ✓     |
+| Jukebox : menu, options          | `JukeboxSongMenu…`, `JukeboxOption…`         | UScreenJukebox*        | —     |
+| Jukebox : choix de la playlist   | `JukeboxPlaylist`                            | UScreenJukeboxPlaylist | ✓     |
+| Éditeur (3)                      | `Edit`, `EditConvert`, `EditOpen`, `EditSub` | UScreenEdit*           | —     |
 
 (1) Avec `SingLyricsDuetP1/P2` pour les paroles. (2) Jeu, Graphismes, Son, Paroles, Thèmes,
 Micros, Avancé, Entrées, Réseau, Webcam, Jukebox : lignes générées par le code, sections
@@ -639,6 +641,38 @@ Conception : `docs/superpowers/specs/2026-12-14-ecrans-fete-aide-design.md`.
     `TextSize`, `TColor` / `TDColor`) ; fond, remplissage et contour sont des couleurs fixes
     du jeu (DrawVolumeBarFill). Valeurs d'exemple 100, 100, 100, 30 ; Audio sélectionnée ;
     largeur 0 = barre cachée. Images importées : `[popup-help]`.
+
+## 8 decies. À propos, Statistiques, Jukebox (439 tests)
+
+Conception : `docs/superpowers/specs/2026-12-19-ecrans-apropos-stats-jukebox-design.md`.
+
+- **Textes sur plusieurs lignes** : comme TText, un texte est coupé sur le `\n` écrit en toutes
+  lettres (fichiers de langue), chaque morceau sans espaces autour ; pas de ligne : 0,93 × taille
+  en gras, 0,85 × sinon. Liste Élément : sauts montrés « / ». Formats Delphi (`%0:s`, `%1:.2d`)
+  remplis par `utils/delphiFormat.js`.
+- **À propos** (`aboutScreen.js`) : présentation ABOUT_OVERVIEW, Crédits sélectionné, Retour.
+  Images importées : fonds `[bg-about]`, éléments `[about]`.
+- **Statistiques** (`statScreens.js`, sous-groupe de l'onglet Écrans) :
+  - **Accueil** : présentation remplie d'exemples (chansons, joueurs, meilleurs), 4 boutons de
+    liste + Retour, le premier sélectionné ; bouton sans texte : description du jeu.
+  - **Détail** : liste **Type** (Meilleurs scores, chanteurs, chansons, groupes ; choix
+    d'aperçu, paramètre `stat`, valeur invalide = 0), lignes `StatDetailTextList<n>` remplies
+    par STAT_FORMAT_<type>, page « 1 sur … », Page suivante sélectionnée.
+  - Avertissement `EMPTY_STAT_LIST` : écran Détail présent sans aucune ligne de liste.
+  - Images importées : fonds `[bg-stat]`, éléments `[stat]`.
+- **Jukebox** (4ᵉ onglet, `jukeboxScreens.js`) :
+  - **Choix de la playlist** : « Toutes les chansons » sélectionnée (flèches imposées par le
+    code), seconde liste « --- ».
+  - **Lecture, liste ouverte** : pas de TMenu.Draw ; ordre de DrawPlaylist (fond du temps,
+    barre d'avancement à 40 % couleur de `JukeboxSongMenuTimeProgress`, fond de liste,
+    pochette `SongCover` à 70 %, boutons, 10 lignes). Les lignes sont **une seule section**
+    (`JukeboxSongDescription`) décalée de H : l'éditeur garde le Y du thème, seuls les textes de
+    la 1ʳᵉ sont modifiables. Chansons d'exemple triées par artiste ; 1ʳᵉ ligne sélectionnée.
+    Textes de bouton sur une ligne (AddButtonText ne reçoit pas W). Barres des paroles fixées
+    par le code (40/490 et 40/540, 720×52). Sans fond dans le thème : écran noir (vidéo).
+  - Pochette et zone de la barre d'avancement : type **zone** (onglet Organiser seul).
+  - Pas montrés : menu de la chanson, options, bloc « chanson en cours » (liste fermée).
+  - Images importées : fonds `[bg-jukebox]`, éléments `[jukebox]`.
 
 ## 9. Limites connues
 

@@ -43,6 +43,8 @@ const BACKGROUND_PREFIXES = Object.freeze({
   about: 'bg-about',
   statMain: 'bg-stat',
   statDetail: 'bg-stat',
+  jukeboxPlaylist: 'bg-jukebox',
+  jukebox: 'bg-jukebox',
 });
 
 /**
@@ -84,6 +86,8 @@ const BUTTON_IMAGE_PREFIXES = Object.freeze({
   about: 'about',
   statMain: 'stat',
   statDetail: 'stat',
+  jukeboxPlaylist: 'jukebox',
+  jukebox: 'jukebox',
 });
 
 /**
@@ -124,6 +128,8 @@ const ELEMENT_SECTION_PREFIXES = Object.freeze({
   about: 'AboutMain',
   statMain: 'StatMain',
   statDetail: 'StatDetail',
+  jukeboxPlaylist: 'JukeboxPlaylist',
+  jukebox: 'Jukebox',
 });
 
 const MAX_NAME_LENGTH = 40;

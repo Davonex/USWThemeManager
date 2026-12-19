@@ -15,14 +15,16 @@ _L'écran Chargement d'un thème, son texte « Chargement… » sélectionné._
 
 ## Fonctionnalités
 
-- **Écrans**, en trois onglets à gauche :
-  - _Écrans_ : Chargement, Menu principal, Noms des joueurs, Options, Choix des chansons
-    (Roulette), Chant, Score ;
+- **Écrans**, en quatre onglets à gauche :
+  - _Écrans_ : Chargement, Menu principal, Noms des joueurs, Options, À propos, Statistiques
+    (accueil et détail, avec le type de liste affiché), Choix des chansons (Roulette), Chant,
+    Score ;
   - _Popups_ : Recherche (J), question Quitter, Erreur, Pause, Aide (F1) et le **menu de la
     chanson** (M) dans tous ses modes (principal, chanson, medley, playlists, fête, jukebox,
     ajouter à une playlist…), avec une case pour afficher l'écran dessous ;
   - _Fête_ : Options de la fête, Joueurs / équipes, Manches, et les écrans du Tournoi (joueurs,
-    options, manches, vainqueur).
+    options, manches, vainqueur) ;
+  - _Jukebox_ : choix de la playlist, et lecture avec la liste des chansons ouverte.
 - **Choix d'aperçu** (jamais écrits) : note et nombre de joueurs (1, 2, 3, 4 ou 6) de l'écran
   Score, nombre de joueurs de l'écran Noms des joueurs, bouton sélectionné du menu principal
   (un bouton d'un groupe ouvre ce groupe).
@@ -78,8 +80,8 @@ _L'écran Chargement d'un thème, son texte « Chargement… » sélectionné._
   _Paramètres_), avec quatre **tailles de texte**.
 
 Pas encore : animations et vidéos, affichages Échiquier et Liste des chansons, duos et
-plusieurs chanteurs sur l'écran Chant, et les autres écrans du jeu (meilleurs scores,
-statistiques, jukebox, éditeur, sous-écrans d'options).
+plusieurs chanteurs sur l'écran Chant, le menu des chansons et les options du jukebox, et les
+autres écrans du jeu (meilleurs scores, éditeur, sous-écrans d'options).
 
 ## Prérequis
 
@@ -130,8 +132,9 @@ possible que si `FONTS_DIR` est en dehors du dossier du jeu.
 
 - Barre fine sous les menus : **teinte** et **langue des textes du jeu** (changées sans perdre
   les modifications en attente).
-- **À gauche** : les écrans, en trois onglets Écrans / Popups / Fête, et les choix d'aperçu de
-  l'écran affiché (note, joueurs, bouton sélectionné du menu principal).
+- **À gauche** : les écrans, en quatre onglets Écrans / Popups / Fête / Jukebox, et les choix
+  d'aperçu de l'écran affiché (note, joueurs, bouton sélectionné du menu principal, liste des
+  statistiques).
 - **Au centre** : l'aperçu. Un clic sur un élément le sélectionne, un clic dans le vide de
   l'aperçu sélectionne l'**Écran**, un clic autour ou Échap vide la sélection.
 - **Barre d'état** : liste Élément, _Montrer les éléments masqués_, écran affiché, position de

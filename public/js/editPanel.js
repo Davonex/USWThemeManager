@@ -46,6 +46,7 @@ const PICK_LABELS = Object.freeze({
   rating: 'edit.pickRating',
   avatar: 'edit.pickAvatar',
   volumeBar: 'edit.pickList',
+  area: 'edit.pickArea',
 });
 const ALPHA_PATTERN = /^\d+(\.\d{1,2})?$/;
 

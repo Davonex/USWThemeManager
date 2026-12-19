@@ -146,8 +146,20 @@ function lyricPrimitives(context) {
       h: readInheritedInteger(list, 'H', h),
     };
   };
-  const upper = bar('SingLyricsUpperBar', 493, 41);
-  const lower = bar('SingLyricsLowerBar', 535, 41);
+  return sampleLyricPrimitives(
+    bar('SingLyricsUpperBar', 493, 41),
+    bar('SingLyricsLowerBar', 535, 41),
+  );
+}
+
+/**
+ * Paroles d'exemple dans deux barres : ligne en cours en haut (chanté / à chanter), ligne
+ * suivante en bas. Aussi utilisées par le Jukebox (barres fixées par le code du jeu).
+ * @param {{ x: number, y: number, w: number, h: number }} upper
+ * @param {{ x: number, y: number, w: number, h: number }} lower
+ * @returns {import('../drawList.js').Primitive[]}
+ */
+export function sampleLyricPrimitives(upper, lower) {
   const lyric = (
     /** @type {typeof upper} */ area,
     /** @type {{ text: string, color: [number, number, number] }[]} */ parts,

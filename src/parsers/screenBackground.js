@@ -47,6 +47,8 @@ export const SCREEN_SECTIONS = Object.freeze({
   about: 'AboutMain',
   statMain: 'StatMain',
   statDetail: 'StatDetail',
+  jukeboxPlaylist: 'JukeboxPlaylist',
+  jukebox: 'Jukebox',
 });
 
 /** @typedef {keyof typeof SCREEN_SECTIONS} ScreenId */
@@ -93,6 +95,8 @@ export const BACKGROUND_PREFIXES = Object.freeze({
   about: 'bg-about',
   statMain: 'bg-stat',
   statDetail: 'bg-stat',
+  jukeboxPlaylist: 'bg-jukebox',
+  jukebox: 'bg-jukebox',
 });
 
 /**
@@ -146,6 +150,8 @@ export const BUTTON_IMAGE_PREFIXES = Object.freeze({
   about: 'about',
   statMain: 'stat',
   statDetail: 'stat',
+  jukeboxPlaylist: 'jukebox',
+  jukebox: 'jukebox',
 });
 
 /**

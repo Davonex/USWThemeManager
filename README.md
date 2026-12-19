@@ -15,14 +15,15 @@ _The Loading screen of a theme, its “Loading…” text selected (screenshots:
 
 ## Features
 
-- **Screens**, in three tabs on the left:
-  - _Screens_: Loading, Main menu, Player names, Options, Song selection (Roulette), Singing,
-    Score;
+- **Screens**, in four tabs on the left:
+  - _Screens_: Loading, Main menu, Player names, Options, About, Statistics (home and detail,
+    with the list type to show), Song selection (Roulette), Singing, Score;
   - _Popups_: Search (J), Quit question, Error, Pause, Help (F1) and the **song menu** (M) in
     all its modes (main, song, medley, playlists, party, jukebox, add to a playlist…), with an
     option to show the screen underneath;
   - _Party_: Party options, Players / teams, Rounds, and the Tournament screens (players,
-    options, rounds, winner).
+    options, rounds, winner);
+  - _Jukebox_: playlist choice, and playback with the song list open.
 - **Preview choices** (never written): rating and number of players (1, 2, 3, 4 or 6) of the
   Score screen, number of players of the Player names screen, selected button of the Main menu
   (a button of a group opens that group).
@@ -74,8 +75,8 @@ _The Loading screen of a theme, its “Loading…” text selected (screenshots:
   _Settings_), with four **text sizes**.
 
 Not yet: animations and videos, the Chessboard and List song views, duets and several singers
-on the Singing screen, and the other game screens (high scores, statistics, jukebox, editor,
-options sub-screens).
+on the Singing screen, the jukebox song menu and options, and the other game screens (high
+scores, editor, options sub-screens).
 
 ## Requirements
 
@@ -126,8 +127,8 @@ game folder.
 
 - Thin bar under the menus: **tint** and **language of the game texts** (changed without
   losing pending edits).
-- **Left**: the screens, in three tabs Screens / Popups / Party, and the preview choices of the
-  screen shown (rating, players, selected button of the main menu).
+- **Left**: the screens, in four tabs Screens / Popups / Party / Jukebox, and the preview choices
+  of the screen shown (rating, players, selected button of the main menu, statistics list).
 - **Centre**: the preview. Click an element to select it, click an empty area of the preview to
   select the **Screen**, click outside or press Esc to clear the selection.
 - **Status bar**: Element list, _Show hidden elements_, screen shown, mouse position (800×600

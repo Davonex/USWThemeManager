@@ -96,6 +96,11 @@ describe('editState', () => {
     assert.equal(themeKey('volumeBar', 'W'), 'W');
   });
 
+  it('zone (pochette, barre de temps du Jukebox) : onglet Organiser seul', () => {
+    assert.deepEqual(availableTabs('area'), ['arrange']);
+    assert.equal(themeKey('area', 'H'), 'H');
+  });
+
   it('avatar : onglets Style (opacité) et Organiser', () => {
     assert.deepEqual(availableTabs('avatar'), ['style', 'arrange']);
     assert.equal(kindOfSelection('ScorePlayer1Avatar', 'avatar'), 'avatar');

@@ -467,6 +467,11 @@ const GROUP_TITLE_KEYS = Object.freeze({
 function screenTitle(screenId) {
   const name = t(`screens.${screenId}`);
   const tab = document.getElementById(`tab-${screenId}`);
+  // Groupe d'onglets qui donne son nom à tous ses écrans (Jukebox).
+  const groupTitle = tab?.closest('[data-group-title]');
+  if (groupTitle instanceof HTMLElement && groupTitle.dataset.groupTitle) {
+    return t(groupTitle.dataset.groupTitle, { mode: name });
+  }
   if (!tab?.classList.contains('screen-tab-sub')) return name;
   let heading = tab.previousElementSibling;
   while (heading && !heading.classList.contains('screen-list-heading')) {

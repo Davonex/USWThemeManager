@@ -15,6 +15,7 @@ import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackgrou
 import { buildAboutScene } from '../parsers/screens/aboutScreen.js';
 import { buildErrorPopupScene, ERROR_DIALOG_SECTION } from '../parsers/screens/errorPopup.js';
 import { buildHelpPopupScene } from '../parsers/screens/helpPopup.js';
+import { buildJukeboxPlaylistScene, buildJukeboxScene } from '../parsers/screens/jukeboxScreens.js';
 import { buildLoadingScene } from '../parsers/screens/loadingScreen.js';
 import {
   buildMainScene,
@@ -84,6 +85,8 @@ const SCENE_BUILDERS = Object.freeze({
   about: buildAboutScene,
   statMain: buildStatMainScene,
   statDetail: buildStatDetailScene,
+  jukeboxPlaylist: buildJukeboxPlaylistScene,
+  jukebox: buildJukeboxScene,
   quit: buildQuitPopupScene,
   help: buildHelpPopupScene,
   song: buildSongScene,
