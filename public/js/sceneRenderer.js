@@ -9,6 +9,7 @@
  */
 import { fontSpec, loadFonts } from './fontRegistry.js';
 import { HELP_BOX, layoutHelp } from './helpLayout.js';
+import { splitLineBreaks } from './textLines.js';
 import { processPixels } from './texturePixels.js';
 
 /** Métriques de Noto Sans (hhea) : la taille USDX = ascendante + descendante. */
@@ -236,23 +237,34 @@ const lineStep = (style, size) => size * (style === BOLD_STYLE ? 0.93 : 0.85);
  * @returns {{ lines: string[], size: number }}
  */
 export function wrapText(ctx, primitive) {
-  const words = primitive.text.split(' ').filter((word) => word !== '');
+  // Sauts de ligne `\n` d'abord (un morceau vide reste une ligne vide), puis retour à la
+  // ligne entre deux mots si une largeur est donnée.
+  const parts = splitLineBreaks(primitive.text);
+  const width = primitive.w ?? 0;
   let size = primitive.size;
   for (;;) {
     ctx.font = textMetrics({ ...primitive, size }).font;
     /** @type {string[]} */
     const lines = [];
-    let line = '';
-    for (const word of words) {
-      const candidate = line ? `${line} ${word}` : word;
-      if (line && ctx.measureText(candidate).width > (primitive.w ?? 0)) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = candidate;
+    for (const part of parts) {
+      if (width <= 0) {
+        lines.push(part);
+        continue;
       }
+      const words = part.split(' ').filter((word) => word !== '');
+      let line = '';
+      for (const word of words) {
+        const candidate = line ? `${line} ${word}` : word;
+        if (line && ctx.measureText(candidate).width > width) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = candidate;
+        }
+      }
+      // Un morceau vide entre deux sauts de ligne compte comme une ligne.
+      if (line || parts.length > 1) lines.push(line);
     }
-    if (line) lines.push(line);
     const height = primitive.h ?? 0;
     if (height <= 0 || lines.length * size <= height || size <= 1) return { lines, size };
     size -= 1;
@@ -266,7 +278,8 @@ export function wrapText(ctx, primitive) {
  * @returns {{ x: number, y: number, w: number, h: number }} Zone du texte (hors reflet).
  */
 function drawTextPrimitive(ctx, scale, primitive) {
-  if (!primitive.w || primitive.w <= 0) return drawTextLine(ctx, scale, primitive);
+  const hasBreak = splitLineBreaks(primitive.text).length > 1;
+  if ((!primitive.w || primitive.w <= 0) && !hasBreak) return drawTextLine(ctx, scale, primitive);
   const { lines, size } = wrapText(ctx, primitive);
   const boxes = lines.map((text, index) =>
     drawTextLine(ctx, scale, {
