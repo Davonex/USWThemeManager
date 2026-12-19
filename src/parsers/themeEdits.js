@@ -43,9 +43,11 @@ const TEXT_RULES = Object.freeze({
   // Masquer : image fixe ou texte désactivé (Enabled = 0), bouton caché (Visible = 0).
   Enabled: { min: 0, max: 1 },
   Visible: { min: 0, max: 1 },
-  // Image fixe : reflet (booléen), écart du reflet (entier) et opacité (flottant 0 à 1).
+  // Image fixe ou bouton : reflet (booléen), écart du reflet (entier) ; bouton : écart quand il
+  // n'est pas sélectionné ; image fixe : opacité (flottant 0 à 1).
   Reflection: { min: 0, max: 1 },
   ReflectionSpacing: { min: 0, max: 2000 },
+  DeSelectReflectionSpacing: { min: 0, max: 2000 },
   Alpha: { min: 0, max: 1, float: true },
   // Liste de choix : largeur du fond de la zone des choix, taille des textes.
   SBGW: { min: 0, max: 2000 },

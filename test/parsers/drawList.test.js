@@ -76,6 +76,20 @@ describe('buttonPrimitives — bouton fondu (menu principal)', () => {
     assert.deepEqual([text.x, text.y], [170, 280]);
   });
 
+  it('l’éditeur reçoit le reflet du bouton : actif, écart sélectionné et non sélectionné', () => {
+    const [main] = buttonPrimitives({ ...fadeButton(), section: 'MainButtonSolo' }, true);
+    if (main.kind !== 'image') return assert.fail('image attendue');
+    const editable = main.editable;
+    assert.deepEqual(
+      editable && [
+        editable.reflection,
+        editable.reflectionSpacing,
+        editable.deselectReflectionSpacing,
+      ],
+      [true, 15, 280],
+    );
+  });
+
   it('sans image de dégradé, le bouton lui-même grandit', () => {
     const [main] = buttonPrimitives({ ...fadeButton(), fadeTexture: '' }, true);
     if (main.kind !== 'image') return;

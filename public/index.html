@@ -813,23 +813,38 @@
                 <input id="edit-button-fade" class="form-check-input" type="checkbox" />
                 <span class="form-check-label" data-i18n="edit.buttonFade">Selection effect</span>
               </label>
-              <label class="show-under form-check" data-for="static">
+              <label class="show-under form-check" data-for="button static">
                 <input id="edit-button-reflection" class="form-check-input" type="checkbox" />
                 <span class="form-check-label" data-i18n="edit.buttonReflection">Reflection</span>
               </label>
               <p id="edit-button-hint" class="edit-hint"></p>
             </div>
-            <div class="prop-body prop-grid" data-for="static avatar">
-              <label class="form-label" for="edit-button-reflection-spacing" data-for="static"
-                data-i18n="edit.buttonReflectionSpacing">Reflection spacing</label>
-              <input id="edit-button-reflection-spacing" class="form-control form-control-sm"
-                type="number" min="0" max="2000" step="1" inputmode="numeric" data-for="static" />
-              <label class="form-label" for="edit-button-alpha" data-i18n="edit.buttonAlpha">
-                Opacity
+            <!-- Reflet : écart sous l'image ; bouton : sélectionné / non sélectionné -->
+            <div class="prop-body prop-grid" data-for="button static avatar">
+              <label class="form-label" for="edit-button-reflection-spacing"
+                data-for="button static" data-i18n="edit.buttonReflectionSpacing">
+                Reflection spacing
               </label>
+              <input id="edit-button-reflection-spacing" class="form-control form-control-sm"
+                type="number" min="0" max="2000" step="1" inputmode="numeric"
+                data-for="button static" />
+              <label class="form-label" for="edit-button-deselect-reflection-spacing"
+                data-for="button" data-i18n="edit.buttonDeselectReflectionSpacing">
+                Spacing when not selected
+              </label>
+              <input id="edit-button-deselect-reflection-spacing"
+                class="form-control form-control-sm" type="number" min="0" max="2000" step="1"
+                inputmode="numeric" data-for="button" />
+              <label class="form-label" for="edit-button-alpha" data-for="static avatar"
+                data-i18n="edit.buttonAlpha">Opacity</label>
               <input id="edit-button-alpha" class="form-control form-control-sm" type="number"
-                min="0" max="1" step="0.05" />
+                min="0" max="1" step="0.05" data-for="static avatar" />
             </div>
+            <p class="edit-hint prop-note" data-for="button"
+              data-i18n="edit.buttonReflectionHint">
+              Reflection under the button. Spacing when not selected: a large value (e.g. 280)
+              pushes it off the screen, so only the selected button shows its reflection.
+            </p>
             <p class="edit-hint prop-note" data-for="avatar" data-i18n="edit.avatarHint">
               In the game this is the player's avatar: the theme only sets its place, size and
               opacity.
@@ -987,7 +1002,8 @@
             </div>
           </details>
 
-          <!-- Menu principal : groupe de boutons du bouton (Parent), ou masquer le groupe -->
+          <!-- Menu principal : groupe de boutons du bouton (Parent). Un groupe sélectionné se
+               masque par la case « Visible » (X = -1000) -->
           <details id="edit-group-block" class="prop-group" open data-for="button">
             <summary data-i18n="edit.groupTitle">Button group</summary>
             <div class="prop-body">
@@ -999,15 +1015,6 @@
                 <p class="edit-hint" data-i18n="edit.buttonGroupHint">
                   A button in a group stays hidden until the group is selected in the game. Its
                   action does not change: it depends on its rank in the screen.
-                </p>
-              </div>
-              <div id="edit-group-hide-field">
-                <label class="show-under form-check">
-                  <input id="edit-group-hide" class="form-check-input" type="checkbox" />
-                  <span class="form-check-label" data-i18n="edit.groupHide">Hide this group</span>
-                </label>
-                <p class="edit-hint" data-i18n="edit.groupHideHint">
-                  The game ignores Visible for a group: it is moved off the screen (X = -1000).
                 </p>
               </div>
             </div>

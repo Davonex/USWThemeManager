@@ -40,8 +40,8 @@ _The Loading screen of a theme, its “Loading…” text selected (screenshots:
 - **Editing**, always on: click a text, button, static image or select slide in the preview (or
   pick it in the **Element** list) and change it in the right panel, in three tabs like
   draw.io:
-  - **Style**: image, display type, colors, selection effect, reflection, opacity, background of
-    the screen or of the popup window;
+  - **Style**: image, display type, colors, selection effect, reflection (for a button: spacing
+    when selected and when not), opacity, background of the screen or of the popup window;
   - **Text**: font, style, size, color, alignment, show or hide a button's text;
   - **Arrange**: visible or hidden, position, size, enlarged size, keep proportions, button
     group (Main menu).

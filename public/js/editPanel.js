@@ -12,7 +12,7 @@ import {
   buttonTextEdits,
   chooseTab,
   groupSetting,
-  HIDDEN_GROUP_X,
+  groupVisibleX,
   hexToIniColor,
   keepRatio,
   kindOfSelection,
@@ -109,6 +109,7 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLInputElement} buttonFade
  * @property {HTMLInputElement} buttonReflection
  * @property {HTMLInputElement} buttonReflectionSpacing
+ * @property {HTMLInputElement} buttonDeselectReflectionSpacing  Bouton : écart non sélectionné.
  * @property {HTMLInputElement} buttonAlpha
  * @property {HTMLElement} buttonHint
  * @property {HTMLElement} buttonTextHint  « Texte d'origine inconnu ».
@@ -120,8 +121,6 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLElement} visibleBlock  Bloc « Affichage » (masquer / afficher).
  * @property {HTMLInputElement} visible
  * @property {HTMLElement} visibleHint
- * @property {HTMLElement} groupHideField  « Masquer ce groupe » (groupe sélectionné).
- * @property {HTMLInputElement} groupHide
  * @property {HTMLElement} colors  Conteneur des couleurs du thème.
  * @property {HTMLElement} noColors  Message « aucune couleur propre ».
  */
@@ -408,14 +407,6 @@ export function createEditPanel(el, callbacks) {
   el.buttonGroup.addEventListener('change', () => {
     if (shownButton) callbacks.onGroupChange(shownButton.section, Number(el.buttonGroup.value));
   });
-  // Masquer un groupe : le sortir de l'écran ; le réafficher : X du thème (ou de sa base).
-  el.groupHide.addEventListener('change', () => {
-    const setting = shownButton
-      ? groupSetting(shownGroups, shownButton.section, shownButton.kind, 0)
-      : null;
-    if (setting?.kind !== 'group') return;
-    changeButton('X', String(el.groupHide.checked ? HIDDEN_GROUP_X : setting.group.restoreX));
-  });
   el.buttonReflection.addEventListener('change', () => {
     if (shownButton) {
       callbacks.onButtonChange(
@@ -425,18 +416,22 @@ export function createEditPanel(el, callbacks) {
       );
     }
   });
-  el.buttonReflectionSpacing.addEventListener('input', () => {
-    const value = Number(el.buttonReflectionSpacing.value);
-    const isValid =
-      el.buttonReflectionSpacing.value !== '' &&
-      Number.isInteger(value) &&
-      value >= 0 &&
-      value <= MAX_REFLECTION_SPACING;
-    el.buttonReflectionSpacing.classList.toggle('is-invalid', !isValid);
-    if (isValid && shownButton) {
-      changeButton('ReflectionSpacing', String(value));
-    }
-  });
+  // Écarts du reflet (entiers de 0 à 2000) : sélectionné, et bouton non sélectionné.
+  for (const [input, key] of /** @type {const} */ ([
+    [el.buttonReflectionSpacing, 'ReflectionSpacing'],
+    [el.buttonDeselectReflectionSpacing, 'DeSelectReflectionSpacing'],
+  ])) {
+    input.addEventListener('input', () => {
+      const value = Number(input.value);
+      const isValid =
+        input.value !== '' &&
+        Number.isInteger(value) &&
+        value >= 0 &&
+        value <= MAX_REFLECTION_SPACING;
+      input.classList.toggle('is-invalid', !isValid);
+      if (isValid && shownButton) changeButton(key, String(value));
+    });
+  }
   el.buttonAlpha.addEventListener('input', () => {
     const value = Number(el.buttonAlpha.value);
     const isValid =
@@ -471,6 +466,11 @@ export function createEditPanel(el, callbacks) {
   });
   el.element.addEventListener('change', () => callbacks.onSelect(el.element.value || null));
   el.visible.addEventListener('change', () => {
+    const group = selectedGroup();
+    if (group) {
+      changeButton('X', groupVisibleX(group, el.visible.checked));
+      return;
+    }
     const key = visibleKey();
     if (selected && key) callbacks.onVisibleChange(selected, key, el.visible.checked);
   });
@@ -482,10 +482,28 @@ export function createEditPanel(el, callbacks) {
   }
 
   /**
+   * Groupe de boutons sélectionné (menu principal), sinon null. Il se masque en sortant de
+   * l'écran (X), pas par `Visible` que le jeu ignore pour un groupe.
+   */
+  function selectedGroup() {
+    if (!selected) return null;
+    const setting = groupSetting(shownGroups, selected, kindOf(selected), 0);
+    return setting.kind === 'group' ? setting.group : null;
+  }
+
+  /**
    * Bloc « Affichage » de l'élément sélectionné. Un bouton d'un groupe ne se masque pas : le
    * jeu montre tous les boutons du groupe quand il est ouvert.
    */
   function fillVisible() {
+    const group = selectedGroup();
+    if (group) {
+      el.visibleBlock.hidden = false;
+      el.visible.checked = !group.hidden;
+      el.visible.disabled = false;
+      el.visibleHint.textContent = t('edit.visibleHintGroup');
+      return;
+    }
     const key = visibleKey();
     el.visibleBlock.hidden = key === null;
     if (!selected || key === null) return;
@@ -689,6 +707,10 @@ export function createEditPanel(el, callbacks) {
     el.buttonFade.checked = button.fade;
     el.buttonReflection.checked = button.reflection;
     setValue(el.buttonReflectionSpacing, String(button.reflectionSpacing));
+    setValue(
+      el.buttonDeselectReflectionSpacing,
+      String(button.deselectReflectionSpacing ?? button.reflectionSpacing),
+    );
     setValue(el.buttonAlpha, String(button.alpha));
     if (button.optionText) {
       setValue(el.slideSize, String(button.optionText.size));
@@ -722,16 +744,13 @@ export function createEditPanel(el, callbacks) {
   }
 
   /**
-   * Bloc « Groupe de boutons » (menu principal seulement) : groupe du bouton, ou case
-   * « Masquer ce groupe » quand le groupe lui-même est sélectionné.
+   * Bloc « Groupe de boutons » (menu principal seulement) : groupe du bouton. Un groupe
+   * sélectionné n'a pas ce bloc : il se masque par la case « Visible » (fillVisible).
    * @param {EditablePreview} button
    */
   function fillGroup(button) {
     const setting = groupSetting(shownGroups, button.section, button.kind, button.parent ?? 0);
-    el.groupBlock.hidden = setting.kind === 'none';
-    el.groupField.hidden = setting.kind !== 'member';
-    el.groupHideField.hidden = setting.kind !== 'group';
-    if (setting.kind === 'group') el.groupHide.checked = setting.group.hidden;
+    el.groupBlock.hidden = setting.kind !== 'member';
     if (setting.kind !== 'member') return;
     setOptions(el.buttonGroup, [
       { value: '0', label: t('edit.buttonGroupNone') },
@@ -970,6 +989,13 @@ export function createEditPanel(el, callbacks) {
      * @returns {boolean} true : masqué.
      */
     hideSelected() {
+      const group = selectedGroup();
+      if (group) {
+        if (group.hidden) return false;
+        el.visible.checked = false;
+        changeButton('X', groupVisibleX(group, false));
+        return true;
+      }
       const key = visibleKey();
       if (!selected || !key || el.visible.disabled || hiddenSections.has(selected)) return false;
       el.visible.checked = false;

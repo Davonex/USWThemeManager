@@ -71,6 +71,7 @@ const PINNED_KEYS = new Set([
   'Fade',
   'Reflection',
   'ReflectionSpacing',
+  'DeSelectReflectionSpacing',
   'Alpha',
   // Liste de choix : fond de la zone des choix.
   'TexSBG',

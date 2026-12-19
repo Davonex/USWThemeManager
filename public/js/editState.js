@@ -337,6 +337,15 @@ export function groupSetting(groups, section, kind, parent) {
 }
 
 /**
+ * Valeur de X qui masque ou réaffiche un groupe de boutons (case « Visible », touche Suppr).
+ * Le jeu ignore `Visible` pour un groupe (UMenu.AddButtonCollection ne le recopie pas) : on
+ * le sort de l'écran, et on le remet au X du thème enregistré (ou de son BaseTheme).
+ * @param {import('./api.js').GroupPreview} group
+ * @param {boolean} show
+ */
+export const groupVisibleX = (group, show) => String(show ? group.restoreX : HIDDEN_GROUP_X);
+
+/**
  * Le bouton montre-t-il un texte du thème ?
  * @param {import('./api.js').ButtonTextPreview[]} texts
  */

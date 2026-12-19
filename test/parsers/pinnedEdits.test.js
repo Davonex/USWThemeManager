@@ -48,6 +48,24 @@ describe('pinnedEdit', () => {
 });
 
 describe('pinnedEdit : clé absente de la chaîne', () => {
+  it('DeSelectReflectionSpacing : par défaut, l’écart du reflet (ReflectionSpacing)', () => {
+    const ini = parseIni(`[MainButtonStats]
+Reflection = 0
+[MainButtonOptions]
+Inherits = MainButtonStats
+ReflectionSpacing = 20
+[MainButtonEditor]
+Inherits = MainButtonOptions
+[MainButtonAbout]
+Inherits = MainButtonStats
+`);
+    assert.deepEqual(pinnedEdit(ini, null, 'MainButtonStats', 'DeSelectReflectionSpacing', '280'), {
+      MainButtonStats: { DeSelectReflectionSpacing: '280' },
+      MainButtonOptions: { DeSelectReflectionSpacing: '20' },
+      MainButtonAbout: { DeSelectReflectionSpacing: '15' },
+    });
+  });
+
   it('épingle la valeur par défaut du jeu (SelectH = H, Type = Plain)', () => {
     const ini = parseIni(`[A]
 H = 50

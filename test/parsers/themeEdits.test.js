@@ -166,6 +166,23 @@ describe('isValidEdits', () => {
     assert.equal(isValidEdits({ MainStatic2: { Reflection: '2' } }), false, 'pas un booléen');
   });
 
+  it('accepte le reflet d’un bouton, écart non sélectionné compris', () => {
+    assert.ok(
+      isValidEdits({
+        MainButtonOptions: {
+          Reflection: '1',
+          ReflectionSpacing: '15',
+          DeSelectReflectionSpacing: '280',
+        },
+      }),
+    );
+    assert.equal(
+      isValidEdits({ MainButtonOptions: { DeSelectReflectionSpacing: '-1' } }),
+      false,
+      'négatif',
+    );
+  });
+
   it('refuse le reste', () => {
     const invalid = [
       null,

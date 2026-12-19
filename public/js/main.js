@@ -1679,6 +1679,9 @@ const panel = createEditPanel(
     buttonShowText: /** @type {HTMLInputElement} */ (byId('edit-button-show-text')),
     buttonFade: /** @type {HTMLInputElement} */ (byId('edit-button-fade')),
     buttonReflection: /** @type {HTMLInputElement} */ (byId('edit-button-reflection')),
+    buttonDeselectReflectionSpacing: /** @type {HTMLInputElement} */ (
+      byId('edit-button-deselect-reflection-spacing')
+    ),
     buttonReflectionSpacing: /** @type {HTMLInputElement} */ (
       byId('edit-button-reflection-spacing')
     ),
@@ -1693,8 +1696,6 @@ const panel = createEditPanel(
     visibleBlock: byId('edit-visible-block'),
     visible: /** @type {HTMLInputElement} */ (byId('edit-visible')),
     visibleHint: byId('edit-visible-hint'),
-    groupHideField: byId('edit-group-hide-field'),
-    groupHide: /** @type {HTMLInputElement} */ (byId('edit-group-hide')),
     colors: byId('edit-colors'),
     noColors: byId('edit-no-colors'),
   },

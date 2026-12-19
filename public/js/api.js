@@ -144,6 +144,10 @@ export const getHealth = () => getJson('/health');
  * @property {number} selectW
  * @property {number} selectH
  * @property {boolean} fade
+ * @property {boolean} reflection
+ * @property {number} reflectionSpacing  Bouton : écart quand il est sélectionné.
+ * @property {number} [deselectReflectionSpacing]  Bouton : écart quand il ne l'est pas.
+ * @property {number} alpha  Image fixe : opacité.
  * @property {ButtonTextPreview[]} texts  Textes du bouton.
  * @property {{ size: number, colorName: string } | null} optionText  Liste de choix : taille
  *   des textes (`TextSize`) et couleur du choix affiché (`STColor`) ; null ailleurs.

@@ -60,7 +60,9 @@ const FADE_TEXTURE_CUT = 0.9;
  * @property {number} selectH
  * @property {boolean} fade
  * @property {boolean} reflection
- * @property {number} reflectionSpacing
+ * @property {number} reflectionSpacing  Bouton : écart quand il est sélectionné.
+ * @property {number} [deselectReflectionSpacing]  Bouton : écart quand il ne l'est pas
+ *   (`DeSelectReflectionSpacing`, par défaut ReflectionSpacing).
  * @property {number} alpha
  * @property {{ section: string, textId: string, enabled: boolean }[]} texts  Textes du bouton
  *   (sections) ; `enabled` false : section désactivée (`Enabled = 0`), non dessinée.
@@ -349,9 +351,10 @@ function buttonInfo(button) {
     selectW: button.selectW,
     selectH: button.selectH,
     fade: button.fade,
-    // Reflet et opacité : réglables seulement pour une image fixe (étape 2 de PLAN.md § 8 quater).
-    reflection: false,
-    reflectionSpacing: 0,
+    reflection: button.reflection,
+    reflectionSpacing: button.reflectionSpacing,
+    deselectReflectionSpacing: button.deselectReflectionSpacing,
+    // Opacité : réglable seulement pour une image fixe.
     alpha: 1,
     texts: [
       ...button.texts.flatMap((text) =>

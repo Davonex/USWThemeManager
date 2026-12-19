@@ -8,6 +8,7 @@ import {
   chooseTab,
   createEditSession,
   groupSetting,
+  groupVisibleX,
   HIDDEN_GROUP_X,
   hexToIniColor,
   hitAt,
@@ -264,6 +265,12 @@ describe('groupes de boutons (menu principal)', () => {
     });
     assert.deepEqual(groupSetting(groups, 'MainStatic1', 'static', 0), { kind: 'none' });
     assert.deepEqual(groupSetting([], 'OptionsButtonGame', 'button', 0), { kind: 'none' });
+  });
+
+  it('groupVisibleX : masquer = X hors de l’écran, réafficher = X du thème enregistré', () => {
+    assert.equal(groupVisibleX(groups[0], false), String(HIDDEN_GROUP_X));
+    assert.equal(groupVisibleX(groups[0], true), '560');
+    assert.equal(groupVisibleX(groups[1], true), '0');
   });
 
   it('buttonTextEdits : Text vide, ou Enabled = 0 si la chaîne Inherits donnerait un texte', () => {

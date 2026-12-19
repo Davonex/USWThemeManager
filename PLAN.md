@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 444 avec À propos, Statistiques et Jukebox) ; voir aussi § 8 bis à
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 444 avec À propos, Statistiques et Jukebox ; 448 avec le reflet des boutons) ; voir aussi § 8 bis à
 8 decies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
@@ -293,14 +293,17 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   | ---------- | ------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------ |
   | Écran      | image de fond ; fond de la fenêtre                           | polices de cet écran                                    | —                                                            |
   | Texte      | —                                                            | police, style, taille, couleur de la police, alignement | X, Y (relatifs au coin du bouton : lien vers ce bouton)      |
-  | Bouton     | image, affichage, couleurs, effet de sélection               | afficher le texte ; liens vers ses textes               | position, taille, taille agrandie, conserver les proportions |
+  | Bouton     | image, affichage, couleurs, effet de sélection, reflet (1)   | afficher le texte ; liens vers ses textes               | position, taille, taille agrandie, conserver les proportions |
   | Image fixe | image, affichage, couleur, reflet + écart du reflet, opacité | —                                                       | position, taille, conserver les proportions                  |
 
   Un onglet sans réglage est grisé ; l'onglet choisi est gardé d'une sélection à l'autre
   quand il s'applique. Pas de rotation ni de « placer au-dessus » : USDX n'a pas de clé de
   rotation et l'ordre de dessin est fixé par le code du jeu.
-  Reflet, écart du reflet et opacité (`Alpha`) ne concernent que les images fixes (pas les
-  boutons, qui ont déjà leur propre effet de sélection).
+  (1) Reflet d'un bouton : case `Reflection`, écart quand il est sélectionné
+  (`ReflectionSpacing`) et quand il ne l'est pas (`DeSelectReflectionSpacing`, par défaut
+  le premier, comme ThemeLoadButton) ; une grande valeur (280 dans Modern) sort le reflet de
+  l'écran, et seul le bouton sélectionné le montre. Pour ce seul bouton (`pinned-edit`).
+  L'opacité (`Alpha`) ne concerne que les images fixes.
 
 ### Icônes du skin (Thème → Icônes)
 
@@ -394,9 +397,10 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
     Rattaché à un groupe, le bouton n'est visible que groupe ouvert : l'aperçu le montre
     sélectionné, son groupe ouvert.
     L'action d'un bouton ne dépend pas de son groupe mais de son rang dans l'écran.
-  - Groupe sélectionné : **Masquer ce groupe** écrit `X = -1000` (le jeu ignore `Visible`
-    pour un groupe : UMenu.AddButtonCollection ne le recopie pas) ; décoché : X du thème
-    enregistré, sinon de son BaseTheme. Un groupe n'est pas un arrêt de la navigation au
+  - Groupe sélectionné : la case **Visible** (bloc « Affichage ») et la touche Suppr écrivent
+    `X = -1000` (le jeu ignore `Visible` pour un groupe : UMenu.AddButtonCollection ne le
+    recopie pas ; `groupVisibleX`, editState.js) ; recochée : X du thème enregistré, sinon de
+    son BaseTheme. Plus de case « Masquer ce groupe » à part. Un groupe n'est pas un arrêt de la navigation au
     clavier : sans bouton, il n'est plus jamais sélectionné.
   - Avertissements : groupe visible sans bouton ; `Parent` vers un groupe qui n'existe pas.
 - **Effet de sélection désactivé, dégradé hérité** (`Fade = 0` alors que la chaîne `Inherits`
