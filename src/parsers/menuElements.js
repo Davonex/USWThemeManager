@@ -30,6 +30,7 @@ const DEFAULT_REFLECTION_SPACING = 15;
  * @property {unknown} [group]  Menu principal : groupe de boutons montré ouvert (voir openGroup).
  * @property {unknown} [button]  Menu principal : bouton montré sélectionné (voir
  *   selectedButton).
+ * @property {unknown} [stat]  Statistiques : Détail : type de liste (0 à 3, voir statType).
  * @property {import('./helpFile.js').HelpEntry | null} [help]  Popup Aide : aide du menu
  *   principal (ID_001) dans la langue du jeu.
  * @property {boolean} [revealHidden]  Boutons cachés (`Visible = 0`) lus comme visibles :

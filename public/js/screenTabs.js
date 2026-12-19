@@ -12,6 +12,8 @@ import { initTabs } from './tabs.js';
  *   | 'error' | 'pause' | 'songMenu' | 'playlist' | 'songMenuMain' | 'songMenuMedley'
  *   | 'songMenuPlaylist' | 'songMenuPlaylistNew' | 'songMenuPlaylistLoad' | 'songMenuPlaylistDel'
  *   | 'songMenuPlaylistDelItem' | 'songMenuParty' | 'songMenuJukebox'
+ *   | 'statDetail'
+ *   | 'statMain'
  *   | 'about'
  *   | 'help'
  *   | 'tournamentWin'

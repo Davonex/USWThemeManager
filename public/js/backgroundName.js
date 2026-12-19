@@ -41,6 +41,8 @@ const BACKGROUND_PREFIXES = Object.freeze({
   tournamentWin: 'bg-tournament',
   help: 'bg-main',
   about: 'bg-about',
+  statMain: 'bg-stat',
+  statDetail: 'bg-stat',
 });
 
 /**
@@ -80,6 +82,8 @@ const BUTTON_IMAGE_PREFIXES = Object.freeze({
   tournamentWin: 'tournament',
   help: 'popup-help',
   about: 'about',
+  statMain: 'stat',
+  statDetail: 'stat',
 });
 
 /**
@@ -118,6 +122,8 @@ const ELEMENT_SECTION_PREFIXES = Object.freeze({
   tournamentWin: 'PartyTournamentWin',
   help: 'HelpPopup',
   about: 'AboutMain',
+  statMain: 'StatMain',
+  statDetail: 'StatDetail',
 });
 
 const MAX_NAME_LENGTH = 40;

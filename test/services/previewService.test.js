@@ -65,6 +65,24 @@ describe('buildPreview', () => {
     assert.deepEqual(pictures, ['Rating_3', 'Rating_2']);
   });
 
+  it('option stat transmise au détail des statistiques', async () => {
+    const theme = /** @type {any} */ (library.findTheme('NouvelAn'));
+    const result = await buildPreview(
+      library,
+      theme,
+      theme.skins[0],
+      skinColorIndex('Brown'),
+      (id) => id,
+      {},
+      {},
+      { stat: '3' },
+    );
+    const title = result.screens.statDetail.elements?.find(
+      (p) => p.kind === 'text' && p.section === 'StatDetailTextDescription',
+    );
+    assert.equal(title?.kind === 'text' && title.text, 'STAT_DESC_BANDS');
+  });
+
   it('éléments masqués : ajoutés à la fin, marqués hidden, sans changer le reste', async () => {
     const theme = /** @type {any} */ (library.findTheme('NouvelAn'));
     /** @param {Record<string, Record<string, string>>} edits */

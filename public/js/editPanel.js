@@ -25,6 +25,7 @@ import {
 } from './editState.js';
 import { t } from './i18n.js';
 import { initTabs } from './tabs.js';
+import { splitLineBreaks } from './textLines.js';
 
 /** Styles USDX (0 à 3) → clé de traduction (mêmes clés que la typographie). */
 const STYLE_KEYS = Object.freeze(['regular', 'bold', 'outline', 'boldHighRes']);
@@ -564,7 +565,10 @@ export function createEditPanel(el, callbacks) {
       }
     }
     for (const text of texts) {
-      if (text.section && !sections.has(text.section)) sections.set(text.section, text.text);
+      if (text.section && !sections.has(text.section)) {
+        // Sauts de ligne du jeu (« \n ») montrés « / » dans la liste.
+        sections.set(text.section, splitLineBreaks(text.text).join(' / '));
+      }
     }
     setOptions(el.element, [
       { value: '', label: t('edit.noElement') },

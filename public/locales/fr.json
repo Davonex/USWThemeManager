@@ -16,6 +16,15 @@
     "name": "Noms des joueurs",
     "options": "Options",
     "about": "À propos",
+    "statGroup": "Statistiques",
+    "statMain": "Accueil",
+    "statDetail": "Détail",
+    "statMode": "Statistiques : {mode}",
+    "statType": "Type",
+    "statScores": "Meilleurs scores",
+    "statSingers": "Meilleurs chanteurs",
+    "statSongs": "Chansons favorites",
+    "statBands": "Artistes favoris",
     "song": "Choix des chansons",
     "search": "Fenêtre Recherche",
     "sing": "Chant",
@@ -98,6 +107,7 @@
     "COLOR_SET_NOT_FOUND": "Ce jeu de couleurs n’existe plus."
   },
   "warnings": {
+    "EMPTY_STAT_LIST": "Aucune section [StatDetailTextList1] : le jeu plante à l’ouverture du détail des statistiques. Ajoutez les lignes de la liste (StatDetailTextList1, 2…).",
     "INHERITED_SECTION_NOT_FOUND": "La section [{section}] hérite de [{parent}], introuvable.",
     "INVALID_COLOR": "La couleur {color} a une valeur invalide : « {value} » (attendu « R V B », de 0 à 255).",
     "THEME_VERSION_UNSUPPORTED": "Thème ignoré par USDX : US_Version vaut « {version} » au lieu de « USD 110 ».",

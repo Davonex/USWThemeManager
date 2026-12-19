@@ -42,6 +42,11 @@ import {
 } from '../parsers/screens/songMenuPopup.js';
 import { buildSongScene } from '../parsers/screens/songScreen.js';
 import {
+  buildStatDetailScene,
+  buildStatMainScene,
+  statDetailWarnings,
+} from '../parsers/screens/statScreens.js';
+import {
   buildTournamentOptionsScene,
   buildTournamentPlayerScene,
   buildTournamentRoundsScene,
@@ -77,6 +82,8 @@ const SCENE_BUILDERS = Object.freeze({
   tournamentWin: buildTournamentWinScene,
   options: buildOptionsScene,
   about: buildAboutScene,
+  statMain: buildStatMainScene,
+  statDetail: buildStatDetailScene,
   quit: buildQuitPopupScene,
   help: buildHelpPopupScene,
   song: buildSongScene,
@@ -182,11 +189,12 @@ export const textureUrl = (theme, skin, texture) =>
  *   enregistrées, appliquées au texte du fichier comme le ferait l'enregistrement.
  * @param {import('../parsers/themeEdits.js').ThemeEdits} [skinEdits]  Idem pour le skin
  *   (fonds dans [Textures]).
- * @param {{ rating?: unknown, players?: unknown, group?: unknown, button?: unknown, help?: import('../parsers/helpFile.js').HelpEntry | null }} [options]
+ * @param {{ rating?: unknown, players?: unknown, group?: unknown, button?: unknown, stat?: unknown, help?: import('../parsers/helpFile.js').HelpEntry | null }} [options]
  *   Écran Score : `rating` = note montrée (0 à 7, sinon la note par défaut), `players` =
  *   nombre de joueurs (1, 2, 3, 4 ou 6, sinon 1). Menu principal : `group` = groupe de
  *   boutons montré ouvert (sinon aucun), `button` = bouton montré sélectionné (prioritaire).
- *   Popup Aide : `help` = texte d'aide.
+ *   Statistiques : Détail : `stat` = type de liste (0 à 3, sinon 0). Popup Aide : `help` = texte
+ *   d'aide.
  * @returns {Promise<ThemePreview>}
  */
 export async function buildPreview(
@@ -226,6 +234,7 @@ export async function buildPreview(
     players: options.players,
     group: options.group,
     button: options.button,
+    stat: options.stat,
     help: options.help ?? null,
   };
   // Seconde construction sans rien masquer (Enabled = 0, Visible = 0) : trouve les éléments
@@ -342,7 +351,12 @@ export async function buildPreview(
     skinVersion: skin.mtimeMs,
     screens,
     scoreRatings: RATING_LEVELS.map(([, textId]) => translate(textId)),
-    warnings: uniqueWarnings([...warnings, ...resolver.warnings, ...buttonGroupWarnings(context)]),
+    warnings: uniqueWarnings([
+      ...warnings,
+      ...resolver.warnings,
+      ...buttonGroupWarnings(context),
+      ...statDetailWarnings(context),
+    ]),
   };
 }
 

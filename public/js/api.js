@@ -240,9 +240,10 @@ export const getGameLanguages = () => getJson('/languages');
  * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
  * @param {number} [players]  Nombre de joueurs de l'écran Score (1, 2, 3, 4 ou 6).
  * @param {number} [button]  Menu principal : bouton montré sélectionné (rang, 0 : Chanter).
+ * @param {number} [stat]  Statistiques : Détail : type de liste (0 à 3).
  * @returns {Promise<{ data: ThemePreview }>}
  */
-export const getPreview = (theme, skin, color, lang, rating, players, button) => {
+export const getPreview = (theme, skin, color, lang, rating, players, button, stat) => {
   const query = new URLSearchParams({
     skin,
     color,
@@ -250,6 +251,7 @@ export const getPreview = (theme, skin, color, lang, rating, players, button) =>
     ...(rating === undefined ? {} : { rating: String(rating) }),
     ...(players === undefined ? {} : { players: String(players) }),
     ...(button ? { button: String(button) } : {}),
+    ...(stat ? { stat: String(stat) } : {}),
   });
   return getJson(`/themes/${encodeURIComponent(theme)}/preview?${query}`);
 };
@@ -265,6 +267,7 @@ export const getPreview = (theme, skin, color, lang, rating, players, button) =>
  * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
  * @param {number} [players]  Nombre de joueurs de l'écran Score (1, 2, 3, 4 ou 6).
  * @param {number} [button]  Menu principal : bouton montré sélectionné (rang, 0 : Chanter).
+ * @param {number} [stat]  Statistiques : Détail : type de liste (0 à 3).
  * @returns {Promise<{ data: ThemePreview }>}
  */
 export const getEditedPreview = (
@@ -277,6 +280,7 @@ export const getEditedPreview = (
   rating,
   players,
   button,
+  stat,
 ) =>
   sendJson('POST', `/themes/${encodeURIComponent(theme)}/preview`, {
     skin,
@@ -287,6 +291,7 @@ export const getEditedPreview = (
     ...(rating === undefined ? {} : { rating }),
     ...(players === undefined ? {} : { players }),
     ...(button ? { button } : {}),
+    ...(stat ? { stat } : {}),
   });
 
 /**

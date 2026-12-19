@@ -168,6 +168,8 @@ let scorePlayers = 1;
  * l'ouverture) ; un bouton d'un groupe ouvre ce groupe. Choix d'aperçu, jamais écrit.
  */
 let mainButton = 0;
+/** Statistiques : Détail : type de liste montré (0 : meilleurs scores). Choix d'aperçu. */
+let statDetailType = 0;
 /** Éléments masqués dessinés (estompés) dans l'aperçu. */
 let showHidden = false;
 let backgroundsKey = '';
@@ -278,6 +280,8 @@ function renderScreen() {
     PLAYER_COUNT_SCREENS.has(screenId),
   );
   fillMainButtons(screenId === 'main' ? fullScreen : undefined);
+  byId('stat-type-field').hidden = screenId !== 'statDetail';
+  selectById('stat-type').value = String(statDetailType);
   byId('status-screen').textContent = screenTitle(screenId);
   const message = preview ? t('preview.noBackground') : t('preview.noTheme');
   canvas.setAttribute(
@@ -369,8 +373,18 @@ async function loadPreview({ theme, skin, color, lang }) {
           scoreRating,
           scorePlayers,
           mainButton,
+          statDetailType,
         )
-      : await getPreview(theme, skin, color, lang, scoreRating, scorePlayers, mainButton);
+      : await getPreview(
+          theme,
+          skin,
+          color,
+          lang,
+          scoreRating,
+          scorePlayers,
+          mainButton,
+          statDetailType,
+        );
     if (id !== requestId) return;
     preview = data;
     session.setCreations(creationsOf(data));
@@ -440,6 +454,7 @@ function showError(error) {
 const GROUP_TITLE_KEYS = Object.freeze({
   'screens.songMenuGroup': 'screens.songMenuMode',
   'screens.tournamentGroup': 'screens.tournamentMode',
+  'screens.statGroup': 'screens.statMode',
 });
 
 /**
@@ -1872,6 +1887,11 @@ selectById('score-rating').addEventListener('change', (event) => {
 // Bouton sélectionné du menu principal : choix d'aperçu, comme la note.
 selectById('main-button').addEventListener('change', (event) => {
   mainButton = Number(/** @type {HTMLSelectElement} */ (event.target).value);
+  loadPreview(selectors.current());
+});
+// Type de liste des Statistiques (Détail) : choix d'aperçu, comme la note.
+selectById('stat-type').addEventListener('change', (event) => {
+  statDetailType = Number(/** @type {HTMLSelectElement} */ (event.target).value);
   loadPreview(selectors.current());
 });
 // Nombre de joueurs de l'écran Score : idem, la disposition du thème pour ce nombre.

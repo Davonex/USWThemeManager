@@ -494,7 +494,7 @@ d'USDX. Préfixe = début des noms de sections du thème (`[<préfixe>Background
 | Meilleurs scores (Top 5)          | `HighScores`                                 | UScreenHighScores      | —     |
 | Options (grille principale)       | `Options`                                    | UScreenOptions         | ✓     |
 | Sous-écrans d'options (2)         | `OptionsSub…`                                | UScreenOptions*        | —     |
-| Statistiques (accueil / détail)   | `StatMain`, `StatDetail`                     | UScreenStat*           | —     |
+| Statistiques (accueil / détail)   | `StatMain`, `StatDetail`                     | UScreenStat*           | ✓     |
 | À propos                          | `AboutMain`                                  | UScreenAbout           | ✓     |
 | Jukebox (lecture, liste, options) | `Jukebox…`                                   | UScreenJukebox*        | —     |
 | Jukebox : choix de la playlist    | `JukeboxPlaylist`                            | UScreenJukeboxPlaylist | —     |

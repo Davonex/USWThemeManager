@@ -16,6 +16,15 @@
     "name": "Player names",
     "options": "Options",
     "about": "About",
+    "statGroup": "Statistics",
+    "statMain": "Home",
+    "statDetail": "Detail",
+    "statMode": "Statistics: {mode}",
+    "statType": "List",
+    "statScores": "Best scores",
+    "statSingers": "Best singers",
+    "statSongs": "Popular songs",
+    "statBands": "Popular artists",
     "song": "Song selection",
     "search": "Search window",
     "sing": "Singing",
@@ -98,6 +107,7 @@
     "COLOR_SET_NOT_FOUND": "This color set no longer exists."
   },
   "warnings": {
+    "EMPTY_STAT_LIST": "No [StatDetailTextList1] section: the game crashes when the statistics detail opens. Add the list lines (StatDetailTextList1, 2…).",
     "INHERITED_SECTION_NOT_FOUND": "Section [{section}] inherits from [{parent}], which cannot be found.",
     "INVALID_COLOR": "Color {color} has an invalid value: “{value}” (expected “R G B”, 0 to 255).",
     "THEME_VERSION_UNSUPPORTED": "Theme ignored by USDX: US_Version is “{version}” instead of “USD 110”.",

@@ -216,6 +216,33 @@
             >
               About
             </button>
+            <p class="screen-list-heading" data-i18n="screens.statGroup">Statistics</p>
+            <button
+              id="tab-statMain"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="statMain"
+              data-i18n="screens.statMain"
+            >
+              Home
+            </button>
+            <button
+              id="tab-statDetail"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="statDetail"
+              data-i18n="screens.statDetail"
+            >
+              Detail
+            </button>
             <button
               id="tab-song"
               type="button"
@@ -594,6 +621,16 @@
             Selected button
           </label>
           <select id="main-button" class="form-select form-select-sm"></select>
+        </div>
+        <!-- Statistiques : Détail : type de liste montré (TStatType) ; rien n'est écrit -->
+        <div id="stat-type-field" class="score-rating" hidden>
+          <label class="form-label mb-0" for="stat-type" data-i18n="screens.statType">List</label>
+          <select id="stat-type" class="form-select form-select-sm">
+            <option value="0" data-i18n="screens.statScores">Best scores</option>
+            <option value="1" data-i18n="screens.statSingers">Best singers</option>
+            <option value="2" data-i18n="screens.statSongs">Popular songs</option>
+            <option value="3" data-i18n="screens.statBands">Popular artists</option>
+          </select>
         </div>
       </aside>
 

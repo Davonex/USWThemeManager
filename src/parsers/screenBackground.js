@@ -45,6 +45,8 @@ export const SCREEN_SECTIONS = Object.freeze({
   tournamentWin: 'PartyTournamentWin',
   help: 'Main',
   about: 'AboutMain',
+  statMain: 'StatMain',
+  statDetail: 'StatDetail',
 });
 
 /** @typedef {keyof typeof SCREEN_SECTIONS} ScreenId */
@@ -89,6 +91,8 @@ export const BACKGROUND_PREFIXES = Object.freeze({
   tournamentWin: 'bg-tournament',
   help: 'bg-main',
   about: 'bg-about',
+  statMain: 'bg-stat',
+  statDetail: 'bg-stat',
 });
 
 /**
@@ -140,6 +144,8 @@ export const BUTTON_IMAGE_PREFIXES = Object.freeze({
   tournamentWin: 'tournament',
   help: 'popup-help',
   about: 'about',
+  statMain: 'stat',
+  statDetail: 'stat',
 });
 
 /**

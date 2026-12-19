@@ -247,6 +247,7 @@ export function createThemesController(library, languages, fonts, writer, deploy
           players: params.players,
           group: params.group,
           button: params.button,
+          stat: params.stat,
           help: await languages.help(lang ?? DEFAULT_GAME_LANGUAGE, HELP_MAIN_MENU),
         },
       );
