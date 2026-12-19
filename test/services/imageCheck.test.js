@@ -70,6 +70,7 @@ describe('imageCheck', () => {
       uses: [
         { screen: 'main', section: 'MainStatic1' },
         { screen: 'name', section: 'NameStatic1' },
+        { screen: 'about', section: 'AboutMainStatic1' },
       ],
     });
     // Trouvées (dans le skin ou dans Modern du jeu) : absentes du rapport.

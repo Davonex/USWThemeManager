@@ -12,6 +12,7 @@ import { strayFadeWarnings } from '../parsers/drawList.js';
 import { hiddenPrimitives, revealingResolver } from '../parsers/hiddenElements.js';
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
 import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackground.js';
+import { buildAboutScene } from '../parsers/screens/aboutScreen.js';
 import { buildErrorPopupScene, ERROR_DIALOG_SECTION } from '../parsers/screens/errorPopup.js';
 import { buildHelpPopupScene } from '../parsers/screens/helpPopup.js';
 import { buildLoadingScene } from '../parsers/screens/loadingScreen.js';
@@ -75,6 +76,7 @@ const SCENE_BUILDERS = Object.freeze({
   tournamentRounds: buildTournamentRoundsScene,
   tournamentWin: buildTournamentWinScene,
   options: buildOptionsScene,
+  about: buildAboutScene,
   quit: buildQuitPopupScene,
   help: buildHelpPopupScene,
   song: buildSongScene,

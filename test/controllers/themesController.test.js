@@ -42,7 +42,7 @@ describe('API des thèmes', () => {
     const main = plain.json.data.find((/** @type {any} */ i) => i.texture === 'MainIcon');
     assert.deepEqual(
       main.uses.map((/** @type {any} */ use) => use.section),
-      ['MainStatic1', 'NameStatic1'],
+      ['MainStatic1', 'NameStatic1', 'AboutMainStatic1'],
     );
     assert.deepEqual(main.overrides, []);
 
