@@ -27,10 +27,12 @@ _L'écran Chargement d'un thème, son texte « Chargement… » sélectionné._
   - _Jukebox_ : choix de la playlist, et lecture avec la liste des chansons ouverte.
 - **Choix d'aperçu** (jamais écrits) : note et nombre de joueurs (1, 2, 3, 4 ou 6) de l'écran
   Score, nombre de joueurs de l'écran Noms des joueurs, bouton sélectionné du menu principal
-  (un bouton d'un groupe ouvre ce groupe).
+  (un bouton d'un groupe ouvre ce groupe), type de liste de l'écran Statistiques (meilleurs
+  scores, chanteurs, chansons, groupes).
 - **Rendu fidèle** : même ordre de dessin que le jeu, images teintées (`Plain`, `Transparent`,
   `Colorized`), boutons « fondus », reflets, listes de choix, textes traduits depuis les
-  `languages/*.ini` du jeu, et **vraies polices du jeu** (`fonts.ini`, fichiers TTF/OTF et leurs
+  `languages/*.ini` du jeu (sur plusieurs lignes quand ils contiennent `\n`, comme dans le jeu),
+  et **vraies polices du jeu** (`fonts.ini`, fichiers TTF/OTF et leurs
   métriques).
 - **Choix** : thème, skin, **teinte** (les 9 couleurs du jeu) et langue des textes du jeu.
 - **Vérificateur de thème** : une image introuvable, une section héritée absente ou une couleur

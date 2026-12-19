@@ -26,10 +26,12 @@ _The Loading screen of a theme, its “Loading…” text selected (screenshots:
   - _Jukebox_: playlist choice, and playback with the song list open.
 - **Preview choices** (never written): rating and number of players (1, 2, 3, 4 or 6) of the
   Score screen, number of players of the Player names screen, selected button of the Main menu
-  (a button of a group opens that group).
+  (a button of a group opens that group), list type of the Statistics detail screen (high
+  scores, singers, songs, bands).
 - **Faithful rendering**: same drawing order as the game, tinted images (`Plain`, `Transparent`,
   `Colorized`), fading buttons, reflections, select slides, texts translated from the game's
-  `languages/*.ini`, and the **game's real fonts** (`fonts.ini`, TTF/OTF and their metrics).
+  `languages/*.ini` (on several lines where they contain `\n`, like in the game), and the
+  **game's real fonts** (`fonts.ini`, TTF/OTF and their metrics).
 - **Choices**: theme, skin, **tint** (the game's 9 colors) and language of the game texts.
 - **Theme checker**: a missing image, inherited section or unknown color gives a **warning**
   (status bar); a broken theme never crashes the tool. **Check images…** lists, skin by skin,
