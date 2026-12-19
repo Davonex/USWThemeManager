@@ -37,6 +37,20 @@ describe('applyEdits', () => {
     assert.equal(result, theme.replace('Size=30', 'Size=36'));
   });
 
+  it('section en double : la modification compte', () => {
+    // Modern déclare [HelpPopupSelectVolAudio] deux fois ; la première valeur est lue.
+    const doubled = [
+      '[HelpPopupSelectVolAudio]',
+      'X = 140',
+      '',
+      '[HelpPopupSelectVolAudio]',
+      'X = 140',
+      '',
+    ].join('\r\n');
+    const result = applyEdits(doubled, { HelpPopupSelectVolAudio: { X: '200' } }, BASE);
+    assert.equal(readString(parseIni(result), 'HelpPopupSelectVolAudio', 'X'), '200');
+  });
+
   it('casse des sections et des clés ignorée', () => {
     const result = applyEdits(theme, { maintext2: { size: '36' } }, BASE);
     assert.match(result, /\r\nSize=36\r\n/);
@@ -89,8 +103,35 @@ describe('isValidEdits', () => {
     assert.ok(isValidEdits({ MainText1: { Size: '60', Align: '2', Font: '1', Style: '3' } }));
     assert.ok(isValidEdits({ MainText1: { Color: 'NA_Clair' } }));
     assert.ok(isValidEdits({ MainButtonSoloText1: { X: '-2000', Y: '35' } }), 'position');
+    assert.ok(isValidEdits({ MainStatic1: { Enabled: '0' }, MainButtonMulti: { Visible: '1' } }));
+    assert.equal(isValidEdits({ MainStatic1: { Enabled: '2' } }), false, 'booléen 0 ou 1');
+    assert.ok(
+      isValidEdits({
+        SongMenuSelectSlide3: {
+          TexSBG: 'SongMenuSelectSlide3SBGImg',
+          TypeSBG: 'Transparent',
+          SBGColor: 'NA_Principal',
+          SBGDColor: 'NA_Fonce',
+          SBGW: '300',
+          TextSize: '24',
+          STColor: 'White',
+        },
+      }),
+      'liste de choix',
+    );
+    assert.equal(isValidEdits({ SongMenuSelectSlide3: { TypeSBG: 'Other' } }), false);
+    assert.equal(isValidEdits({ SongMenuSelectSlide3: { SBGW: '-1' } }), false);
+    assert.equal(isValidEdits({ SongMenuSelectSlide3: { TextSize: '0' } }), false);
     assert.equal(isValidEdits({ MainText1: { X: '-2001' } }), false);
     assert.equal(isValidEdits({ MainText1: { Y: '1.5' } }), false);
+  });
+
+  it('groupe de boutons : Parent entier de 0 à 255 (octet dans le jeu)', () => {
+    assert.ok(isValidEdits({ MainButtonStats: { Parent: '0' } }));
+    assert.ok(isValidEdits({ MainButtonStats: { Parent: '1' } }));
+    for (const value of ['-1', '256', '1.5', 'a', '']) {
+      assert.equal(isValidEdits({ MainButtonStats: { Parent: value } }), false, value);
+    }
   });
 
   it('accepte les réglages de bouton (image, affichage, couleurs, tailles, texte masqué)', () => {
@@ -144,6 +185,24 @@ describe('isValidEdits', () => {
 });
 
 describe('isValidSkinEdits', () => {
+  it('accepte les images des 8 notes de l’écran Score (Rating_0 à Rating_7)', () => {
+    for (let index = 0; index < 8; index += 1) {
+      assert.ok(isValidSkinEdits({ Textures: { [`Rating_${index}`]: '[score]rating.png' } }));
+    }
+    for (const key of ['Rating_8', 'Rating_10', 'Rating_', 'rating_1']) {
+      assert.equal(isValidSkinEdits({ Textures: { [key]: '[score]rating.png' } }), false, key);
+    }
+  });
+
+  it('accepte les icônes partagées (nom contenant « icon »)', () => {
+    for (const key of ['PartyIcon', 'IconEdit', 'icon_song_video', 'MainIcon']) {
+      assert.ok(isValidSkinEdits({ Textures: { [key]: '../Modern/[icon]party.png' } }), key);
+    }
+    for (const key of ['Button', 'Icon-Edit', `${'x'.repeat(61)}Icon`]) {
+      assert.equal(isValidSkinEdits({ Textures: { [key]: '[icon]a.png' } }), false, key);
+    }
+  });
+
   it('accepte un fond du skin, d’un thème voisin ou de la racine', () => {
     assert.equal(isValidSkinEdits({}), true);
     for (const value of ['[bg-main]2026.jpg', '../Modern/[bg-main]blue.JPG', '../[bg-load]x.png']) {
@@ -173,5 +232,21 @@ describe('isValidSkinEdits', () => {
     ]) {
       assert.equal(isValidSkinEdits(edits), false, JSON.stringify(edits));
     }
+  });
+});
+
+describe('isValidEdits — texte ajouté par le jeu', () => {
+  it('accepte Texts et la couleur en composantes 0 à 1', () => {
+    assert.ok(
+      isValidEdits({
+        SongJumptoButtonSearchText: { Texts: '1' },
+        SongJumptoButtonSearchTextText1: { ColR: '1', ColG: '0.5', ColB: '0' },
+      }),
+    );
+  });
+
+  it('refuse une composante hors de 0 à 1, ou trop de textes', () => {
+    assert.equal(isValidEdits({ A: { ColR: '2' } }), false);
+    assert.equal(isValidEdits({ A: { Texts: '21' } }), false);
   });
 });

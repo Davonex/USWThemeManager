@@ -8,9 +8,10 @@
 import { readInherited, readInheritedFloat } from './sectionResolver.js';
 
 /**
- * Écrans prévisualisés → préfixe des sections de leur fond. Le popup « Quitter » s'affiche
- * par-dessus le menu principal : il en reprend le fond. Choix des chansons : affichage
- * Roulette (réglage par défaut du jeu).
+ * Écrans prévisualisés → préfixe des sections de leur fond. Un popup s'affiche par-dessus un
+ * écran et en reprend le fond : « Quitter » et « Erreur » le menu principal, « Recherche » et
+ * le menu de la chanson le choix des chansons, la pause l'écran de chant. Choix des chansons :
+ * affichage Roulette (réglage par défaut du jeu).
  */
 export const SCREEN_SECTIONS = Object.freeze({
   loading: 'Loading',
@@ -21,6 +22,28 @@ export const SCREEN_SECTIONS = Object.freeze({
   sing: 'Sing',
   score: 'Score',
   search: 'SongRoulette',
+  error: 'Main',
+  pause: 'Sing',
+  songMenu: 'SongRoulette',
+  playlist: 'SongRoulette',
+  songMenuMain: 'SongRoulette',
+  songMenuMedley: 'SongRoulette',
+  songMenuPlaylist: 'SongRoulette',
+  songMenuPlaylistNew: 'SongRoulette',
+  songMenuPlaylistLoad: 'SongRoulette',
+  songMenuPlaylistDel: 'SongRoulette',
+  songMenuPlaylistDelItem: 'SongRoulette',
+  songMenuParty: 'SongRoulette',
+  songMenuJukebox: 'SongRoulette',
+  name: 'Name',
+  partyOptions: 'PartyOptions',
+  partyPlayer: 'PartyPlayer',
+  partyRounds: 'PartyRounds',
+  tournamentPlayer: 'PartyTournamentPlayer',
+  tournamentOptions: 'PartyTournamentOptions',
+  tournamentRounds: 'PartyTournamentRounds',
+  tournamentWin: 'PartyTournamentWin',
+  help: 'Main',
 });
 
 /** @typedef {keyof typeof SCREEN_SECTIONS} ScreenId */
@@ -42,6 +65,28 @@ export const BACKGROUND_PREFIXES = Object.freeze({
   search: 'bg-song',
   sing: 'bg-sing',
   score: 'bg-score',
+  error: 'bg-main',
+  pause: 'bg-sing',
+  songMenu: 'bg-song',
+  playlist: 'bg-song',
+  songMenuMain: 'bg-song',
+  songMenuMedley: 'bg-song',
+  songMenuPlaylist: 'bg-song',
+  songMenuPlaylistNew: 'bg-song',
+  songMenuPlaylistLoad: 'bg-song',
+  songMenuPlaylistDel: 'bg-song',
+  songMenuPlaylistDelItem: 'bg-song',
+  songMenuParty: 'bg-song',
+  songMenuJukebox: 'bg-song',
+  name: 'bg-name',
+  partyOptions: 'bg-party',
+  partyPlayer: 'bg-party',
+  partyRounds: 'bg-party',
+  tournamentPlayer: 'bg-tournament',
+  tournamentOptions: 'bg-tournament',
+  tournamentRounds: 'bg-tournament',
+  tournamentWin: 'bg-tournament',
+  help: 'bg-main',
 });
 
 /**
@@ -53,6 +98,55 @@ export const BACKGROUND_PREFIXES = Object.freeze({
  */
 export function backgroundFileName(screen, name, format) {
   return `[${BACKGROUND_PREFIXES[screen]}]${name}.${format === 'png' ? 'png' : 'jpg'}`;
+}
+
+/**
+ * Préfixe du nom de fichier d'une image de bouton ou d'image fixe importée, par écran, à la
+ * manière des fichiers d'USDX (« [main]button.png », « [options]game.png »). Chaque popup a
+ * le sien : la même image importée pour deux popups donne deux fichiers distincts.
+ */
+export const BUTTON_IMAGE_PREFIXES = Object.freeze({
+  loading: 'loading',
+  main: 'main',
+  options: 'options',
+  song: 'song',
+  sing: 'sing',
+  score: 'score',
+  quit: 'popup-question',
+  search: 'popup-search',
+  error: 'popup-error',
+  pause: 'popup-pause',
+  songMenu: 'popup-songmenu',
+  playlist: 'popup-playlist',
+  // Autres modes du menu de la chanson : mêmes sections que « Menu de la chanson ».
+  songMenuMain: 'popup-songmenu',
+  songMenuMedley: 'popup-songmenu',
+  songMenuPlaylist: 'popup-songmenu',
+  songMenuPlaylistNew: 'popup-songmenu',
+  songMenuPlaylistLoad: 'popup-songmenu',
+  songMenuPlaylistDel: 'popup-songmenu',
+  songMenuPlaylistDelItem: 'popup-songmenu',
+  songMenuParty: 'popup-songmenu',
+  songMenuJukebox: 'popup-songmenu',
+  name: 'name',
+  partyOptions: 'party',
+  partyPlayer: 'party',
+  partyRounds: 'party',
+  tournamentPlayer: 'tournament',
+  tournamentOptions: 'tournament',
+  tournamentRounds: 'tournament',
+  tournamentWin: 'tournament',
+  help: 'popup-help',
+});
+
+/**
+ * Nom de fichier d'une image de bouton importée : `[préfixe]nom.png` (PNG seulement).
+ * @param {ScreenId} screen
+ * @param {string} name
+ * @returns {string}
+ */
+export function buttonImageFileName(screen, name) {
+  return `[${BUTTON_IMAGE_PREFIXES[screen]}]${name}.png`;
 }
 
 /**

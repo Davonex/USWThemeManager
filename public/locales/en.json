@@ -13,15 +13,47 @@
   "screens": {
     "loading": "Loading",
     "main": "Main menu",
+    "name": "Player names",
     "options": "Options",
     "song": "Song selection",
     "search": "Search window",
     "sing": "Singing",
     "score": "Score",
     "quit": "Question popup",
+    "error": "Error popup",
+    "songMenu": "Song",
+    "playlist": "Add to a playlist",
+    "pause": "Pause",
+    "help": "Help (F1)",
     "showUnder": "Show the screen underneath",
+    "scoreRating": "Rating shown",
+    "scorePlayers": "Players",
+    "mainButton": "Selected button",
+    "mainButtonFirst": "{label} (when the screen opens)",
+    "mainButtonHidden": "{label} (hidden)",
     "groupScreens": "Screens",
-    "groupPopups": "Popups"
+    "groupPopups": "Popups",
+    "groupParty": "Party",
+    "partyOptions": "Party options",
+    "partyPlayer": "Players / teams",
+    "partyRounds": "Rounds",
+    "tournamentGroup": "Tournament",
+    "tournamentPlayer": "Players",
+    "tournamentOptions": "Options",
+    "tournamentRounds": "Rounds",
+    "tournamentWin": "Winner",
+    "songMenuMode": "Song menu: {mode}",
+    "tournamentMode": "Tournament: {mode}",
+    "songMenuGroup": "Song menu (M key)",
+    "songMenuMain": "Main",
+    "songMenuMedley": "Medley",
+    "songMenuPlaylist": "Playlist",
+    "songMenuPlaylistNew": "New playlist",
+    "songMenuPlaylistLoad": "Open a playlist",
+    "songMenuPlaylistDel": "Delete the playlist",
+    "songMenuPlaylistDelItem": "Remove from the playlist",
+    "songMenuParty": "Party",
+    "songMenuJukebox": "Jukebox"
   },
   "preview": {
     "canvasLabel": "Theme preview",
@@ -30,6 +62,8 @@
     "canvasDescription": "{screen} preview — theme {theme}, skin {skin}, color {color}"
   },
   "errors": {
+    "GAME_THEME_EXISTS": "This theme is already in the game's themes folder.",
+    "DEPLOY_DISABLED": "No game themes folder: set GAME_THEMES_DIR in .env (it must be outside USDX_DIR and THEMES_DIR).",
     "NETWORK_ERROR": "The server cannot be reached.",
     "INTERNAL_ERROR": "Internal server error.",
     "ROUTE_NOT_FOUND": "Unknown request.",
@@ -55,6 +89,7 @@
     "INVALID_IMAGE": "This file is not a valid PNG or JPEG image.",
     "IMAGE_TOO_LARGE": "This image is too large (20 MB at most).",
     "INVALID_FILE_NAME": "Invalid file name: letters, digits, spaces, - and _ only (40 characters at most).",
+    "PNG_REQUIRED": "Button images must be PNG files (for transparency).",
     "BACKGROUND_EXISTS": "An image with this name already exists in the skin folder.",
     "FONT_NOT_FOUND": "Font not found.",
     "INVALID_NAME": "Name not allowed: letters, digits, spaces, - and _ only (40 characters at most).",
@@ -74,6 +109,9 @@
     "INVALID_COLOR_NAME": "Color name “{color}” is not valid (letters, digits and _ only): ignored.",
     "COMPUTED_COLOR": "Color {color} is computed by the game: ignored in a color set.",
     "MISSING_COLORS_SECTION": "No [Colors] section: empty color set.",
+    "STRAY_FADE_TEXTURE": "[{section}]: selection effect off (Fade = 0), but the section still inherits a fade image ({texture}). The game draws that image anyway, at its own size, in the top-left corner of the screen. Turn the selection effect back on (Style tab) to get rid of it.",
+    "EMPTY_BUTTON_GROUP": "The button group “{label}” ([{section}]) has no button left: it is drawn but leads nowhere. Hide it (Arrange tab).",
+    "UNKNOWN_BUTTON_GROUP": "[{section}]: Parent = {parent}, but there is no such button group (unpredictable in the game).",
     "UNREADABLE_COLOR_SET": "Color set {colorSet} could not be read."
   },
   "selectors": {
@@ -99,6 +137,14 @@
     "Black": "Black"
   },
   "menu": {
+    "gameCopy": "Test in the game…",
+    "textSize": "Text size",
+    "textSizes": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "xlarge": "Extra large"
+    },
     "about": "About",
     "bar": "Menu",
     "file": "File",
@@ -109,9 +155,11 @@
     "reload": "Reload themes",
     "fontImport": "Import a font…",
     "colors": "Colors…",
+    "icons": "Icons…",
     "fonts": "Game fonts…",
     "fontApply": "Font for the whole theme…",
-    "grid": "Grid…"
+    "grid": "Grid…",
+    "imageCheck": "Check images…"
   },
   "about": {
     "description": "Preview of UltraStar Deluxe themes.",
@@ -163,11 +211,17 @@
     "otherColors": "Other colors ({n})",
     "backgroundTitle": "Background",
     "backgroundOf": "Image of this screen",
+    "ratingTitle": "Rating image",
+    "avatarHint": "In the game this is the player's avatar: the theme only sets its position, size and opacity.",
+    "ratingSizeHint": "The game always draws the rating image square, centred in its area: the size sets its width and height.",
+    "ratingImage": "Image",
+    "ratingHint": "Image shown for the rating “{rating}”. Pick another rating in the list on the left to change its image.",
     "themesFolder": "Themes folder",
     "dialogOf": "Window background",
     "dialogHint": {
       "question": "Also used (with this skin) by the error and new-user windows. Search and the song menu have their own images.",
-      "search": "Only used by the Search window (with this skin), unless another window of the theme uses the same one."
+      "search": "Only used by the Search window (with this skin), unless another window of the theme uses the same one.",
+      "songMenu": "Own image of the song menu (with this skin), unless another window of the theme uses the same one."
     },
     "groupCharacter": "Character",
     "groupPosition": "Position",
@@ -176,6 +230,8 @@
     "y": "Y",
     "relativeHint": "Relative to the corner of the button:",
     "pickImage": "(image)",
+    "pickRating": "(rating image)",
+    "pickAvatar": "(avatar)",
     "buttonPosition": "Position",
     "themeColors": "Theme colors",
     "otherColorsGroup": "Other colors",
@@ -201,15 +257,32 @@
     "buttonReflectionSpacing": "Reflection spacing",
     "buttonAlpha": "Opacity",
     "buttonNoImage": "(no image)",
-    "buttonHint": "Skin image “{texture}”. Color White: the image’s own colors. These settings only affect this element.",
+    "buttonHint": "Skin image “{texture}”. These settings only affect this element.",
+    "buttonColorsHint": "Color: when the button is selected in the game; At rest: the rest of the time.",
+    "buttonTypeHints": {
+      "transparent": "Image × color: each channel (R, G, B) of the image is multiplied by the color, transparency is kept. It can only darken the image: a white image takes exactly the chosen color, a red image stays red. White: the image’s own colors.",
+      "colorized": "Tinted: only the hue of the color is used; saturation and brightness come from the image (a dark color on a bright image gives a bright hue). White or grey: greyscale image.",
+      "plain": "Opaque: like Image × color (each channel multiplied by the color), but the image’s transparency is ignored. White: the image’s own colors."
+    },
     "buttonNoRestore": "The original text is unknown: it cannot be shown again here.",
+    "slideTexts": "Texts of this list",
+    "slideColor": "Choice color",
+    "slideFontHint": "The font cannot be changed: the game always writes lists in font 0 (first in fonts.ini), regular. Size and color apply to the displayed choice; Size also applies to the label.",
+    "pickList": "(list)",
+    "selectSlideHint": "For a list, these settings apply to the background of its choice area (TexSBG, SBGColor, SBGW); X and Y move the whole list.",
     "pickButton": "(button)",
     "screenElement": "Screen — background and fonts",
     "fontColor": "Font color",
     "buttonTexts": "Texts of this button",
     "groupSizePosition": "Size / Position",
     "keepRatio": "Keep proportions",
-    "dragHint": "You can also drag the selected element in the preview.",
+    "dragHint": "You can also drag the selected element in the preview, or move it with the arrow keys after clicking the preview (Shift: one grid step).",
+    "groupTitle": "Button group",
+    "buttonGroup": "Group",
+    "buttonGroupNone": "None (always visible)",
+    "buttonGroupHint": "A button in a group stays hidden until the group is selected in the game. Its action does not change: it depends on its rank in the screen.",
+    "groupHide": "Hide this group",
+    "groupHideHint": "The game ignores Visible for a group: it is moved off the screen (X = -1000). Its buttons can still be reached with the keyboard: move them out of the group first (Group: None).",
     "tabs": {
       "style": "Style",
       "text": "Text",
@@ -217,7 +290,14 @@
     },
     "unsavedTitle": "Save your changes?",
     "unsavedMessage": "Your changes have not been saved. Save them before leaving, or discard them?",
-    "noElement": "(none)"
+    "noElement": "(none)",
+    "groupVisible": "Display",
+    "visible": "Visible",
+    "visibleHintVisible": "Unchecked: the button is hidden in the game (Visible = 0), for this button only. Nothing is deleted: check again to show it. Delete key: hide.",
+    "visibleHintEnabled": "Unchecked: the element is disabled in the game (Enabled = 0). Nothing is deleted: check again to show it. Delete key: hide.",
+    "visibleGroupHint": "A button in a group cannot be hidden: the game shows every button of the group when it opens. Take it out of the group first.",
+    "showHidden": "Show hidden elements",
+    "hiddenSuffix": "(hidden)"
   },
   "backgroundImport": {
     "open": "Import an image…",
@@ -230,10 +310,19 @@
     "submit": "Import",
     "missing": "Choose an image file and enter a name.",
     "done": "Image “{file}” imported. Click Save to write the change.",
+    "reused": "Image “{file}” was already in the skin folder: it is reused. Click Save to write the change.",
     "warnings": {
       "NOT_4_3": "The image is {width}×{height}: not 4:3, it will be stretched.",
       "TOO_SMALL": "The image is {width}×{height}: smaller than 800×600, it may look blurry."
     }
+  },
+  "buttonImageImport": {
+    "title": "Import a button image",
+    "file": "Image file (.png)",
+    "help": "The PNG image is copied into the skin folder, then used by this element only. Transparency is kept. An image with the same name is replaced; the old one is backed up.",
+    "done": "Image “{file}” imported for {section}. Click Save to write the change.",
+    "reused": "Image “{file}” was already in the skin folder: it is reused for {section}. Click Save to write the change.",
+    "replaced": "Image “{file}” replaced for {section} (old version backed up). Click Save to write the change."
   },
   "fonts": {
     "importOpen": "Import a font…",
@@ -258,8 +347,25 @@
   },
   "themePanel": {
     "colors": "Colors",
+    "icons": "Icons",
     "fonts": "Game fonts",
     "fontApply": "Font for the whole theme"
+  },
+  "icons": {
+    "hint": "An icon is shared by several screens: changing it here changes it on all of them. The choice is written in the skin.",
+    "uses": "Shown by {n} element(s): {screens}",
+    "unused": "Shown by no screen of the theme (some are drawn by the game code).",
+    "missing": "(not in the skin)",
+    "image": "Image of {name}",
+    "import": "Import an image…",
+    "overridden": "Elements with their own image, which do not follow this icon: {names}",
+    "revert": "Back to the shared icon",
+    "imported": "Image imported: {file}",
+    "reused": "This image was already there: {file}",
+    "replaced": "Image replaced: {file} (the previous one is in the backups).",
+    "none": "This skin has no icon.",
+    "noTheme": "Open a theme to see its icons.",
+    "others": "Other icons of the skin, shown by no screen of the theme ({n})"
   },
   "colorSets": {
     "source": "Start from…",
@@ -315,5 +421,57 @@
     "step": "Grid size (theme units, 800×600)",
     "color": "Color",
     "help": "Hold Alt while dragging to ignore the grid."
+  },
+  "gameCopy": {
+    "title": "Test in the game",
+    "exists": "The theme “{theme}” is already in the game's themes folder. Replace it with the saved version?",
+    "replaceHelp": "The old version (theme file and skin folders) is first copied to the backup folder.",
+    "replace": "Replace",
+    "ok": "OK",
+    "copied": "The theme “{theme}” has been copied to the game's themes folder.",
+    "replaced": "The theme “{theme}” has been replaced in the game's themes folder (old version backed up).",
+    "added": "Images from another theme, added next to it:",
+    "missing": "Images not found:",
+    "restart": "Restart UltraStar Deluxe, then choose the theme in Options → Themes.",
+    "readOnly": "Only a theme of the working folder can be copied: the game already sees its own themes.",
+    "harmless": "no effect"
+  },
+  "imageCheck": {
+    "title": "Theme images",
+    "hint": "Saved version of the theme.",
+    "fix": "To fix ({n}): the game will not show these images",
+    "harmless": "No effect ({n}): nothing uses them",
+    "allFound": "All images were found.",
+    "undeclared": "not in the skin",
+    "skin": "Skin {name}"
+  },
+  "gameScreens": {
+    "all": "All screens",
+    "loading": "Loading",
+    "main": "Main menu",
+    "name": "Player names",
+    "songSelection": "Song selection",
+    "sing": "Singing",
+    "score": "Score",
+    "highScores": "High scores",
+    "options": "Options",
+    "optionsSub": "Option sub-screens",
+    "stats": "Statistics",
+    "about": "About",
+    "jukebox": "Jukebox",
+    "jukeboxPlaylist": "Jukebox: playlist",
+    "editor": "Editor",
+    "party": "Party mode",
+    "partyTournament": "Tournament",
+    "popupCheck": "Question popup",
+    "popupError": "Error popup",
+    "popupSearch": "Search",
+    "popupSongMenu": "Song menu",
+    "popupPause": "Pause",
+    "popupHelp": "Help",
+    "popupInsertUser": "New user",
+    "popupSendScore": "Score upload",
+    "popupScoreDownload": "Score download",
+    "other": "Other"
   }
 }

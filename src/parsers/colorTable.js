@@ -50,6 +50,42 @@ const PLAYER_COLORS = Object.freeze([
 ]);
 
 /**
+ * Les 16 couleurs de joueur et d'équipe du jeu, index 1 à 16 : foncée (GetPlayerColor) et
+ * claire (GetPlayerLightColor), en 0-255 (UThemes.pas). Bleu, rouge, vert, jaune, orange,
+ * rose, violet, or, gris, bleu foncé, ciel, cyan, flamme, orchidée, arlequin, citron vert.
+ */
+export const GAME_PLAYER_COLORS = Object.freeze([
+  { dark: [5, 153, 204], light: [145, 215, 240] },
+  { dark: [230, 0, 0], light: [245, 162, 162] },
+  { dark: [0, 190, 0], light: [152, 250, 153] },
+  { dark: [255, 255, 0], light: [255, 246, 143] },
+  { dark: [255, 127, 0], light: [255, 204, 156] },
+  { dark: [255, 110, 180], light: [255, 192, 205] },
+  { dark: [175, 0, 210], light: [240, 170, 255] },
+  { dark: [218, 165, 32], light: [255, 214, 118] },
+  { dark: [150, 150, 150], light: [220, 220, 220] },
+  { dark: [0, 0, 220], light: [90, 90, 255] },
+  { dark: [0, 110, 210], light: [80, 160, 235] },
+  { dark: [0, 215, 215], light: [150, 230, 230] },
+  { dark: [210, 70, 0], light: [230, 130, 80] },
+  { dark: [210, 0, 210], light: [230, 100, 230] },
+  { dark: [110, 210, 0], light: [160, 230, 90] },
+  { dark: [160, 210, 0], light: [190, 230, 100] },
+]);
+
+/**
+ * Couleur de joueur ou d'équipe du jeu, de 0 à 1 (index hors de 1 à 16 : bleu, comme le jeu).
+ * @param {number} index  1 à 16.
+ * @param {boolean} [light]  true : GetPlayerLightColor, sinon GetPlayerColor.
+ * @returns {[number, number, number]}
+ */
+export function gamePlayerColor(index, light = false) {
+  const entry = GAME_PLAYER_COLORS[index - 1] ?? GAME_PLAYER_COLORS[0];
+  const [r, g, b] = light ? entry.light : entry.dark;
+  return [r / MAX_COMPONENT, g / MAX_COMPONENT, b / MAX_COMPONENT];
+}
+
+/**
  * @param {number} r
  * @param {number} g
  * @param {number} b

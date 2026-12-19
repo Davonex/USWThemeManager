@@ -10,6 +10,15 @@ import { createThemeWriter } from '../../src/services/themeWriter.js';
 import { createThemeDirs } from '../helpers/themeDirs.js';
 
 const silent = { warn() {} };
+/** Dossier de sauvegarde daté, pour `now` ci-dessous. */
+const STAMP = '2026-12-03_09-41-07';
+
+/** @param {string} file */
+const exists = (file) =>
+  stat(file).then(
+    () => true,
+    () => false,
+  );
 
 describe('themeWriter', () => {
   /** @type {Awaited<ReturnType<typeof createThemeDirs>>} */
@@ -184,6 +193,16 @@ describe('themeWriter', () => {
     );
   });
 
+  it('listBackgrounds icon : images PNG et JPEG, sans les fonds', async () => {
+    await writeFile(path.join(dirs.workDir, 'NouvelAn', '[icon]fete.jpg'), 'x');
+    const skin = library.findSkin(theme('NouvelAn'), '2026');
+    assert.ok(skin);
+    const values = (await library.listBackgrounds(skin, 'icon')).map((b) => b.value);
+    assert.ok(values.includes('[icon]fete.jpg'));
+    assert.ok(values.includes('../Modern/[icon]main.png'));
+    assert.equal(values.includes('[bg-main]2026.jpg'), false);
+  });
+
   it('save : change le fond dans le skin (sauvegarde du skin, version vérifiée)', async () => {
     const nouvelAn = theme('NouvelAn');
     const skin = nouvelAn.skins[0];
@@ -260,6 +279,8 @@ describe('themeWriter', () => {
         value: '[bg-load]Neige.png',
         width: 1024,
         height: 768,
+        reused: false,
+        replaced: false,
         warnings: [],
       });
       assert.deepEqual(
@@ -329,6 +350,134 @@ describe('themeWriter', () => {
         png(1920, 1080),
       );
       assert.deepEqual(result.warnings, ['NOT_4_3']);
+    });
+  });
+
+  describe('importButtonImage', () => {
+    /** PNG minimal : signature + bloc IHDR (taille seule). */
+    const png = (/** @type {number} */ width, /** @type {number} */ height) => {
+      const bytes = new Uint8Array(8 + 4 + 4 + 8 + 5);
+      bytes.set([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52,
+      ]);
+      const view = new DataView(bytes.buffer);
+      view.setUint32(16, width);
+      view.setUint32(20, height);
+      return bytes;
+    };
+    /** JPEG minimal : SOI puis SOF0 (hauteur, largeur). */
+    const jpeg = () =>
+      new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 50, 0, 200, 3, 0, 0, 0, 0]);
+    const folder = () => path.join(dirs.workDir, 'NouvelAn');
+    const skinOf = (/** @type {string} */ name) => theme(name).skins[0];
+
+    it('copie le PNG dans le dossier du skin sous [<écran ou popup>]<nom>.png', async () => {
+      const skin = skinOf('NouvelAn');
+      const skinBefore = await readFile(skin.file, 'utf8');
+      const bytes = png(200, 50);
+      const result = await writer.importButtonImage(skin, 'search', 'Dore', bytes);
+      assert.deepEqual(result, {
+        value: '[popup-search]Dore.png',
+        width: 200,
+        height: 50,
+        reused: false,
+        replaced: false,
+      });
+      assert.deepEqual(
+        new Uint8Array(await readFile(path.join(folder(), '[popup-search]Dore.png'))),
+        bytes,
+      );
+      assert.equal(await readFile(skin.file, 'utf8'), skinBefore);
+    });
+
+    it('même image pour deux popups : un fichier par popup', async () => {
+      const skin = skinOf('NouvelAn');
+      const bytes = png(300, 200);
+      const quit = await writer.importButtonImage(skin, 'quit', 'Ombre', bytes);
+      const search = await writer.importButtonImage(skin, 'search', 'Ombre', bytes);
+      assert.equal(quit.value, '[popup-question]Ombre.png');
+      assert.equal(search.value, '[popup-search]Ombre.png');
+      assert.equal(search.reused, false);
+    });
+
+    it('réutilise un fichier de même nom au contenu identique, sans le réécrire', async () => {
+      const skin = skinOf('NouvelAn');
+      const bytes = png(120, 40);
+      await writer.importButtonImage(skin, 'options', 'Meme', bytes);
+      const file = path.join(folder(), '[options]Meme.png');
+      const before = (await stat(file)).mtimeMs;
+      const again = await writer.importButtonImage(skin, 'options', 'Meme', bytes);
+      assert.deepEqual(again, {
+        value: '[options]Meme.png',
+        width: 120,
+        height: 40,
+        reused: true,
+        replaced: false,
+      });
+      assert.equal((await stat(file)).mtimeMs, before);
+      // Rien n'est remplacé : aucune sauvegarde.
+      assert.equal(
+        await exists(path.join(backupDir, STAMP, 'NouvelAn', '[options]Meme.png')),
+        false,
+      );
+    });
+
+    it('remplace un fichier de même nom au contenu différent, après sauvegarde', async () => {
+      const skin = skinOf('NouvelAn');
+      const old = png(120, 40);
+      await writer.importButtonImage(skin, 'options', 'ButtonGameImg', old);
+      const result = await writer.importButtonImage(skin, 'options', 'ButtonGameImg', png(160, 60));
+      assert.deepEqual(result, {
+        value: '[options]ButtonGameImg.png',
+        width: 160,
+        height: 60,
+        reused: false,
+        replaced: true,
+      });
+      assert.deepEqual(
+        new Uint8Array(await readFile(path.join(folder(), '[options]ButtonGameImg.png'))),
+        png(160, 60),
+      );
+      const saved = path.join(backupDir, STAMP, 'NouvelAn', '[options]ButtonGameImg.png');
+      assert.deepEqual(new Uint8Array(await readFile(saved)), old);
+    });
+
+    it('icône partagée : [icon]<nom>.png, remplacée après sauvegarde', async () => {
+      const skin = skinOf('NouvelAn');
+      const first = await writer.importIcon(skin, 'PartyIcon', png(64, 64));
+      assert.equal(first.value, '[icon]PartyIcon.png');
+      const second = await writer.importIcon(skin, 'PartyIcon', png(128, 128));
+      assert.equal(second.replaced, true);
+      const saved = path.join(backupDir, STAMP, 'NouvelAn', '[icon]PartyIcon.png');
+      assert.deepEqual(new Uint8Array(await readFile(saved)), png(64, 64));
+      await assert.rejects(writer.importIcon(skin, 'Photo', jpeg()), { code: 'PNG_REQUIRED' });
+    });
+
+    it('refuse un JPEG (400 PNG_REQUIRED) sans créer de fichier', async () => {
+      const before = await readdir(folder());
+      await assert.rejects(writer.importButtonImage(skinOf('NouvelAn'), 'main', 'Photo', jpeg()), {
+        code: 'PNG_REQUIRED',
+        status: 400,
+      });
+      assert.deepEqual(await readdir(folder()), before);
+    });
+
+    it('refuse un nom dangereux (400) et un skin du jeu (403)', async () => {
+      const skin = skinOf('NouvelAn');
+      await assert.rejects(writer.importButtonImage(skin, 'main', '../Dore', png(10, 10)), {
+        code: 'INVALID_FILE_NAME',
+        status: 400,
+      });
+      const modernDir = path.join(dirs.usdxThemes, 'Modern');
+      const before = await readdir(modernDir);
+      await assert.rejects(
+        writer.importButtonImage(skinOf('Modern'), 'main', 'Dore', png(10, 10)),
+        {
+          code: 'THEME_READ_ONLY',
+          status: 403,
+        },
+      );
+      assert.deepEqual(await readdir(modernDir), before);
     });
   });
 });

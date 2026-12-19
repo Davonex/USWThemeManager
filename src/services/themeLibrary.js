@@ -68,8 +68,8 @@ const INI_EXTENSION = '.ini';
 
 /**
  * « screen » : fonds d'écran ; « popup » : fond des fenêtres (Quitter, erreurs…) ;
- * « button » : images de bouton.
- * @typedef {'screen' | 'popup' | 'button'} BackgroundKind
+ * « button » : images de bouton ; « icon » : icônes partagées (Thème → Icônes).
+ * @typedef {'screen' | 'popup' | 'button' | 'icon'} BackgroundKind
  */
 
 /**
@@ -83,6 +83,8 @@ const BACKGROUND_FILES = {
   popup: /^(?:\[(?:bg|popup)[^\]]*\]|\[interface\]dialog_background).*\.(?:jpe?g|png)$/i,
   // Boutons : toute image PNG (transparence), sauf les fonds d'écran.
   button: /^(?!\[bg).+\.png$/i,
+  // Icônes : PNG ou JPEG (des thèmes comme Blue Sensation ont des icônes JPEG).
+  icon: /^(?!\[bg).+\.(?:png|jpe?g)$/i,
 };
 
 /** @typedef {Pick<Console, 'warn'>} Logger */

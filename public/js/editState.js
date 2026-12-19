@@ -23,7 +23,12 @@ export const TEXT_PROPERTIES = Object.freeze(['Size', 'Color', 'Align', 'Font', 
  * @property {(texture: string, file: string) => void} setBackground
  * @property {() => boolean} isDirty  Au moins une modification depuis l'ouverture / le dernier
  *   enregistrement.
+ * @property {() => boolean} hasThemeEdits  Au moins une modification du fichier du thème (pas
+ *   seulement des choix du skin : fonds, icônes, images de note).
  * @property {() => void} reset  Oublie les modifications (enregistrées ou abandonnées).
+ * @property {(creations: Record<string, ThemeEdits>) => void} setCreations  Sections pas
+ *   encore dans le thème (texte ajouté par le jeu à un bouton) : modifications qui les
+ *   écrivent, ajoutées avant la première modification de la section (clé : nom de section).
  */
 
 /** @returns {EditSession} */
@@ -32,6 +37,8 @@ export function createEditSession() {
   let pending = {};
   /** @type {Record<string, string>} */
   let backgrounds = {};
+  /** @type {Map<string, ThemeEdits>} */
+  let creations = new Map();
   /**
    * Nom de la section tel qu'il est déjà dans les modifications : même section écrite avec
    * une autre casse (« MainText1 » / « maintext1 ») = une seule entrée.
@@ -42,6 +49,13 @@ export function createEditSession() {
   return {
     edits: () => structuredClone(pending),
     set(section, key, value) {
+      const creation = knownName(section) ? null : creations.get(section.toLowerCase());
+      // Première modification d'un texte ajouté par le jeu : il est d'abord écrit avec ses
+      // valeurs actuelles (sans écraser une modification déjà en attente).
+      for (const [target, keys] of Object.entries(creation ?? {})) {
+        const known = knownName(target) ?? target;
+        pending[known] = { ...keys, ...pending[known] };
+      }
       const name = knownName(section) ?? section;
       pending[name] = { ...pending[name], [key]: value };
     },
@@ -59,9 +73,15 @@ export function createEditSession() {
       backgrounds[texture] = file;
     },
     isDirty: () => Object.keys(pending).length > 0 || Object.keys(backgrounds).length > 0,
+    hasThemeEdits: () => Object.keys(pending).length > 0,
     reset() {
       pending = {};
       backgrounds = {};
+    },
+    setCreations(next) {
+      creations = new Map(
+        Object.entries(next).map(([section, edits]) => [section.toLowerCase(), edits]),
+      );
     },
   };
 }
@@ -70,8 +90,15 @@ export function createEditSession() {
 
 /** @typedef {'style' | 'text' | 'arrange'} PropertyTab */
 /**
- * @typedef {'none' | 'screen' | 'text' | 'button' | 'static'} SelectionKind  « none » : rien de
- *   sélectionné (panneau vide) ; « screen » : le fond de l'écran (clic dans le vide de l'aperçu).
+ * @typedef {'none' | 'screen' | 'text' | 'button' | 'static' | 'selectSlide' | 'rating' | 'avatar' | 'volumeBar'} SelectionKind
+ *   « none » : rien de sélectionné (panneau vide) ; « screen » : le fond de l'écran (clic dans
+ *   le vide de l'aperçu) ; « selectSlide » : une liste de choix (sa zone des choix).
+ */
+
+/**
+ * @typedef {'button' | 'static' | 'selectSlide' | 'rating' | 'avatar' | 'volumeBar'} ImageKind  « rating » :
+ *   image de la note (écran Score) ; « avatar » : avatar du joueur (écran Score), image fournie
+ *   par le jeu, seules sa position, sa taille et son opacité se règlent.
  */
 
 /** Sélection « Écran » (fond de l'écran). Aucune section USDX ne commence par « @ ». */
@@ -80,8 +107,8 @@ export const SCREEN_SELECTION = '@screen';
 /**
  * Type de la sélection.
  * @param {string | null} section  null : rien ; SCREEN_SELECTION : l'écran ; sinon une section.
- * @param {'button' | 'static' | null} imageKind  Type de la section si c'est une image
- *   modifiable (bouton ou image fixe), sinon null.
+ * @param {ImageKind | null} imageKind  Type de la section si c'est une image modifiable
+ *   (bouton, image fixe ou liste de choix), sinon null.
  * @returns {SelectionKind}
  */
 export function kindOfSelection(section, imageKind) {
@@ -99,7 +126,9 @@ export const PROPERTY_TABS = /** @type {readonly PropertyTab[]} */ (
  * Onglets qui ont des réglages pour ce type d'élément :
  * - écran : fond (Style), polices de l'écran (Texte), rien à organiser ;
  * - texte : la couleur de la police est dans Texte, comme dans draw.io : rien dans Style ;
- * - image fixe : pas de texte.
+ * - image fixe : pas de texte ;
+ * - image de la note : son image (Style), sa position et sa taille (Organiser) ;
+ * - avatar : son opacité (Style), sa position et sa taille (Organiser).
  */
 const TABS_BY_KIND = Object.freeze({
   none: [],
@@ -107,7 +136,46 @@ const TABS_BY_KIND = Object.freeze({
   text: ['text', 'arrange'],
   button: ['style', 'text', 'arrange'],
   static: ['style', 'arrange'],
+  selectSlide: ['style', 'text', 'arrange'],
+  rating: ['style', 'arrange'],
+  avatar: ['style', 'arrange'],
+  // Barre de volume du popup Aide : le jeu n'en garde que la position et la taille.
+  volumeBar: ['arrange'],
 });
+
+/**
+ * Clés d'une liste de choix (TSelectSlide) : les réglages du panneau « Bouton » portent sur le
+ * fond de la zone des choix, qui a ses propres clés dans le thème.
+ */
+const SELECT_SLIDE_KEYS = Object.freeze({
+  Tex: 'TexSBG',
+  Type: 'TypeSBG',
+  Color: 'SBGColor',
+  DColor: 'SBGDColor',
+  W: 'SBGW',
+});
+
+/**
+ * Clé du thème à écrire pour un réglage du panneau « Bouton ».
+ * @param {ImageKind} kind
+ * @param {string} key  Clé d'un bouton (Tex, Type, Color, DColor, X, Y, W, H…).
+ * @returns {string}
+ */
+export function themeKey(kind, key) {
+  if (kind !== 'selectSlide') return key;
+  return SELECT_SLIDE_KEYS[/** @type {keyof typeof SELECT_SLIDE_KEYS} */ (key)] ?? key;
+}
+
+/**
+ * Texture propre à l'élément, créée quand on lui choisit une image (« OptionsButtonGameImg »,
+ * « SongMenuSelectSlide3SBGImg ») : les éléments qui héritaient de son image gardent la leur.
+ * @param {ImageKind} kind
+ * @param {string} section
+ * @returns {string}
+ */
+export function ownTexture(kind, section) {
+  return `${section}${kind === 'selectSlide' ? 'SBGImg' : 'Img'}`;
+}
 
 /**
  * @param {SelectionKind} kind
@@ -190,6 +258,22 @@ export function hitAt(hits, x, y, margin = 3) {
 }
 
 /**
+ * Zones de ces sections remises au-dessus des autres pour le clic, sans changer le dessin :
+ * l'image de la note de l'écran Score est souvent recouverte par un cadre (image fixe dessinée
+ * après elle, comme dans le jeu) et doit rester cliquable.
+ * @param {HitBox[]} hits  Dans l'ordre de dessin.
+ * @param {ReadonlySet<string>} sections
+ * @returns {HitBox[]} `hits` lui-même s'il n'y a rien à remonter.
+ */
+export function raiseHits(hits, sections) {
+  if (sections.size === 0) return hits;
+  return [
+    ...hits.filter((box) => !sections.has(box.section)),
+    ...hits.filter((box) => sections.has(box.section)),
+  ];
+}
+
+/**
  * Zone englobant toutes les apparitions d'une section (un texte peut être dessiné deux fois).
  * @param {HitBox[]} hits
  * @param {string} section
@@ -203,4 +287,134 @@ export function sectionBox(hits, section) {
   const right = Math.max(...boxes.map((box) => box.x + box.w));
   const bottom = Math.max(...boxes.map((box) => box.y + box.h));
   return { x: left, y: top, w: right - left, h: bottom - top };
+}
+
+/** Flèches du clavier → sens du déplacement. */
+const ARROW_DIRECTIONS = Object.freeze({
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+});
+
+/**
+ * Déplacement de l'élément sélectionné pour une touche : 1 unité du thème par flèche, un pas
+ * de la grille avec Maj (comme draw.io) ; null pour une autre touche.
+ * @param {string} key        `KeyboardEvent.key`
+ * @param {boolean} shiftKey
+ * @param {number} gridStep   Pas de la grille (coordonnées du thème).
+ * @returns {{ dx: number, dy: number } | null}
+ */
+export function arrowStep(key, shiftKey, gridStep) {
+  const direction = ARROW_DIRECTIONS[/** @type {keyof typeof ARROW_DIRECTIONS} */ (key)];
+  if (!direction) return null;
+  const distance = shiftKey ? gridStep : 1;
+  return { dx: direction[0] * distance, dy: direction[1] * distance };
+}
+
+/**
+ * X d'un groupe de boutons masqué : le jeu ignore `Visible` pour un groupe, on le sort de
+ * l'écran. Même valeur que HIDDEN_GROUP_X de src/parsers/screens/mainScreen.js.
+ */
+export const HIDDEN_GROUP_X = -1000;
+
+/**
+ * Réglage « groupe » de l'élément sélectionné, sur un écran qui a des groupes de boutons
+ * (menu principal) : masquer le groupe sélectionné, ou choisir le groupe d'un bouton.
+ * @param {import('./api.js').GroupPreview[]} groups  Groupes de l'écran (vide : aucun).
+ * @param {string} section  Section sélectionnée.
+ * @param {string} kind  Type de l'élément (« button », « static »…).
+ * @param {number} parent  Groupe actuel du bouton (`Parent`, 0 = aucun).
+ * @returns {{ kind: 'none' } | { kind: 'group', group: import('./api.js').GroupPreview } |
+ *   { kind: 'member', parent: number }}
+ */
+export function groupSetting(groups, section, kind, parent) {
+  if (groups.length === 0 || kind !== 'button') return { kind: 'none' };
+  const group = groups.find((entry) => entry.section.toLowerCase() === section.toLowerCase());
+  return group ? { kind: 'group', group } : { kind: 'member', parent };
+}
+
+/**
+ * Le bouton montre-t-il un texte du thème ?
+ * @param {import('./api.js').ButtonTextPreview[]} texts
+ */
+export const showsButtonText = (texts) => texts.some((text) => text.enabled && text.textId !== '');
+
+/**
+ * Modifications qui masquent ou réaffichent les textes d'un bouton (« Afficher le texte »).
+ * Masquer : `Text =` vide, sauf si la chaîne `Inherits` donnerait alors un autre texte (le jeu
+ * prend la première valeur non vide) : `Enabled = 0`, et le jeu ne charge plus ce texte. Pas
+ * `Enabled = 0` partout : dans l'écran Options, un bouton sans texte reçoit la description du
+ * jeu (AddButtonChecked). Réafficher : `Enabled = 1` et la valeur de `Text` d'origine.
+ * @param {import('./api.js').ButtonTextPreview[]} texts
+ * @param {boolean} show
+ * @returns {{ section: string, key: 'Text' | 'Enabled', value: string }[]}
+ */
+export function buttonTextEdits(texts, show) {
+  return texts.flatMap((text) => {
+    /** @type {{ section: string, key: 'Text' | 'Enabled', value: string }[]} */
+    const edits = [];
+    const { section } = text;
+    if (show) {
+      if (!text.enabled) edits.push({ section, key: 'Enabled', value: '1' });
+      if ((!text.enabled || text.textId === '') && text.restore) {
+        edits.push({ section, key: 'Text', value: text.restore });
+      }
+    } else if (text.enabled) {
+      edits.push(
+        text.inherited
+          ? { section, key: 'Enabled', value: '0' }
+          : { section, key: 'Text', value: '' },
+      );
+    }
+    return edits;
+  });
+}
+
+/** Sections que le jeu lit par numéro et peut désactiver (`Enabled = 0`). */
+const NUMBERED_SECTION = /(?:Static|Text)\d+$/i;
+
+/**
+ * Clé qui masque un élément dans le jeu, ou null s'il ne peut pas l'être :
+ * - bouton : `Visible = 0` (hérité par `Inherits`) ;
+ * - image fixe ou texte numéroté (`MainStatic3`, `MainText1`) : `Enabled = 0` (non hérité ;
+ *   la numérotation continue après une section désactivée) ;
+ * - texte d'un bouton : non (il a son propre réglage « Afficher le texte ») ; autres textes
+ *   et images (lus un par un par le code de l'écran) : non, le jeu ignore `Enabled`.
+ * @param {string} section
+ * @param {SelectionKind} kind
+ * @param {boolean} isButtonText
+ * @returns {'Visible' | 'Enabled' | null}
+ */
+export function visibilityKey(section, kind, isButtonText) {
+  if (kind === 'button') return 'Visible';
+  if ((kind === 'static' || kind === 'text') && !isButtonText && NUMBERED_SECTION.test(section)) {
+    return 'Enabled';
+  }
+  return null;
+}
+
+/**
+ * Liste « Bouton sélectionné » du menu principal : les boutons dans l'ordre de l'écran ; ceux
+ * d'un groupe sont réunis sous le nom du groupe, à la place de son premier bouton.
+ * @param {import('./api.js').MainButtonChoice[]} buttons
+ * @param {import('./api.js').GroupPreview[]} groups
+ * @returns {({ kind: 'button', button: import('./api.js').MainButtonChoice } |
+ *   { kind: 'group', group: import('./api.js').GroupPreview,
+ *     buttons: import('./api.js').MainButtonChoice[] })[]}
+ */
+export function mainButtonEntries(buttons, groups) {
+  /** @type {ReturnType<typeof mainButtonEntries>} */
+  const entries = [];
+  for (const button of buttons) {
+    const group = groups.find((entry) => entry.index === button.parent);
+    if (!group) {
+      entries.push({ kind: 'button', button });
+      continue;
+    }
+    const known = entries.find((entry) => entry.kind === 'group' && entry.group === group);
+    if (known?.kind === 'group') known.buttons.push(button);
+    else entries.push({ kind: 'group', group, buttons: [button] });
+  }
+  return entries;
 }

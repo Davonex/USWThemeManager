@@ -77,7 +77,7 @@ navigateur par la clé `errors.<CODE>`).
 | `GET  /api/health`                                                   | `healthController.getHealth`       | —                                                        |
 | `GET  /api/languages`                                                | `languages`                        | languageLibrary                                          |
 | `GET  /api/themes`                                                   | `list` (relit les dossiers)        | themeLibrary                                             |
-| `GET  /api/themes/:theme/preview?skin&color&lang`                    | `preview`                          | themeLibrary, languageLibrary, gameFonts, previewService |
+| `GET  /api/themes/:theme/preview?skin&color&lang&rating`             | `preview`                          | themeLibrary, languageLibrary, gameFonts, previewService |
 | `POST /api/themes/:theme/preview`                                    | `preview` (+ `edits`, `skinEdits`) | idem                                                     |
 | `PUT  /api/themes/:theme`                                            | `save`                             | themeWriter                                              |
 | `POST /api/themes/:theme/copies`                                     | `saveAs` (« Enregistrer sous »)    | themeWriter                                              |
@@ -156,7 +156,7 @@ Statiques : `/` → `public/`, `/vendor/bootstrap` → `node_modules/bootstrap/d
 | `song`             | `songScreen.js`    | `SongRoulette…`               | 5 pochettes, chanson d'exemple (`SAMPLE_SONG`), retour à la ligne.                                    |
 | `search`           | `searchPopup.js`   | `SongJumpto…`                 | Fenêtre Recherche (touche J) par-dessus le choix des chansons.                                        |
 | `sing`             | `singScreen.js`    | `Sing…`                       | 1 joueur, paroles (`SAMPLE_LINE`), notes, score.                                                      |
-| `score`            | `scoreScreen.js`   | `Score…`                      | Fin d'animation (`SAMPLE_SCORES`, `ratingFor`).                                                       |
+| `score`            | `scoreScreen.js`   | `Score…`                      | Fin d'animation, note choisie (`rating`, `sampleScores`, `ratingFor`) ; image de la note `rating`.    |
 | `quit`             | `quitPopup.js`     | `CheckPopup…` (+ fond `Main`) | Voile, Oui / Non, « Non » sélectionné ; `backdropPrimitives` et `underlying` réutilisés par `search`. |
 
 **Ajouter un écran** : un fichier dans `screens/`, une entrée dans `SCREEN_SECTIONS`
@@ -186,7 +186,7 @@ dans `index.html`, ses clés dans `public/locales/*.json`, ses tests dans
 | `js/previewCanvas.js`    | Constantes 800×600 → 1024×768, fond + appel du rendu.                                                                         |
 | `js/sceneRenderer.js`    | Dessin des primitives : images, reflets, textes (métriques Noto Sans, styles 0-3), zones cliquables (`HitBox`).               |
 | `js/texturePixels.js`    | Pur : types `plain`, `transparent`, `colorized` (teinte remplacée, comme `ColorizeImage`).                                    |
-| `js/editState.js`        | Pur : modifications en attente, conversions couleur, texte cliqué (`hitAt`), onglets par type d'élément.                      |
+| `js/editState.js`        | Pur : modifications en attente, conversions couleur, élément cliqué (`hitAt`, `raiseHits`), onglets par type d'élément.       |
 | `js/editPanel.js`        | Panneau d'édition : réglages de l'élément sélectionné seul, onglets Style / Texte / Organiser (blocs `data-for`).             |
 | `js/tabs.js`             | Onglets ARIA génériques (clavier, onglets désactivés sautés) : écrans et panneau d'édition.                                   |
 | `js/previewInfo.js`      | Palette, liste des avertissements et compteur de la barre d'état.                                                             |

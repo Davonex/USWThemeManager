@@ -12,7 +12,9 @@ import { allowedHostnames, apiGuard, createHostGuard } from './middlewares/reque
 import { securityHeaders } from './middlewares/securityHeaders.js';
 import { createApiRouter } from './routes/api.js';
 import { createColorSets } from './services/colorSets.js';
+import { createGameDeploy } from './services/gameDeploy.js';
 import { createGameFonts } from './services/gameFonts.js';
+import { createImageCheck } from './services/imageCheck.js';
 import { createLanguageLibrary } from './services/languageLibrary.js';
 import { createThemeLibrary } from './services/themeLibrary.js';
 import { createThemeWriter } from './services/themeWriter.js';
@@ -53,6 +55,12 @@ export function createApp(config, deps = {}) {
     backupDir: config.backupDir,
   });
   const colorSets = createColorSets({ dir: config.colorSetsDir, backupDir: config.backupDir });
+  const deployer = createGameDeploy({
+    library,
+    gameThemesDir: config.gameThemesDir,
+    backupDir: config.backupDir,
+  });
+  const imageChecker = createImageCheck({ library });
   const app = express();
   app.disable('x-powered-by');
 
@@ -61,12 +69,19 @@ export function createApp(config, deps = {}) {
   app.use(createHostGuard(allowedHostnames(config)));
   // Import de polices : fichiers en base64 (2 × 20 Mo au plus) ; ailleurs 100 ko suffisent.
   app.use('/api/fonts', express.json({ limit: '60mb' }));
-  // Import d'une image de fond : base64 (20 Mo au plus une fois décodé, soit ~27 Mo).
-  app.use('/api/themes/:theme/skins/:skin/backgrounds', express.json({ limit: '30mb' }));
+  // Import d'une image de fond ou de bouton : base64 (20 Mo au plus une fois décodé, ~27 Mo).
+  app.use(
+    ['/api/themes/:theme/skins/:skin/backgrounds', '/api/themes/:theme/skins/:skin/button-images'],
+    express.json({ limit: '30mb' }),
+  );
   app.use(express.json({ limit: '100kb' }));
 
   // 2. API
-  app.use('/api', apiGuard, createApiRouter({ library, languages, fonts, writer, colorSets }));
+  app.use(
+    '/api',
+    apiGuard,
+    createApiRouter({ library, languages, fonts, writer, colorSets, deployer, imageChecker }),
+  );
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: { code: 'ROUTE_NOT_FOUND', message: 'Unknown API route' } });
   });

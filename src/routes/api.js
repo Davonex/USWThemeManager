@@ -16,11 +16,21 @@ import { createThemesController } from '../controllers/themesController.js';
  * @param {import('../services/gameFonts.js').GameFonts} deps.fonts
  * @param {import('../services/themeWriter.js').ThemeWriter} deps.writer
  * @param {import('../services/colorSets.js').ColorSets} deps.colorSets
+ * @param {import('../services/gameDeploy.js').GameDeploy} deps.deployer
+ * @param {import('../services/imageCheck.js').ImageCheck} deps.imageChecker
  * @returns {import('express').Router}
  */
-export function createApiRouter({ library, languages, fonts, writer, colorSets }) {
+export function createApiRouter({
+  library,
+  languages,
+  fonts,
+  writer,
+  colorSets,
+  deployer,
+  imageChecker,
+}) {
   const router = Router();
-  const themes = createThemesController(library, languages, fonts, writer);
+  const themes = createThemesController(library, languages, fonts, writer, deployer, imageChecker);
   const sets = createColorSetsController(colorSets);
 
   router.get('/health', getHealth);
@@ -31,10 +41,15 @@ export function createApiRouter({ library, languages, fonts, writer, colorSets }
   router.post('/themes/:theme/preview', themes.preview);
   router.put('/themes/:theme', themes.save);
   router.post('/themes/:theme/copies', themes.saveAs);
+  router.post('/themes/:theme/game-copy', themes.gameCopy);
+  router.get('/themes/:theme/image-check', themes.imageCheck);
   router.post('/themes/:theme/font-change', themes.fontChange);
   router.post('/themes/:theme/pinned-edit', themes.pinnedEdit);
   router.get('/themes/:theme/skins/:skin/backgrounds', themes.backgrounds);
   router.post('/themes/:theme/skins/:skin/backgrounds', themes.importBackground);
+  router.post('/themes/:theme/skins/:skin/button-images', themes.importButtonImage);
+  router.post('/themes/:theme/skins/:skin/icons', themes.icons);
+  router.post('/themes/:theme/skins/:skin/icon-images', themes.importIcon);
   router.get('/themes/:theme/skins/:skin/textures/:texture', themes.texture);
   const fontRoutes = createFontsController(fonts);
   router.get('/color-sets', sets.list);
