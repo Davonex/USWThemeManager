@@ -54,7 +54,7 @@ code d'USDX, éléments du thème sélectionnables et modifiables, rien n'est é
     artiste le plus chanté, titre le plus chanté]` ;
   - `STAT_OVERVIEW_PLAYER` : `[nb joueurs, meilleur joueur, son score moyen, auteur du
     meilleur score, meilleur score]`.
-  Formats Delphi (`%0:s`, `%1:.2d`, `%2:d`…).
+    Formats Delphi (`%0:s`, `%1:.2d`, `%2:d`…).
 
 ### Statistiques, détail — `UScreenStatDetail.pas`
 
