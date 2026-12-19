@@ -226,6 +226,7 @@
     "otherColors": "Autres couleurs ({n})",
     "backgroundTitle": "Fond",
     "backgroundOf": "Image de cet écran",
+    "songBackground": "Pas de fond dans le thème : le jeu montre le fond ou la vidéo de la chanson.",
     "ratingTitle": "Image de la note",
     "avatarHint": "Dans le jeu, c'est l'avatar du joueur : le thème ne règle que sa position, sa taille et son opacité.",
     "ratingSizeHint": "Le jeu dessine toujours l'image de la note carrée, centrée dans sa zone : la taille règle sa largeur et sa hauteur.",

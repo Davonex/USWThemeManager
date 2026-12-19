@@ -16,7 +16,6 @@ import {
   textPrimitives,
 } from '../drawList.js';
 import { readButton, readSelectSlide, readStatic, readText } from '../menuElements.js';
-import { readScreenBackground } from '../screenBackground.js';
 import { basicElements } from './partyScreens.js';
 import { sampleLyricPrimitives } from './singScreen.js';
 
@@ -157,7 +156,8 @@ function oneLine(texts) {
  * Les 10 lignes de la liste : une seule section, décalée de H à chaque ligne. Text1 =
  * « Artiste - Titre », Text2 vide ; textes blancs (la ligne de la chanson en cours n'a la
  * couleur Color que si elle n'est pas sélectionnée : ici elle l'est). L'éditeur garde le Y du
- * thème sur chaque ligne ; seuls les textes de la 1re ligne sont modifiables.
+ * thème et les liens vers les textes sur chaque ligne (description de la 1re) ; seuls les
+ * textes de la 1re ligne sont modifiables.
  * @param {ThemeContext} context
  * @returns {Primitive[]}
  */
@@ -165,7 +165,7 @@ function rowPrimitives(context) {
   const section = 'JukeboxSongDescription';
   if (context.resolver.sectionList(section).length === 0) return [];
   const button = readButton(context, section);
-  return Array.from({ length: LIST_ROWS }, (_, row) => {
+  const rows = Array.from({ length: LIST_ROWS }, (_, row) => {
     const [artist, title] = SAMPLE_SONGS[row];
     const texts = oneLine(button.texts).map((text, index) => ({
       ...text,
@@ -173,28 +173,34 @@ function rowPrimitives(context) {
       color: /** @type {[number, number, number]} */ ([1, 1, 1]),
       section: row === 0 ? text.section : null,
     }));
-    return buttonPrimitives({ ...button, y: button.y + button.h * row, texts }, row === 0).map(
-      (primitive) =>
-        primitive.kind === 'image' && primitive.editable
-          ? { ...primitive, editable: { ...primitive.editable, y: button.y } }
-          : primitive,
+    return buttonPrimitives({ ...button, y: button.y + button.h * row, texts }, row === 0);
+  });
+  // Description de la 1re ligne (dessinée au Y du thème, avec ses textes) : l'éditeur garde la
+  // dernière vue pour une section, elle doit donc être la même sur toutes les lignes.
+  const first = rows[0].find((primitive) => primitive.kind === 'image' && primitive.editable);
+  const editable = first?.kind === 'image' ? first.editable : undefined;
+  return rows
+    .flat()
+    .map((primitive) =>
+      primitive.kind === 'image' && primitive.editable && editable
+        ? { ...primitive, editable }
+        : primitive,
     );
-  }).flat();
 }
 
 /**
  * Barre d'avancement (SingDrawJukeboxTimeBar) : à la place de JukeboxTimeProgress, largeur ×
  * avancement, couleur de JukeboxSongMenuTimeProgress. Le rectangle JukeboxTimeProgress lui-même
- * n'est pas visible : seule sa zone est réglable.
+ * n'est pas visible : seule sa zone est réglable (dessinée à sa place dans DrawPlaylist). La
+ * barre vient après toute la liste (TScreenJukebox.Draw), donc par-dessus son fond.
  * @param {ThemeContext} context
  * @returns {Primitive[]}
  */
-function progressPrimitives(context) {
+function progressBarPrimitives(context) {
   if (context.resolver.sectionList('JukeboxTimeProgress').length === 0) return [];
   const area = readStatic(context, 'JukeboxTimeProgress');
   const { color } = readStatic(context, 'JukeboxSongMenuTimeProgress');
   return [
-    ...areaPrimitives(context, 'JukeboxTimeProgress', { texture: '', alpha: 0 }),
     {
       kind: 'rect',
       x: area.x,
@@ -222,25 +228,21 @@ export function buildJukeboxScene(context) {
     context.resolver.sectionList(section).length === 0
       ? []
       : textPrimitives(readText(context, section, override));
-  // Pas de chanson ni de vidéo dans l'aperçu : sans fond dans le thème, écran noir.
-  const background = readScreenBackground(context.resolver, 'jukebox').texture
-    ? []
-    : [
-        /** @type {Primitive} */ ({
-          kind: 'rect',
-          x: 0,
-          y: 0,
-          w: SCREEN.w,
-          h: SCREEN.h,
-          color: [0, 0, 0],
-          alpha: 1,
-        }),
-      ];
+  // Fond : celui de la chanson ou sa vidéo, jamais le thème (pas de ThemeLoadBasic pour
+  // Jukebox) ; l'aperçu n'a pas de chanson : écran noir.
   return [
-    ...background,
+    {
+      kind: 'rect',
+      x: 0,
+      y: 0,
+      w: SCREEN.w,
+      h: SCREEN.h,
+      color: [0, 0, 0],
+      alpha: 1,
+    },
     ...sampleLyricPrimitives(JUKEBOX_LYRIC_BARS.upper, JUKEBOX_LYRIC_BARS.lower),
     ...statics('JukeboxTimeBackground'),
-    ...progressPrimitives(context),
+    ...areaPrimitives(context, 'JukeboxTimeProgress', { texture: '', alpha: 0 }),
     ...statics('JukeboxSongListBackground'),
     ...areaPrimitives(context, 'JukeboxSongCover', {
       texture: 'SongCover',
@@ -262,5 +264,6 @@ export function buildJukeboxScene(context) {
     ...listButton(context, 'JukeboxSongListFixPin'),
     ...listButton(context, 'JukeboxPlayPause'),
     ...rowPrimitives(context),
+    ...progressBarPrimitives(context),
   ];
 }

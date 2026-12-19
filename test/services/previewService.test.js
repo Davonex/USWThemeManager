@@ -65,6 +65,20 @@ describe('buildPreview', () => {
     assert.deepEqual(pictures, ['Rating_3', 'Rating_2']);
   });
 
+  it('lecture du Jukebox : fond de la chanson, rien à choisir', async () => {
+    const theme = /** @type {any} */ (library.findTheme('NouvelAn'));
+    const result = await buildPreview(
+      library,
+      theme,
+      theme.skins[0],
+      skinColorIndex('Brown'),
+      (id) => id,
+    );
+    assert.equal(result.screens.jukebox.songBackground, true);
+    assert.equal(result.screens.jukebox.texture, null);
+    assert.equal(result.screens.jukeboxPlaylist.songBackground, undefined);
+  });
+
   it('option stat transmise au détail des statistiques', async () => {
     const theme = /** @type {any} */ (library.findTheme('NouvelAn'));
     const result = await buildPreview(

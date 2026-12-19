@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 439 avec À propos, Statistiques et Jukebox) ; voir aussi § 8 bis à
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 444 avec À propos, Statistiques et Jukebox) ; voir aussi § 8 bis à
 8 decies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
@@ -642,7 +642,7 @@ Conception : `docs/superpowers/specs/2026-12-14-ecrans-fete-aide-design.md`.
     du jeu (DrawVolumeBarFill). Valeurs d'exemple 100, 100, 100, 30 ; Audio sélectionnée ;
     largeur 0 = barre cachée. Images importées : `[popup-help]`.
 
-## 8 decies. À propos, Statistiques, Jukebox (439 tests)
+## 8 decies. À propos, Statistiques, Jukebox (444 tests)
 
 Conception : `docs/superpowers/specs/2026-12-19-ecrans-apropos-stats-jukebox-design.md`.
 
@@ -669,7 +669,9 @@ Conception : `docs/superpowers/specs/2026-12-19-ecrans-apropos-stats-jukebox-des
     (`JukeboxSongDescription`) décalée de H : l'éditeur garde le Y du thème, seuls les textes de
     la 1ʳᵉ sont modifiables. Chansons d'exemple triées par artiste ; 1ʳᵉ ligne sélectionnée.
     Textes de bouton sur une ligne (AddButtonText ne reçoit pas W). Barres des paroles fixées
-    par le code (40/490 et 40/540, 720×52). Sans fond dans le thème : écran noir (vidéo).
+    par le code (40/490 et 40/540, 720×52). Fond toujours noir : le jeu ne lit pas
+    `[JukeboxBackground]` (pas de ThemeLoadBasic pour Jukebox ; fond ou vidéo de la chanson),
+    donc aucun choix de fond pour cet écran. Barre d'avancement dessinée après la liste.
   - Pochette et zone de la barre d'avancement : type **zone** (onglet Organiser seul).
   - Pas montrés : menu de la chanson, options, bloc « chanson en cours » (liste fermée).
   - Images importées : fonds `[bg-jukebox]`, éléments `[jukebox]`.

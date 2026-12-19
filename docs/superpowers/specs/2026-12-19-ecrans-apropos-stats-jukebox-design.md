@@ -88,8 +88,9 @@ code d'USDX, éléments du thème sélectionnables et modifiables, rien n'est é
 - `Draw` n'appelle pas `TMenu.Draw` : seuls les éléments ci-dessous sont dessinés, dans cet
   ordre. Les sections Basic `JukeboxStatic<n>` / `JukeboxText<n>` sont chargées mais **jamais
   dessinées**.
-  1. Fond (`Background.Draw`), puis l'image de fond de la chanson : dans l'aperçu, pas de
-     chanson → fond du thème `[JukeboxBackground]` s'il existe, sinon noir.
+  1. Fond de la chanson (image ou vidéo) : dans l'aperçu, pas de chanson → noir. Correction
+     après revue : UThemes.pas ne charge pas `[JukeboxBackground]` (pas de ThemeLoadBasic pour
+     Jukebox), ce fond n'est donc ni dessiné ni proposé.
   2. Paroles (`SingDrawJukebox`) : barres fixes du code, **pas dans le thème** : haute
      X 40, Y 490, W 720, H 52 ; basse X 40, Y 540, W 720, H 52. Paroles d'exemple, non
      modifiables.
@@ -175,5 +176,5 @@ Préfixes `[about]`, `[stat]` (celui de Modern : `[stat]mainBG1.png`), `[jukebox
 - Le comportement exact du rectangle `JukeboxTimeProgress` (couleur pleine ou non sous la
   barre d'avancement) : à vérifier dans `UMenuStatic` / `AddStaticColorRectangle`.
 - Tri : vérifié, `Ini.Sorting` vaut Artiste par défaut (UIni.pas, `Ord(sArtist)`) : lignes « Artiste - Titre », bouton `OPTION_VALUE_ARTIST`.
-- Le fond par défaut quand `[JukeboxBackground]` manque : suivre `ThemeLoadBackground`.
+- ~~Le fond par défaut quand `[JukeboxBackground]` manque~~ : sans objet, le jeu ne lit pas cette section.
 - Les noms d'exemple et les textes de paroles.

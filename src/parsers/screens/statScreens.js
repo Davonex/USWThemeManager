@@ -104,14 +104,17 @@ function sampleRow(type, row, translate) {
  * (AddButtonText(14, 20, …), voir gameButtonText).
  * @param {ThemeContext} context
  * @param {string} section
- * @param {string} fallback  Texte déjà traduit.
+ * @param {string} key  Clé de langue du texte ajouté par le jeu.
  * @param {boolean} isSelected
  * @returns {Primitive[]}
  */
-function statButton(context, section, fallback, isSelected) {
+function statButton(context, section, key, isSelected) {
   if (context.resolver.sectionList(section).length === 0) return [];
   const button = readButton(context, section);
-  const texts = button.texts.length === 0 ? [gameButtonText(section, fallback)] : button.texts;
+  const texts =
+    button.texts.length === 0
+      ? [gameButtonText(section, context.translate(key), key)]
+      : button.texts;
   return buttonPrimitives({ ...button, texts }, isSelected);
 }
 
@@ -148,18 +151,16 @@ export function buildStatMainScene(context) {
   const buttons = [
     ...TYPE_KEYS.map((key) => ({
       section: `StatMainButton${key[0]}${key.slice(1).toLowerCase()}`,
-      text: t(`STAT_DESC_${key}`),
+      key: `STAT_DESC_${key}`,
     })),
     // Retour : description « Retour » des options (OPTIONS_DESC_INDEX_BACK).
-    { section: 'StatMainButtonExit', text: t('SING_OPTIONS_EXIT') },
+    { section: 'StatMainButtonExit', key: 'SING_OPTIONS_EXIT' },
   ];
   return [
     ...statics,
     ...codeText(context, 'StatMainTextOverview', overview),
     ...texts,
-    ...buttons.flatMap(({ section, text }, index) =>
-      statButton(context, section, text, index === 0),
-    ),
+    ...buttons.flatMap(({ section, key }, index) => statButton(context, section, key, index === 0)),
   ];
 }
 
@@ -185,11 +186,11 @@ export function buildStatDetailScene(context) {
     codeText(context, section, formatDelphi(t(`STAT_FORMAT_${key}`), sampleRow(type, row, t))),
   );
   const buttons = [
-    { section: 'StatDetailButtonNext', text: t('STAT_NEXT') },
-    { section: 'StatDetailButtonPrev', text: t('STAT_PREV') },
-    { section: 'StatDetailButtonReverse', text: t('STAT_REVERSE') },
+    { section: 'StatDetailButtonNext', key: 'STAT_NEXT' },
+    { section: 'StatDetailButtonPrev', key: 'STAT_PREV' },
+    { section: 'StatDetailButtonReverse', key: 'STAT_REVERSE' },
     // Le jeu donne au bouton Retour la description « Réseau » (OPTIONS_DESC_INDEX_NETWORK).
-    { section: 'StatDetailButtonExit', text: t('SING_OPTIONS_NETWORK_DESC') },
+    { section: 'StatDetailButtonExit', key: 'SING_OPTIONS_NETWORK_DESC' },
   ];
   return [
     ...statics,
@@ -203,9 +204,7 @@ export function buildStatDetailScene(context) {
           formatDelphi(t('STAT_PAGE'), [1, pages, perPage, SAMPLE_ENTRIES]),
         )),
     ...texts,
-    ...buttons.flatMap(({ section, text }, index) =>
-      statButton(context, section, text, index === 0),
-    ),
+    ...buttons.flatMap(({ section, key }, index) => statButton(context, section, key, index === 0)),
   ];
 }
 

@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { parseIni } from '../../../src/parsers/iniFile.js';
 import { readButton } from '../../../src/parsers/menuElements.js';
+import { readScreenBackground } from '../../../src/parsers/screenBackground.js';
 import {
   buildJukeboxPlaylistScene,
   buildJukeboxScene,
   JUKEBOX_LYRIC_BARS,
 } from '../../../src/parsers/screens/jukeboxScreens.js';
 import { createSectionResolver } from '../../../src/parsers/sectionResolver.js';
+import { loadIniFixture } from '../../helpers/fixtures.js';
 import { createThemeContext } from '../../helpers/themeContext.js';
 
 /** @typedef {import('../../../src/parsers/drawList.js').Primitive} Primitive */
@@ -117,6 +119,39 @@ describe('écrans du Jukebox', () => {
     const rows = imagesOf(buildJukeboxScene(context), 'JukeboxSongDescription');
     assert.equal(rows[3]?.y, theme.y + 3 * theme.h);
     assert.equal(rows[3]?.editable?.y, theme.y);
+  });
+
+  it("lecture : chaque ligne garde les textes du bouton dans l'éditeur", async () => {
+    const rows = imagesOf(buildJukeboxScene(await createThemeContext()), 'JukeboxSongDescription');
+    for (const row of rows) {
+      assert.deepEqual(
+        row.editable?.texts.map((text) => text.section),
+        ['JukeboxSongDescriptionText1', 'JukeboxSongDescriptionText2'],
+      );
+    }
+  });
+
+  it("lecture : barre d'avancement dessinée après la liste (SingDrawJukeboxTimeBar)", async () => {
+    const scene = buildJukeboxScene(await createThemeContext());
+    const bar = scene.findIndex((p) => p.kind === 'rect' && p.w < 800);
+    const lastRow = scene.findLastIndex(
+      (p) => p.kind === 'image' && p.editable?.section === 'JukeboxSongDescription',
+    );
+    assert.ok(bar > lastRow);
+  });
+
+  it('lecture : [JukeboxBackground] ignoré (le jeu ne le charge pas)', async () => {
+    const base = await createThemeContext();
+    const context = {
+      ...base,
+      resolver: createSectionResolver(
+        parseIni('[JukeboxBackground]\nTex = MainBG\n'),
+        await loadIniFixture('themes/Modern.ini'),
+      ),
+    };
+    assert.equal(readScreenBackground(context.resolver, 'jukebox').texture, null);
+    const [first] = buildJukeboxScene(context);
+    assert.equal(first?.kind, 'rect');
   });
 
   it('lecture : textes de bouton sur une ligne (AddButtonText ne reçoit pas W)', async () => {

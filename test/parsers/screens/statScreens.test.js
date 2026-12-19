@@ -82,6 +82,16 @@ describe('écrans Statistiques', () => {
     assert.equal(textOf(scene, 'StatMainButtonExitText1'), context.translate('SING_OPTIONS_EXIT'));
   });
 
+  it('bouton sans texte : sa création écrit aussi Text (clé de langue)', async () => {
+    const context = await derivedContext('[StatMainButtonScores]\nTexts = 0\n');
+    const text = buildStatMainScene(context).find(
+      (p) => p.kind === 'text' && p.section === 'StatMainButtonScoresText1',
+    );
+    assert.ok(text?.kind === 'text');
+    assert.equal(text.create?.StatMainButtonScoresText1?.Text, 'STAT_DESC_SCORES');
+    assert.equal(text.create?.StatMainButtonScores?.Texts, '1');
+  });
+
   it('détail : 10 lignes de meilleurs scores, page 1 sur 3', async () => {
     const context = await createThemeContext();
     const t = context.translate;

@@ -11,7 +11,11 @@ import { buildColorTable, toBytes } from '../parsers/colorTable.js';
 import { strayFadeWarnings } from '../parsers/drawList.js';
 import { hiddenPrimitives, revealingResolver } from '../parsers/hiddenElements.js';
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
-import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackground.js';
+import {
+  hasThemeBackground,
+  readScreenBackground,
+  SCREEN_SECTIONS,
+} from '../parsers/screenBackground.js';
 import { buildAboutScene } from '../parsers/screens/aboutScreen.js';
 import { buildErrorPopupScene, ERROR_DIALOG_SECTION } from '../parsers/screens/errorPopup.js';
 import { buildHelpPopupScene } from '../parsers/screens/helpPopup.js';
@@ -140,6 +144,8 @@ const SCENE_BUILDERS = Object.freeze({
  * @property {string | null} url      URL de l'image, null si elle n'est pas dessinable.
  * @property {[number, number, number]} tint
  * @property {number} alpha
+ * @property {boolean} [songBackground]  Fond pris dans la chanson (lecture du Jukebox), jamais
+ *   dans le thème : rien à choisir.
  * @property {ScenePrimitive[] | null} elements  null : écran pas encore dessiné en détail.
  * @property {GroupPreview[]} [groups]  Menu principal : groupes de boutons (« Outils »).
  * @property {import('../parsers/screens/mainScreen.js').MainButtonChoice[]} [buttons]  Menu
@@ -304,7 +310,13 @@ export async function buildPreview(
       : null;
     // Nom du fichier tel qu'écrit dans le skin (ex. « [bg-main]2026.jpg », « ../Modern/x.jpg »).
     const file = background.texture ? textureFile(skin.skin, background.texture) : null;
-    screens[screen] = { ...background, file, url, elements };
+    screens[screen] = {
+      ...background,
+      file,
+      url,
+      elements,
+      ...(hasThemeBackground(screen) ? {} : { songBackground: true }),
+    };
   }
   screens.main.groups = mainGroups(context).map((group) => ({
     ...group,

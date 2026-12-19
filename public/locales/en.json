@@ -226,6 +226,7 @@
     "otherColors": "Other colors ({n})",
     "backgroundTitle": "Background",
     "backgroundOf": "Image of this screen",
+    "songBackground": "No background in the theme: the game shows the song's background or video.",
     "ratingTitle": "Rating image",
     "avatarHint": "In the game this is the player's avatar: the theme only sets its position, size and opacity.",
     "ratingSizeHint": "The game always draws the rating image square, centred in its area: the size sets its width and height.",

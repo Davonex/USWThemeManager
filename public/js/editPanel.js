@@ -70,6 +70,7 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLElement} ratingHint
  * @property {HTMLElement} screenBackgroundField  Fond de l'écran (masqué sur « Quitter » :
  *   c'est celui du menu principal, à changer dans son onglet).
+ * @property {HTMLElement} songBackgroundHint  Lecture du Jukebox : le fond vient de la chanson.
  * @property {HTMLElement} dialogField  Fond de la fenêtre (écran « Quitter » seulement).
  * @property {HTMLSelectElement} dialog
  * @property {HTMLElement} dialogHint  Quelles autres fenêtres utilisent la même image.
@@ -995,7 +996,8 @@ export function createEditPanel(el, callbacks) {
       );
       el.dialogField.hidden = !screen?.dialog;
       if (screen?.dialog) el.dialogHint.textContent = t(`edit.dialogHint.${screen.dialog.usedBy}`);
-      el.screenBackgroundField.hidden = Boolean(screen?.dialog);
+      el.screenBackgroundField.hidden = Boolean(screen?.dialog || screen?.songBackground);
+      el.songBackgroundHint.hidden = !screen?.songBackground;
       fillImageSelect(el.dialog, el.dialogTexture, screen?.dialog ?? null, backgrounds.popup);
       const texts = /** @type {TextPrimitive[]} */ (
         elements.filter((element) => element.kind === 'text' && element.section)

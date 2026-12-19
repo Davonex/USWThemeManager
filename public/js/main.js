@@ -1640,6 +1640,7 @@ const panel = createEditPanel(
     ratingTexture: byId('edit-rating-texture'),
     ratingHint: byId('edit-rating-hint'),
     screenBackgroundField: byId('edit-screen-bg-field'),
+    songBackgroundHint: byId('edit-song-bg-hint'),
     dialogField: byId('edit-dialog-field'),
     dialog: selectById('edit-dialog'),
     dialogHint: byId('edit-dialog-hint'),

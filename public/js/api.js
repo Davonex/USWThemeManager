@@ -160,6 +160,7 @@ export const getHealth = () => getJson('/health');
  * @property {string | null} url
  * @property {[number, number, number]} tint  RVB de 0 à 1.
  * @property {number} alpha
+ * @property {boolean} [songBackground]  Fond de la chanson (lecture du Jukebox) : pas de choix.
  * @property {ScenePrimitive[] | null} elements  null : seul le fond est dessiné.
  * @property {GroupPreview[]} [groups]  Menu principal : groupes de boutons (« Outils »).
  * @property {MainButtonChoice[]} [buttons]  Menu principal : ses boutons (« Bouton
