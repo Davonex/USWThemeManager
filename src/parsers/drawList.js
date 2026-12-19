@@ -7,6 +7,8 @@
  * @module parsers/drawList
  */
 
+import { themeWarning } from './themeWarning.js';
+
 /** Haut de la zone de dessin du dégradé d'un bouton fondu : USDX coupe 10 % (« hack »). */
 const FADE_TEXTURE_CUT = 0.9;
 
@@ -27,6 +29,11 @@ const FADE_TEXTURE_CUT = 0.9;
  * @property {{ spacing: number } | null} reflection
  * @property {EditableImage} [editable]  Image d'un bouton ou image fixe : réglages
  *   modifiables dans l'éditeur.
+ * @property {boolean} [nativeSize]  Dessinée à la taille de son fichier (1 pixel = 1 point
+ *   USDX) : `w` et `h` valent 0 et sont ignorés.
+ * @property {string} [strayFadeOf]  Image du dégradé d'un bouton sans effet de sélection
+ *   (section du bouton), que le jeu dessine quand même en haut à gauche : voir
+ *   `strayFadePrimitive`.
  */
 
 /**
@@ -54,7 +61,8 @@ const FADE_TEXTURE_CUT = 0.9;
  * @property {boolean} reflection
  * @property {number} reflectionSpacing
  * @property {number} alpha
- * @property {{ section: string, textId: string }[]} texts  Textes du bouton (sections).
+ * @property {{ section: string, textId: string, enabled: boolean }[]} texts  Textes du bouton
+ *   (sections) ; `enabled` false : section désactivée (`Enabled = 0`), non dessinée.
  * @property {{ size: number, colorName: string } | null} optionText  Liste de choix : taille
  *   des textes (`TextSize`) et couleur du choix affiché (`STColor`). La police n'est pas
  *   réglable : le jeu écrit toujours en police 0, style normal (TSelectSlide). null ailleurs.
@@ -271,6 +279,56 @@ function fadeLayout(button, progress) {
 }
 
 /**
+ * Image du dégradé d'un bouton **sans** effet de sélection (`Fade = 0`) mais dont la chaîne
+ * `Inherits` donne un `FadeTex` (ex. un groupe qui hérite de MainButtonSolo, lui-même de
+ * DefaultFadeButton). UMenu.AddButton charge cette image dès que FadeTex est donné, et
+ * TButton.Draw la dessine toujours ; mais seule la partie « bouton fondu » de TButton.Draw lui
+ * donne une position et une taille. Elle reste donc à celles de son chargement : (0, 0), à la
+ * taille du fichier, sans couleur (blanc) — ou colorisée de `Color` pour le type Colorized
+ * (texture colorisée au chargement).
+ * @param {import('./menuElements.js').ThemeButton} button
+ * @returns {ImagePrimitive | null}
+ */
+function strayFadePrimitive(button) {
+  if (button.fade || button.fadeTexture === '') return null;
+  return {
+    kind: 'image',
+    texture: button.fadeTexture,
+    type: button.type,
+    x: 0,
+    y: 0,
+    w: 0,
+    h: 0,
+    nativeSize: true,
+    color: button.type === 'colorized' ? button.color : [1, 1, 1],
+    alpha: 1,
+    crop: [0, 0, 1, 1],
+    reflection: null,
+    strayFadeOf: button.section,
+  };
+}
+
+/**
+ * Avertissements pour les images de dégradé que le jeu dessine en haut à gauche (voir
+ * `strayFadePrimitive`), un par bouton.
+ * @param {Primitive[]} primitives
+ * @returns {import('./themeWarning.js').ThemeWarning[]}
+ */
+export function strayFadeWarnings(primitives) {
+  return primitives.flatMap((primitive) =>
+    primitive.kind === 'image' && primitive.strayFadeOf
+      ? [
+          themeWarning(
+            'STRAY_FADE_TEXTURE',
+            `[${primitive.strayFadeOf}] Fade = 0 but FadeTex = ${primitive.texture}: drawn at 0, 0`,
+            { section: primitive.strayFadeOf, texture: primitive.texture },
+          ),
+        ]
+      : [],
+  );
+}
+
+/**
  * Réglages d'un bouton modifiables dans l'éditeur.
  * @param {import('./menuElements.js').ThemeButton} button
  * @returns {EditableImage}
@@ -294,9 +352,12 @@ function buttonInfo(button) {
     reflection: false,
     reflectionSpacing: 0,
     alpha: 1,
-    texts: button.texts.flatMap((text) =>
-      text.section ? [{ section: text.section, textId: text.textId ?? '' }] : [],
-    ),
+    texts: [
+      ...button.texts.flatMap((text) =>
+        text.section ? [{ section: text.section, textId: text.textId ?? '', enabled: true }] : [],
+      ),
+      ...(button.hiddenTexts ?? []).map((section) => ({ section, textId: '', enabled: false })),
+    ],
     optionText: null,
     parent: button.parent,
   };
@@ -378,6 +439,9 @@ export function buttonPrimitives(button, isSelected, isGroupOpen = false) {
   if (fadeImage) {
     primitives.push(button.section ? { ...fadeImage, editable: buttonInfo(button) } : fadeImage);
   }
+  // Dégradé d'un bouton sans effet de sélection : dessiné au même moment, mais en (0, 0).
+  const strayFade = strayFadePrimitive(button);
+  if (strayFade) primitives.push(strayFade);
 
   // Textes : relatifs au bouton, décalés vers le bas/la droite quand il grandit (FadeText).
   const move = button.fadeText

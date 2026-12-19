@@ -9,6 +9,7 @@
  */
 import {
   availableTabs,
+  buttonTextEdits,
   chooseTab,
   groupSetting,
   HIDDEN_GROUP_X,
@@ -18,6 +19,7 @@ import {
   PROPERTY_TABS,
   rgbToHex,
   SCREEN_SELECTION,
+  showsButtonText,
   themeKey,
   visibilityKey,
 } from './editState.js';
@@ -133,8 +135,8 @@ const BUTTON_TYPES = Object.freeze([
  *   d'un bouton (pour ce bouton seulement, pas ceux qui en héritent).
  * @property {(section: string, parent: number) => void} onGroupChange  Groupe d'un bouton du
  *   menu principal (`Parent`, 0 = aucun).
- * @property {(texts: { section: string, value: string }[]) => void} onButtonTexts  Textes
- *   d'un bouton masqués (valeur vide) ou réaffichés.
+ * @property {(edits: { section: string, key: 'Text' | 'Enabled', value: string }[]) => void}
+ *   onButtonTexts  Textes d'un bouton masqués ou réaffichés (buttonTextEdits).
  * @property {(font: number, from: number | null) => void} onFontApply  Changer la police de
  *   tous les textes du thème (from : seulement ceux de cette police, null : tous).
  * @property {(section: string, key: 'Visible' | 'Enabled', visible: boolean) => void}
@@ -455,10 +457,7 @@ export function createEditPanel(el, callbacks) {
   });
   el.buttonShowText.addEventListener('change', () => {
     if (!shownButton) return;
-    const show = el.buttonShowText.checked;
-    callbacks.onButtonTexts(
-      shownButton.texts.map((text) => ({ section: text.section, value: show ? text.restore : '' })),
-    );
+    callbacks.onButtonTexts(buttonTextEdits(shownButton.texts, el.buttonShowText.checked));
   });
 
   el.fontApply.addEventListener('submit', (event) => {
@@ -689,8 +688,10 @@ export function createEditPanel(el, callbacks) {
       setValue(el.slideSize, String(button.optionText.size));
       fillColorSelect(el.slideColor, button.optionText.colorName, preview);
     }
-    const isShown = button.texts.some((text) => text.textId !== '');
-    const canRestore = button.texts.length > 0 && button.texts.every((text) => text.restore);
+    const isShown = showsButtonText(button.texts);
+    // Réaffichable : chaque texte retrouve une valeur (la sienne, ou en réactivant sa section).
+    const canRestore =
+      button.texts.length > 0 && button.texts.every((text) => text.restore || !text.enabled);
     el.buttonShowText.checked = isShown;
     el.buttonShowText.disabled = button.texts.length === 0 || (!isShown && !canRestore);
     showButtonHint(button, el.buttonType.value);

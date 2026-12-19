@@ -9,6 +9,10 @@ virtual screen × 1.28).
 Node.js + Express 5 on the server, Bootstrap 5 and plain ES modules in the browser (no framework,
 no build step). Runs on this PC only.
 
+![The editor: screens on the left, preview in the centre, settings of the selected text on the right](img/interface.png)
+
+_The Loading screen of a theme, its “Loading…” text selected (screenshots: French interface)._
+
 ## Features
 
 - **Screens**, in three tabs on the left:
@@ -20,8 +24,8 @@ no build step). Runs on this PC only.
   - _Party_: Party options, Players / teams, Rounds, and the Tournament screens (players,
     options, rounds, winner).
 - **Preview choices** (never written): rating and number of players (1, 2, 3, 4 or 6) of the
-  Score screen, number of players of the Player names screen, button group opened in the Main
-  menu.
+  Score screen, number of players of the Player names screen, selected button of the Main menu
+  (a button of a group opens that group).
 - **Faithful rendering**: same drawing order as the game, tinted images (`Plain`, `Transparent`,
   `Colorized`), fading buttons, reflections, select slides, texts translated from the game's
   `languages/*.ini`, and the **game's real fonts** (`fonts.ini`, TTF/OTF and their metrics).
@@ -36,7 +40,10 @@ no build step). Runs on this PC only.
   - **Style**: image, display type, colors, selection effect, reflection, opacity, background of
     the screen or of the popup window;
   - **Text**: font, style, size, color, alignment, show or hide a button's text;
-  - **Arrange**: position, size, enlarged size, keep proportions, button group (Main menu).
+  - **Arrange**: visible or hidden, position, size, enlarged size, keep proportions, button
+    group (Main menu).
+
+  <img src="img/onglet-style.png" alt="Style tab of a button: image, display type, colors, selection effect" width="300"> <img src="img/onglet-organiser.png" alt="Arrange tab of a button: Visible box, position and size" width="480">
 
   Move the selected element with the mouse or the arrow keys (Shift = one grid step). A change
   only affects the chosen element: sections that inherited the value (`Inherits`) keep their
@@ -114,6 +121,9 @@ game folder.
   Import a font…), _Theme_ (Colors, Icons, Game fonts, Font for the whole theme — side panel,
   the preview follows; Check images…), _Settings_ (interface language, Text size, Grid…,
   About).
+
+  ![Theme menu: Colors, Icons, Game fonts, Font for the whole theme, Check images](img/menu-theme.png)
+
 - Thin bar under the menus: **tint** and **language of the game texts** (changed without
   losing pending edits).
 - **Left**: the screens, in three tabs Screens / Popups / Party, and the preview choices of the

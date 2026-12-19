@@ -5,6 +5,7 @@ import {
   buttonPrimitives,
   selectSlidePrimitives,
   staticPrimitives,
+  strayFadeWarnings,
   textPrimitives,
 } from '../../src/parsers/drawList.js';
 
@@ -90,6 +91,50 @@ describe('buttonPrimitives — bouton fondu (menu principal)', () => {
     const [main] = buttonPrimitives({ ...fadeButton(), dInt: 0.5 }, false);
     if (main.kind !== 'image') return;
     assert.deepEqual(main.color, [0, 0, 0.5]);
+  });
+});
+
+describe('buttonPrimitives — Fade = 0 avec une image de dégradé héritée', () => {
+  /** Groupe « Outils » de Champagne : Fade = 0, FadeTex hérité de DefaultFadeButton. */
+  const noFade = () => ({ ...fadeButton(), section: 'MainButtonCollection1', fade: false });
+
+  it('le jeu dessine quand même le dégradé, en (0, 0) à la taille du fichier, en blanc', () => {
+    const primitives = buttonPrimitives(noFade(), false);
+    const [main, stray, text] = primitives;
+    assert.equal(primitives.length, 3);
+    if (main.kind !== 'image' || stray.kind !== 'image' || text.kind !== 'text') return;
+    assert.deepEqual([main.x, main.y, main.w, main.h], [95, 270, 150, 50]);
+    assert.equal(stray.texture, 'ButtonFade');
+    assert.deepEqual([stray.x, stray.y, stray.nativeSize], [0, 0, true]);
+    assert.deepEqual(stray.color, [1, 1, 1]);
+    assert.deepEqual(stray.crop, [0, 0, 1, 1]);
+    assert.equal(stray.strayFadeOf, 'MainButtonCollection1');
+    assert.equal(stray.editable, undefined);
+  });
+
+  it('type Colorized : colorisé de Color (texture colorisée au chargement)', () => {
+    const [, stray] = buttonPrimitives({ ...noFade(), type: 'colorized' }, false);
+    if (stray.kind !== 'image') return;
+    assert.deepEqual(stray.color, [1, 0.5, 0]);
+  });
+
+  it('rien sans FadeTex, ni pour un bouton fondu ou invisible', () => {
+    const strays = (/** @type {import('../../src/parsers/drawList.js').Primitive[]} */ list) =>
+      list.filter((p) => p.kind === 'image' && p.strayFadeOf);
+    assert.deepEqual(strays(buttonPrimitives({ ...noFade(), fadeTexture: '' }, false)), []);
+    assert.deepEqual(strays(buttonPrimitives(fadeButton(), true)), []);
+    assert.deepEqual(buttonPrimitives({ ...noFade(), visible: false }, false), []);
+  });
+
+  it('strayFadeWarnings : un avertissement par bouton concerné', () => {
+    const warnings = strayFadeWarnings([
+      ...buttonPrimitives(noFade(), false),
+      ...buttonPrimitives(fadeButton(), true),
+    ]);
+    assert.deepEqual(
+      warnings.map(({ code, params }) => [code, params]),
+      [['STRAY_FADE_TEXTURE', { section: 'MainButtonCollection1', texture: 'ButtonFade' }]],
+    );
   });
 });
 
@@ -267,6 +312,7 @@ describe('selectSlidePrimitives', () => {
       section: 'SongJumptoButtonSearchText',
       texture: '',
       fade: false,
+      fadeTexture: '',
       texts: [],
     };
     const primitives = buttonPrimitives(button, false);

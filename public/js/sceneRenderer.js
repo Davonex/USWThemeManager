@@ -122,7 +122,10 @@ async function drawImagePrimitive(ctx, scale, primitive) {
   const texture = preparedTexture(await loadImage(primitive.url), primitive.url, primitive);
   const [x1, y1, x2, y2] = primitive.crop;
   const { width, height } = texture;
-  const { x, y, w, h, alpha } = primitive;
+  const { x, y, alpha } = primitive;
+  // Taille du fichier (dégradé d'un bouton que le jeu ne place pas, voir drawList.js).
+  const w = primitive.nativeSize ? width : primitive.w;
+  const h = primitive.nativeSize ? height : primitive.h;
   ctx.globalAlpha = alpha;
   ctx.drawImage(
     texture,

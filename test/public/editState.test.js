@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   arrowStep,
   availableTabs,
+  buttonTextEdits,
   chooseTab,
   createEditSession,
   groupSetting,
@@ -258,6 +259,35 @@ describe('groupes de boutons (menu principal)', () => {
     });
     assert.deepEqual(groupSetting(groups, 'MainStatic1', 'static', 0), { kind: 'none' });
     assert.deepEqual(groupSetting([], 'OptionsButtonGame', 'button', 0), { kind: 'none' });
+  });
+
+  it('buttonTextEdits : Text vide, ou Enabled = 0 si la chaîne Inherits donnerait un texte', () => {
+    const text = (
+      /** @type {Partial<import('../../public/js/api.js').ButtonTextPreview>} */ v,
+    ) => ({
+      section: 'MainButtonEditorText1',
+      textId: 'SING_EDITOR',
+      enabled: true,
+      restore: 'SING_EDITOR',
+      inherited: '',
+      ...v,
+    });
+    assert.deepEqual(buttonTextEdits([text({})], false), [
+      { section: 'MainButtonEditorText1', key: 'Text', value: '' },
+    ]);
+    // Hérite de [MainButtonStatsText1] (Text = SING_STATS) : un Text vide afficherait Statistiques.
+    assert.deepEqual(buttonTextEdits([text({ inherited: 'SING_STATS' })], false), [
+      { section: 'MainButtonEditorText1', key: 'Enabled', value: '0' },
+    ]);
+    // Réafficher : réactiver la section et remettre la valeur d'origine.
+    assert.deepEqual(buttonTextEdits([text({ enabled: false, textId: '' })], true), [
+      { section: 'MainButtonEditorText1', key: 'Enabled', value: '1' },
+      { section: 'MainButtonEditorText1', key: 'Text', value: 'SING_EDITOR' },
+    ]);
+    assert.deepEqual(buttonTextEdits([text({ textId: '' })], true), [
+      { section: 'MainButtonEditorText1', key: 'Text', value: 'SING_EDITOR' },
+    ]);
+    assert.deepEqual(buttonTextEdits([text({})], true), [], 'déjà affiché');
   });
 
   it('visibilityKey : Visible (bouton), Enabled (image ou texte numéroté), sinon rien', () => {

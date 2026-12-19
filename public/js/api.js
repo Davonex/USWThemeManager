@@ -94,7 +94,8 @@ export const getHealth = () => getJson('/health');
  * @typedef {({ kind: 'image', url: string | null, texture: string,
  *     type: 'plain' | 'transparent' | 'colorized', x: number, y: number, w: number, h: number,
  *     color: [number, number, number], alpha: number, crop: [number, number, number, number],
- *     reflection: { spacing: number } | null, editable?: EditablePreview }
+ *     reflection: { spacing: number } | null, editable?: EditablePreview, nativeSize?: boolean,
+ *     strayFadeOf?: string }
  *   | { kind: 'text', text: string, x: number, y: number, size: number, font: number,
  *     style: number, align: number, color: [number, number, number], alpha: number,
  *     reflection: { spacing: number } | null, section: string | null, colorName: string,
@@ -143,8 +144,7 @@ export const getHealth = () => getJson('/health');
  * @property {number} selectW
  * @property {number} selectH
  * @property {boolean} fade
- * @property {{ section: string, textId: string, restore: string }[]} texts  `textId` vide :
- *   texte masqué ; `restore` : valeur à remettre pour le réafficher.
+ * @property {ButtonTextPreview[]} texts  Textes du bouton.
  * @property {{ size: number, colorName: string } | null} optionText  Liste de choix : taille
  *   des textes (`TextSize`) et couleur du choix affiché (`STColor`) ; null ailleurs.
  * @property {number} [parent]  Bouton : groupe de boutons (`Parent`, 0 = aucun).
@@ -174,6 +174,16 @@ export const getHealth = () => getJson('/health');
  * @property {string} label  Sa description dans la langue du jeu.
  * @property {number} parent  Son groupe (`Parent`, 0 : aucun).
  * @property {boolean} selectable  Le jeu peut le sélectionner (caché : non).
+
+/**
+ * Texte d'un bouton dans l'éditeur.
+ * @typedef {object} ButtonTextPreview
+ * @property {string} section
+ * @property {string} textId  Vide : texte masqué (`Text =` vide).
+ * @property {boolean} enabled  false : section désactivée (`Enabled = 0`), texte masqué.
+ * @property {string} restore  Valeur de `Text` à remettre pour le réafficher.
+ * @property {string} inherited  Texte que donnerait un `Text =` vide (chaîne `Inherits`).
+ */
 
 /**
  * Groupe de boutons du menu principal ([MainButtonCollection<n>]).

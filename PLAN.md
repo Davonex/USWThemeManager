@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné) ; voir aussi § 8 bis à 8 nonies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité) ; voir aussi § 8 bis à 8 nonies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -398,6 +398,14 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
     enregistré, sinon de son BaseTheme. Un groupe n'est pas un arrêt de la navigation au
     clavier : sans bouton, il n'est plus jamais sélectionné.
   - Avertissements : groupe visible sans bouton ; `Parent` vers un groupe qui n'existe pas.
+- **Effet de sélection désactivé, dégradé hérité** (`Fade = 0` alors que la chaîne `Inherits`
+  donne un `FadeTex`, ex. un groupe qui hérite de MainButtonSolo) : UMenu.AddButton charge
+  l'image du dégradé, TButton.Draw la dessine toujours, mais seule la partie « bouton fondu » la
+  place. Le jeu la dessine donc en (0, 0), à la taille du fichier, en blanc (colorisée de
+  `Color` pour le type Colorized) : avec `[helper]buttonFade.png` de Modern, un carré gris
+  150×150 en haut à gauche. L'aperçu fait de même (`strayFadePrimitive`, drawList.js ; image
+  `nativeSize`) et un avertissement l'explique (`STRAY_FADE_TEXTURE`) : recocher l'effet de
+  sélection. Un `FadeTex =` vide ne suffit pas (la valeur de la section parente passe).
   - Le bouton sélectionné à l'ouverture reste Chanter (`Interaction := 0` dans
     TScreenMain.Create) : aucune clé de thème ne le change.
 - **Masquer / Afficher** (onglet Organiser, bloc « Affichage », case **Visible** ; touche
@@ -416,9 +424,14 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
     choisissant un élément masqué dans la liste) : dessinés estompés, en pointillés,
     cliquables.
   - Un bouton ne change pas d'écran : son action dépend du code de l'écran et de son rang.
-- Texte masqué : `Text =` vide dans `[<Bouton>Text1]`. Pas `Texts = 0` : dans l'écran
-  Options, un bouton sans texte reçoit la description du jeu (AddButtonChecked). Réafficher
-  remet la valeur du thème enregistré ou de son BaseTheme.
+- Texte masqué (« Afficher le texte », `buttonTextEdits` dans editState.js) : `Text =` vide
+  dans `[<Bouton>Text1]`. Mais le jeu prend la **première valeur non vide** de la chaîne
+  `Inherits` (TTheme.ReadString) : si un `Text =` vide laissait passer le texte d'une section
+  parente (ex. `[MainButtonEditorText1]` hérite de `[MainButtonStatsText1]`, « Statistiques »),
+  l'outil écrit `Enabled = 0` sur la section du texte (le jeu ne charge pas un texte de bouton
+  désactivé). Pas `Enabled = 0` ni `Texts = 0` partout : dans l'écran Options, un bouton sans
+  texte reçoit la description du jeu (AddButtonChecked). Réafficher : `Enabled = 1` et la
+  valeur du thème enregistré ou de son BaseTheme.
 
 ## 8 quinquies. Disposition de l'interface « à la draw.io » (190 tests)
 

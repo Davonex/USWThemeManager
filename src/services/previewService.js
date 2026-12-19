@@ -8,6 +8,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { colorSignature } from '../parsers/colorSet.js';
 import { buildColorTable, toBytes } from '../parsers/colorTable.js';
+import { strayFadeWarnings } from '../parsers/drawList.js';
 import { hiddenPrimitives, revealingResolver } from '../parsers/hiddenElements.js';
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
 import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackground.js';
@@ -98,9 +99,12 @@ const SCENE_BUILDERS = Object.freeze({
 /**
  * Bouton ou image fixe pour l'éditeur : fichier de son image dans le skin, et pour chaque
  * texte (boutons) la valeur de `Text` à remettre si on le réaffiche (celle du thème enregistré
- * ou de son BaseTheme).
+ * ou de son BaseTheme), et `inherited` : le texte que donnerait un `Text =` vide (le jeu prend
+ * la première valeur non vide de la chaîne `Inherits`) ; non vide, masquer ce texte passe par
+ * `Enabled = 0`.
  * @typedef {Omit<import('../parsers/drawList.js').EditableImage, 'texts'> & {
- *   file: string | null, texts: { section: string, textId: string, restore: string }[] }
+ *   file: string | null, texts: { section: string, textId: string, enabled: boolean,
+ *     restore: string, inherited: string }[] }
  * } EditablePreview
  */
 
@@ -256,6 +260,7 @@ export async function buildPreview(
     texts: info.texts.map((text) => ({
       ...text,
       restore: text.textId || restoreText(text.section),
+      inherited: readInherited(resolver.sectionList(text.section).slice(1), 'Text'),
     })),
   });
 
@@ -276,6 +281,7 @@ export async function buildPreview(
     // Éléments masqués, ajoutés à la fin (l'éditeur ne les dessine que sur demande).
     const scene = builder ? builder(context) : null;
     const hidden = scene && builder ? hiddenPrimitives(scene, builder(revealContext)) : [];
+    if (scene) warnings.push(...strayFadeWarnings(scene));
     const elements = scene
       ? [
           ...(await withUrls(scene, textures, describeEditable)),

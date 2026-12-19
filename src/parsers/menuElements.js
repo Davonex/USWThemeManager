@@ -104,6 +104,8 @@ const DEFAULT_REFLECTION_SPACING = 15;
  * @property {number} fadeTexturePosition  0 haut, 1 gauche, 2 bas, 3 droite.
  * @property {number} parent  Groupe de boutons parent (0 = aucun : bouton toujours visible).
  * @property {ThemeText[]} texts  Positions relatives au bouton.
+ * @property {string[]} [hiddenTexts]  Sections de texte désactivées (`Enabled = 0`) : le jeu
+ *   ne les charge pas (TTheme.ThemeLoadButton).
  */
 
 /**
@@ -223,10 +225,13 @@ export function readButton(context, name) {
   const textCount = readInheritedInteger(list, 'Texts', 0);
   /** @type {ThemeText[]} */
   const texts = [];
+  /** @type {string[]} */
+  const hiddenTexts = [];
   for (let index = 1; index <= textCount; index++) {
     const textName = `${name}Text${index}`;
     const textState = resolver.sectionState(textName);
     if (textState.exists && textState.isEnabled) texts.push(readText(context, textName));
+    else if (textState.exists) hiddenTexts.push(textName);
   }
   const fadeTexturePosition = readInheritedInteger(list, 'FadeTexPos', 0);
   const colorName = readInherited(list, 'Color');
@@ -267,6 +272,7 @@ export function readButton(context, name) {
     // Section absente ou désactivée : hors de tout groupe (TTheme.ThemeLoadButton).
     parent: state.exists && state.isEnabled ? readInheritedInteger(list, 'Parent', 0) : 0,
     texts,
+    hiddenTexts,
   };
 }
 

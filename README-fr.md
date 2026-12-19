@@ -9,6 +9,10 @@ lancer le jeu. Chaque écran est dessiné élément par élément comme le fait 
 Node.js + Express 5 côté serveur, Bootstrap 5 et modules ES natifs dans le navigateur (aucun
 framework, aucune étape de build). Fonctionne sur ce PC uniquement.
 
+![L'éditeur : écrans à gauche, aperçu au centre, réglages du texte sélectionné à droite](img/interface.png)
+
+_L'écran Chargement d'un thème, son texte « Chargement… » sélectionné._
+
 ## Fonctionnalités
 
 - **Écrans**, en trois onglets à gauche :
@@ -20,8 +24,8 @@ framework, aucune étape de build). Fonctionne sur ce PC uniquement.
   - _Fête_ : Options de la fête, Joueurs / équipes, Manches, et les écrans du Tournoi (joueurs,
     options, manches, vainqueur).
 - **Choix d'aperçu** (jamais écrits) : note et nombre de joueurs (1, 2, 3, 4 ou 6) de l'écran
-  Score, nombre de joueurs de l'écran Noms des joueurs, groupe de boutons ouvert du menu
-  principal.
+  Score, nombre de joueurs de l'écran Noms des joueurs, bouton sélectionné du menu principal
+  (un bouton d'un groupe ouvre ce groupe).
 - **Rendu fidèle** : même ordre de dessin que le jeu, images teintées (`Plain`, `Transparent`,
   `Colorized`), boutons « fondus », reflets, listes de choix, textes traduits depuis les
   `languages/*.ini` du jeu, et **vraies polices du jeu** (`fonts.ini`, fichiers TTF/OTF et leurs
@@ -38,8 +42,10 @@ framework, aucune étape de build). Fonctionne sur ce PC uniquement.
     ou de la fenêtre ;
   - **Texte** : police, style, taille, couleur, alignement, afficher ou masquer le texte d'un
     bouton ;
-  - **Organiser** : position, taille, taille agrandie, conserver les proportions, groupe de
-    boutons (menu principal).
+  - **Organiser** : visible ou masqué, position, taille, taille agrandie, conserver les
+    proportions, groupe de boutons (menu principal).
+
+  <img src="img/onglet-style.png" alt="Onglet Style d'un bouton : image, affichage, couleurs, effet de sélection" width="300"> <img src="img/onglet-organiser.png" alt="Onglet Organiser d'un bouton : case Visible, position et taille" width="480">
 
   L'élément sélectionné se déplace à la souris ou avec les flèches du clavier (Maj = un pas de
   la grille). Une modification ne touche que l'élément choisi : les sections qui héritaient de
@@ -119,6 +125,9 @@ possible que si `FONTS_DIR` est en dehors du dossier du jeu.
   dans le jeu…, Relire les thèmes, Importer une police…), _Thème_ (Couleurs, Icônes, Polices du
   jeu, Police de tout le thème — panneau latéral, l'aperçu suit les réglages ; Vérifier les
   images…), _Paramètres_ (langue de l'interface, Taille du texte, Grille…, À propos).
+
+  ![Menu Thème : Couleurs, Icônes, Polices du jeu, Police de tout le thème, Vérifier les images](img/menu-theme.png)
+
 - Barre fine sous les menus : **teinte** et **langue des textes du jeu** (changées sans perdre
   les modifications en attente).
 - **À gauche** : les écrans, en trois onglets Écrans / Popups / Fête, et les choix d'aperçu de

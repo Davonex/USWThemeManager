@@ -1265,12 +1265,17 @@ async function setButtonImage(section, kind, file) {
 }
 
 /**
- * Textes d'un bouton masqués (`Text` vide) ou réaffichés.
- * @param {{ section: string, value: string }[]} texts
+ * Textes d'un bouton masqués ou réaffichés (`Text`, `Enabled` : voir buttonTextEdits).
+ * @param {{ section: string, key: 'Text' | 'Enabled', value: string }[]} texts
  */
 async function setButtonTexts(texts) {
   try {
-    for (const { section, value } of texts) await addPinnedEdit(section, 'Text', value);
+    // `Text` pour ce texte seulement (ceux qui en héritent la gardent) ; `Enabled` n'est pas
+    // hérité.
+    for (const { section, key, value } of texts) {
+      if (key === 'Text') await addPinnedEdit(section, key, value);
+      else session.set(section, key, value);
+    }
     updateEditButtons();
     schedulePreview();
   } catch (error) {

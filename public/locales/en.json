@@ -109,6 +109,7 @@
     "INVALID_COLOR_NAME": "Color name “{color}” is not valid (letters, digits and _ only): ignored.",
     "COMPUTED_COLOR": "Color {color} is computed by the game: ignored in a color set.",
     "MISSING_COLORS_SECTION": "No [Colors] section: empty color set.",
+    "STRAY_FADE_TEXTURE": "[{section}]: selection effect off (Fade = 0), but the section still inherits a fade image ({texture}). The game draws that image anyway, at its own size, in the top-left corner of the screen. Turn the selection effect back on (Style tab) to get rid of it.",
     "EMPTY_BUTTON_GROUP": "The button group “{label}” ([{section}]) has no button left: it is drawn but leads nowhere. Hide it (Arrange tab).",
     "UNKNOWN_BUTTON_GROUP": "[{section}]: Parent = {parent}, but there is no such button group (unpredictable in the game).",
     "UNREADABLE_COLOR_SET": "Color set {colorSet} could not be read."

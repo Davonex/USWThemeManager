@@ -334,6 +334,43 @@ export function groupSetting(groups, section, kind, parent) {
   return group ? { kind: 'group', group } : { kind: 'member', parent };
 }
 
+/**
+ * Le bouton montre-t-il un texte du thème ?
+ * @param {import('./api.js').ButtonTextPreview[]} texts
+ */
+export const showsButtonText = (texts) => texts.some((text) => text.enabled && text.textId !== '');
+
+/**
+ * Modifications qui masquent ou réaffichent les textes d'un bouton (« Afficher le texte »).
+ * Masquer : `Text =` vide, sauf si la chaîne `Inherits` donnerait alors un autre texte (le jeu
+ * prend la première valeur non vide) : `Enabled = 0`, et le jeu ne charge plus ce texte. Pas
+ * `Enabled = 0` partout : dans l'écran Options, un bouton sans texte reçoit la description du
+ * jeu (AddButtonChecked). Réafficher : `Enabled = 1` et la valeur de `Text` d'origine.
+ * @param {import('./api.js').ButtonTextPreview[]} texts
+ * @param {boolean} show
+ * @returns {{ section: string, key: 'Text' | 'Enabled', value: string }[]}
+ */
+export function buttonTextEdits(texts, show) {
+  return texts.flatMap((text) => {
+    /** @type {{ section: string, key: 'Text' | 'Enabled', value: string }[]} */
+    const edits = [];
+    const { section } = text;
+    if (show) {
+      if (!text.enabled) edits.push({ section, key: 'Enabled', value: '1' });
+      if ((!text.enabled || text.textId === '') && text.restore) {
+        edits.push({ section, key: 'Text', value: text.restore });
+      }
+    } else if (text.enabled) {
+      edits.push(
+        text.inherited
+          ? { section, key: 'Enabled', value: '0' }
+          : { section, key: 'Text', value: '' },
+      );
+    }
+    return edits;
+  });
+}
+
 /** Sections que le jeu lit par numéro et peut désactiver (`Enabled = 0`). */
 const NUMBERED_SECTION = /(?:Static|Text)\d+$/i;
 

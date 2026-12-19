@@ -109,6 +109,7 @@
     "INVALID_COLOR_NAME": "Nom de couleur « {color} » invalide (lettres, chiffres et _ seulement) : ignoré.",
     "COMPUTED_COLOR": "La couleur {color} est calculée par le jeu : ignorée dans un jeu de couleurs.",
     "MISSING_COLORS_SECTION": "Pas de section [Colors] : jeu de couleurs vide.",
+    "STRAY_FADE_TEXTURE": "[{section}] : effet de sélection désactivé (Fade = 0), mais la section hérite toujours d’une image de dégradé ({texture}). Le jeu la dessine quand même, à sa taille d’origine, dans le coin en haut à gauche de l’écran. Recochez l’effet de sélection (onglet Style) pour la faire disparaître.",
     "EMPTY_BUTTON_GROUP": "Le groupe de boutons « {label} » ([{section}]) n’a plus de bouton : il est dessiné mais ne mène à rien. Masquez-le (onglet Organiser).",
     "UNKNOWN_BUTTON_GROUP": "[{section}] : Parent = {parent}, mais ce groupe de boutons n’existe pas (comportement imprévisible dans le jeu).",
     "UNREADABLE_COLOR_SET": "Le jeu de couleurs {colorSet} n’a pas pu être lu."

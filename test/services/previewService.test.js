@@ -90,6 +90,12 @@ describe('buildPreview', () => {
       shown.some((/** @type {any} */ p) => p.hidden),
       false,
     );
+    // Texte du bouton Fête : hérite de MainButtonSoloText1 ; un Text vide afficherait Chanter.
+    const button = shown.find((/** @type {any} */ p) => p.editable?.section === 'MainButtonMulti');
+    assert.deepEqual(
+      button?.editable?.texts.map((/** @type {any} */ t) => [t.section, t.enabled, t.inherited]),
+      [['MainButtonMultiText1', true, 'SING_SING']],
+    );
   });
 
   it('menu principal : groupe ouvert (options.group) et groupes de l’écran', async () => {

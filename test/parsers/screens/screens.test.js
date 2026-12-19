@@ -123,6 +123,24 @@ describe('menu principal', () => {
     assert.deepEqual(summary(buildMainScene(context, 0, 'x')), summary(buildMainScene(context)));
   });
 
+  it('texte de bouton désactivé (Enabled = 0) : non dessiné, transmis à l’éditeur', async () => {
+    const context = await overridden(
+      '[MainButtonMultiText1]\nInherits = MainButtonSoloText1\nText = SING_MULTI\nEnabled = 0\n',
+    );
+    const scene = buildMainScene(context);
+    assert.equal(
+      scene.some((p) => p.kind === 'text' && p.text === 'SING_MULTI'),
+      false,
+    );
+    const multi = scene.find(
+      (p) => p.kind === 'image' && p.editable?.section === 'MainButtonMulti',
+    );
+    assert.ok(multi?.kind === 'image');
+    assert.deepEqual(multi.editable?.texts, [
+      { section: 'MainButtonMultiText1', textId: '', enabled: false },
+    ]);
+  });
+
   it('mainButtons : les 8 boutons, libellé traduit, groupe, sélectionnable', async () => {
     const { mainButtons, selectedButton } = await import(
       '../../../src/parsers/screens/mainScreen.js'
