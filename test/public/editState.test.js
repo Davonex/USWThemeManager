@@ -8,6 +8,7 @@ import {
   chooseTab,
   createEditSession,
   groupSetting,
+  groupVisibleX,
   HIDDEN_GROUP_X,
   hexToIniColor,
   hitAt,
@@ -94,6 +95,11 @@ describe('editState', () => {
   it('barre de volume (Aide) : onglet Organiser seul, largeur écrite dans W', () => {
     assert.deepEqual(availableTabs('volumeBar'), ['arrange']);
     assert.equal(themeKey('volumeBar', 'W'), 'W');
+  });
+
+  it('zone (pochette, barre de temps du Jukebox) : onglet Organiser seul', () => {
+    assert.deepEqual(availableTabs('area'), ['arrange']);
+    assert.equal(themeKey('area', 'H'), 'H');
   });
 
   it('avatar : onglets Style (opacité) et Organiser', () => {
@@ -261,7 +267,13 @@ describe('groupes de boutons (menu principal)', () => {
     assert.deepEqual(groupSetting([], 'OptionsButtonGame', 'button', 0), { kind: 'none' });
   });
 
-  it('buttonTextEdits : Text vide, ou Enabled = 0 si la chaîne Inherits donnerait un texte', () => {
+  it('groupVisibleX : masquer = X hors de l’écran, réafficher = X du thème enregistré', () => {
+    assert.equal(groupVisibleX(groups[0], false), String(HIDDEN_GROUP_X));
+    assert.equal(groupVisibleX(groups[0], true), '560');
+    assert.equal(groupVisibleX(groups[1], true), '0');
+  });
+
+  it('buttonTextEdits : Text vide, et Inherits coupé si la chaîne donnerait un texte', () => {
     const text = (
       /** @type {Partial<import('../../public/js/api.js').ButtonTextPreview>} */ v,
     ) => ({
@@ -270,15 +282,32 @@ describe('groupes de boutons (menu principal)', () => {
       enabled: true,
       restore: 'SING_EDITOR',
       inherited: '',
+      inherits: '',
+      restoreInherits: '',
       ...v,
     });
     assert.deepEqual(buttonTextEdits([text({})], false), [
       { section: 'MainButtonEditorText1', key: 'Text', value: '' },
     ]);
-    // Hérite de [MainButtonStatsText1] (Text = SING_STATS) : un Text vide afficherait Statistiques.
-    assert.deepEqual(buttonTextEdits([text({ inherited: 'SING_STATS' })], false), [
-      { section: 'MainButtonEditorText1', key: 'Enabled', value: '0' },
-    ]);
+    // Hérite de [MainButtonStatsText1] (Text = SING_STATS) : un Text vide afficherait
+    // Statistiques. Pas Enabled = 0 : sans texte, certains écrans (Options, Statistiques)
+    // ajoutent celui du jeu.
+    const inheriting = { inherited: 'SING_STATS', inherits: 'MainButtonStatsText1' };
+    assert.deepEqual(
+      buttonTextEdits([text({ ...inheriting, restoreInherits: 'MainButtonStatsText1' })], false),
+      [
+        { section: 'MainButtonEditorText1', key: 'Text', value: '' },
+        { section: 'MainButtonEditorText1', key: 'Inherits', value: '' },
+      ],
+    );
+    assert.deepEqual(
+      buttonTextEdits([text({ textId: '', restoreInherits: 'MainButtonStatsText1' })], true),
+      [
+        { section: 'MainButtonEditorText1', key: 'Text', value: 'SING_EDITOR' },
+        { section: 'MainButtonEditorText1', key: 'Inherits', value: 'MainButtonStatsText1' },
+      ],
+      'réafficher : héritage remis',
+    );
     // Réafficher : réactiver la section et remettre la valeur d'origine.
     assert.deepEqual(buttonTextEdits([text({ enabled: false, textId: '' })], true), [
       { section: 'MainButtonEditorText1', key: 'Enabled', value: '1' },

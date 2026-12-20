@@ -126,7 +126,10 @@ const range = (/** @type {number} */ from, /** @type {number} */ to) =>
 /**
  * Textures chargées par le code d'USDX (relevé du 2026-12-12 : UGraphic.pas, ULyrics.pas,
  * UScreenScore.pas, UScreenSong.pas, UScreenJukebox.pas, UScreenName.pas, UScreenPopup.pas,
- * UScreenOptionsJukebox.pas), avec les écrans qui les affichent.
+ * UScreenOptionsJukebox.pas ; vérifié le 2026-12-20 : ce sont exactement les 44 noms
+ * littéraux de `GetTextureFileName` du dépôt USDX), avec les écrans qui les affichent.
+ * Une image nommée seulement par une autre texture du skin (ex. `LyricIcon_P1` de Deluxe)
+ * n'est donc jamais chargée.
  * @type {ReadonlyArray<[string[], ScreenKey[]]>}
  */
 const CODE_TEXTURES = [

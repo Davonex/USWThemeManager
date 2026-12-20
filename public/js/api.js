@@ -144,6 +144,10 @@ export const getHealth = () => getJson('/health');
  * @property {number} selectW
  * @property {number} selectH
  * @property {boolean} fade
+ * @property {boolean} reflection
+ * @property {number} reflectionSpacing  Bouton : écart quand il est sélectionné.
+ * @property {number} [deselectReflectionSpacing]  Bouton : écart quand il ne l'est pas.
+ * @property {number} alpha  Image fixe : opacité.
  * @property {ButtonTextPreview[]} texts  Textes du bouton.
  * @property {{ size: number, colorName: string } | null} optionText  Liste de choix : taille
  *   des textes (`TextSize`) et couleur du choix affiché (`STColor`) ; null ailleurs.
@@ -160,6 +164,7 @@ export const getHealth = () => getJson('/health');
  * @property {string | null} url
  * @property {[number, number, number]} tint  RVB de 0 à 1.
  * @property {number} alpha
+ * @property {boolean} [songBackground]  Fond de la chanson (lecture du Jukebox) : pas de choix.
  * @property {ScenePrimitive[] | null} elements  null : seul le fond est dessiné.
  * @property {GroupPreview[]} [groups]  Menu principal : groupes de boutons (« Outils »).
  * @property {MainButtonChoice[]} [buttons]  Menu principal : ses boutons (« Bouton
@@ -183,6 +188,9 @@ export const getHealth = () => getJson('/health');
  * @property {boolean} enabled  false : section désactivée (`Enabled = 0`), texte masqué.
  * @property {string} restore  Valeur de `Text` à remettre pour le réafficher.
  * @property {string} inherited  Texte que donnerait un `Text =` vide (chaîne `Inherits`).
+ * @property {string} inherits  Section parente actuelle (`Inherits`, vide : aucune).
+ * @property {string} restoreInherits  Section parente du thème enregistré, ou de son BaseTheme,
+ *   à remettre pour le réafficher.
  */
 
 /**
@@ -223,7 +231,9 @@ export const getHealth = () => getJson('/health');
  * Image de fond proposée dans l'éditeur.
  * @typedef {object} BackgroundChoice
  * @property {string} value  Chemin à écrire dans le skin (« [bg-main]2026.jpg », « ../Modern/… »).
- * @property {string} folder  Dossier de thème qui le contient ('' : racine des thèmes).
+ * @property {string} folder  Dossier de thème qui le contient.
+ * @property {'theme' | 'base'} group  Dossier du thème lui-même, ou de son BaseTheme (les
+ *   autres thèmes ne sont pas proposés).
  */
 
 /** @returns {Promise<{ data: ThemeSummary[] }>} */
@@ -240,9 +250,10 @@ export const getGameLanguages = () => getJson('/languages');
  * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
  * @param {number} [players]  Nombre de joueurs de l'écran Score (1, 2, 3, 4 ou 6).
  * @param {number} [button]  Menu principal : bouton montré sélectionné (rang, 0 : Chanter).
+ * @param {number} [stat]  Statistiques : Détail : type de liste (0 à 3).
  * @returns {Promise<{ data: ThemePreview }>}
  */
-export const getPreview = (theme, skin, color, lang, rating, players, button) => {
+export const getPreview = (theme, skin, color, lang, rating, players, button, stat) => {
   const query = new URLSearchParams({
     skin,
     color,
@@ -250,6 +261,7 @@ export const getPreview = (theme, skin, color, lang, rating, players, button) =>
     ...(rating === undefined ? {} : { rating: String(rating) }),
     ...(players === undefined ? {} : { players: String(players) }),
     ...(button ? { button: String(button) } : {}),
+    ...(stat ? { stat: String(stat) } : {}),
   });
   return getJson(`/themes/${encodeURIComponent(theme)}/preview?${query}`);
 };
@@ -265,6 +277,7 @@ export const getPreview = (theme, skin, color, lang, rating, players, button) =>
  * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
  * @param {number} [players]  Nombre de joueurs de l'écran Score (1, 2, 3, 4 ou 6).
  * @param {number} [button]  Menu principal : bouton montré sélectionné (rang, 0 : Chanter).
+ * @param {number} [stat]  Statistiques : Détail : type de liste (0 à 3).
  * @returns {Promise<{ data: ThemePreview }>}
  */
 export const getEditedPreview = (
@@ -277,6 +290,7 @@ export const getEditedPreview = (
   rating,
   players,
   button,
+  stat,
 ) =>
   sendJson('POST', `/themes/${encodeURIComponent(theme)}/preview`, {
     skin,
@@ -287,6 +301,7 @@ export const getEditedPreview = (
     ...(rating === undefined ? {} : { rating }),
     ...(players === undefined ? {} : { players }),
     ...(button ? { button } : {}),
+    ...(stat ? { stat } : {}),
   });
 
 /**
@@ -341,7 +356,7 @@ export const saveThemeAs = (theme, name, edits, skinChange) =>
  */
 
 /**
- * Image signalée par « Vérifier les images » (file null : demandée mais absente du skin).
+ * Image manquante (Images du thème ; file null : demandée mais absente du skin).
  * @typedef {object} ImageCheckItem
  * @property {string} texture
  * @property {string | null} file
@@ -355,11 +370,56 @@ export const saveThemeAs = (theme, name, edits, skinChange) =>
  */
 
 /**
- * « Vérifier les images » : images manquantes de chaque skin (version enregistrée).
- * @param {string} theme
- * @returns {Promise<{ data: { skins: Array<{ skin: string, images: ImageCheckItem[] }> } }>}
+ * Image du dossier du thème ou de son BaseTheme, et son usage (parsers/imageUsage.js).
+ * @typedef {object} ThemeImage
+ * @property {string} value  Chemin comme dans un skin : « x.png » ou « ../Modern/x.png ».
+ * @property {'theme' | 'base'} group
+ * @property {string} folder
+ * @property {number} size  Octets.
+ * @property {number} width  0 si l'image est illisible.
+ * @property {number} height
+ * @property {{ skin: string, texture: string, uses: TextureUse[] }[]} uses  Textures demandées
+ *   qui nomment cette image.
+ * @property {{ skin: string, texture: string }[]} unusedTextures  Textures qui la nomment sans
+ *   que rien ne les demande.
+ * @property {string | null} duplicateOf  Image de référence au même contenu.
  */
-export const getImageCheck = (theme) => getJson(`/themes/${encodeURIComponent(theme)}/image-check`);
+
+/**
+ * @typedef {object} ImageReport
+ * @property {ThemeImage[]} images  Celles du thème, puis celles du BaseTheme.
+ * @property {{ skin: string, images: ImageCheckItem[] }[]} missing  Images manquantes, par skin.
+ */
+
+/**
+ * « Images du thème » : images, usages, doublons et manquantes, modifications en attente
+ * comprises.
+ * @param {string} theme
+ * @param {string} skin
+ * @param {ThemeEdits} edits
+ * @param {ThemeEdits} skinEdits
+ * @returns {Promise<{ data: ImageReport }>}
+ */
+export const getThemeImages = (theme, skin, edits, skinEdits) =>
+  sendJson(
+    'POST',
+    `/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/images`,
+    {
+      edits,
+      skinEdits,
+    },
+  );
+
+/**
+ * Supprime des images inutilisées du dossier du thème (version enregistrée) : copie dans le
+ * dossier de sauvegarde, lignes [Textures] qui les nommaient retirées des skins.
+ * @param {string} theme
+ * @param {string[]} files
+ * @returns {Promise<{ data: { deleted: string[],
+ *   removedTextures: { skin: string, texture: string }[] } }>}
+ */
+export const deleteThemeImages = (theme, files) =>
+  sendJson('POST', `/themes/${encodeURIComponent(theme)}/images/delete`, { files });
 
 /**
  * « Tester dans le jeu » : copie le thème enregistré dans le dossier des thèmes du jeu.
@@ -426,7 +486,7 @@ export const importFont = (name, regular, bold) =>
  * @param {string} name  Nom choisi, sans préfixe ni extension.
  * @param {string} data  Fichier image en base64.
  * @returns {Promise<{ data: { value: string, width: number, height: number, reused: boolean,
- *   warnings: ('NOT_4_3' | 'TOO_SMALL')[] } }>}
+ *   duplicateOf: string | null, warnings: ('NOT_4_3' | 'TOO_SMALL')[] } }>}
  */
 export const importBackground = (theme, skin, screen, name, data) =>
   sendJson(
@@ -446,7 +506,7 @@ export const importBackground = (theme, skin, screen, name, data) =>
  * @param {string} name  Nom choisi, sans préfixe ni extension.
  * @param {string} data  Fichier PNG en base64.
  * @returns {Promise<{ data: { value: string, width: number, height: number,
- *   reused: boolean, replaced: boolean } }>}
+ *   reused: boolean, replaced: boolean, duplicateOf: string | null } }>}
  */
 export const importButtonImage = (theme, skin, screen, name, data) =>
   sendJson(
@@ -521,7 +581,7 @@ export const getIcons = (theme, skin, edits, skinEdits) =>
  * @param {string} name  Nom choisi, sans préfixe ni extension.
  * @param {string} data  Fichier PNG en base64.
  * @returns {Promise<{ data: { value: string, width: number, height: number,
- *   reused: boolean, replaced: boolean } }>}
+ *   reused: boolean, replaced: boolean, duplicateOf: string | null } }>}
  */
 export const importIcon = (theme, skin, name, data) =>
   sendJson(

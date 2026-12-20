@@ -28,6 +28,8 @@ const DEFAULTS = {
   SelectH: (list) => readInherited(list, 'H', '0'),
   Reflection: () => '0',
   ReflectionSpacing: () => '15',
+  // Comme le jeu (ThemeLoadButton) : par défaut, l'écart du bouton sélectionné.
+  DeSelectReflectionSpacing: (list) => readInherited(list, 'ReflectionSpacing', '15'),
   Alpha: () => '1',
   TypeSBG: () => 'Plain',
   SBGW: () => '400',

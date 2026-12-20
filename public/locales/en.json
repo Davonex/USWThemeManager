@@ -15,6 +15,16 @@
     "main": "Main menu",
     "name": "Player names",
     "options": "Options",
+    "about": "About",
+    "statGroup": "Statistics",
+    "statMain": "Home",
+    "statDetail": "Detail",
+    "statMode": "Statistics: {mode}",
+    "statType": "List",
+    "statScores": "Best scores",
+    "statSingers": "Best singers",
+    "statSongs": "Popular songs",
+    "statBands": "Popular artists",
     "song": "Song selection",
     "search": "Search window",
     "sing": "Singing",
@@ -38,6 +48,10 @@
     "partyPlayer": "Players / teams",
     "partyRounds": "Rounds",
     "tournamentGroup": "Tournament",
+    "groupJukebox": "Jukebox",
+    "jukeboxPlaylist": "Playlist choice",
+    "jukebox": "Playback (song list open)",
+    "jukeboxMode": "Jukebox: {mode}",
     "tournamentPlayer": "Players",
     "tournamentOptions": "Options",
     "tournamentRounds": "Rounds",
@@ -94,9 +108,13 @@
     "FONT_NOT_FOUND": "Font not found.",
     "INVALID_NAME": "Name not allowed: letters, digits, spaces, - and _ only (40 characters at most).",
     "INVALID_COLORS": "These colors cannot be saved.",
-    "COLOR_SET_NOT_FOUND": "This color set no longer exists."
+    "COLOR_SET_NOT_FOUND": "This color set no longer exists.",
+    "IMAGE_NOT_FOUND": "This image is no longer in the theme folder: {file}.",
+    "IMAGE_IN_USE": "This image is used by the theme: {file}. Only unused images can be deleted.",
+    "IMAGE_USED_BY_OTHER_THEME": "Not deleted: another theme uses this image ({themes})."
   },
   "warnings": {
+    "EMPTY_STAT_LIST": "No [StatDetailTextList1] section: the game crashes when the statistics detail opens. Add the list lines (StatDetailTextList1, 2…).",
     "INHERITED_SECTION_NOT_FOUND": "Section [{section}] inherits from [{parent}], which cannot be found.",
     "INVALID_COLOR": "Color {color} has an invalid value: “{value}” (expected “R G B”, 0 to 255).",
     "THEME_VERSION_UNSUPPORTED": "Theme ignored by USDX: US_Version is “{version}” instead of “USD 110”.",
@@ -159,7 +177,7 @@
     "fonts": "Game fonts…",
     "fontApply": "Font for the whole theme…",
     "grid": "Grid…",
-    "imageCheck": "Check images…"
+    "themeImages": "Theme images…"
   },
   "about": {
     "description": "Preview of UltraStar Deluxe themes.",
@@ -211,12 +229,12 @@
     "otherColors": "Other colors ({n})",
     "backgroundTitle": "Background",
     "backgroundOf": "Image of this screen",
+    "songBackground": "No background in the theme: the game shows the song's background or video.",
     "ratingTitle": "Rating image",
     "avatarHint": "In the game this is the player's avatar: the theme only sets its position, size and opacity.",
     "ratingSizeHint": "The game always draws the rating image square, centred in its area: the size sets its width and height.",
     "ratingImage": "Image",
     "ratingHint": "Image shown for the rating “{rating}”. Pick another rating in the list on the left to change its image.",
-    "themesFolder": "Themes folder",
     "dialogOf": "Window background",
     "dialogHint": {
       "question": "Also used (with this skin) by the error and new-user windows. Search and the song menu have their own images.",
@@ -255,6 +273,8 @@
     "buttonFade": "Selection effect (gradient)",
     "buttonReflection": "Reflection",
     "buttonReflectionSpacing": "Reflection spacing",
+    "buttonDeselectReflectionSpacing": "Spacing when not selected",
+    "buttonReflectionHint": "Reflection under the button. Spacing when not selected: a large value (e.g. 280) pushes it off the screen, so only the selected button shows its reflection.",
     "buttonAlpha": "Opacity",
     "buttonNoImage": "(no image)",
     "buttonHint": "Skin image “{texture}”. These settings only affect this element.",
@@ -269,6 +289,7 @@
     "slideColor": "Choice color",
     "slideFontHint": "The font cannot be changed: the game always writes lists in font 0 (first in fonts.ini), regular. Size and color apply to the displayed choice; Size also applies to the label.",
     "pickList": "(list)",
+    "pickArea": "(area)",
     "selectSlideHint": "For a list, these settings apply to the background of its choice area (TexSBG, SBGColor, SBGW); X and Y move the whole list.",
     "pickButton": "(button)",
     "screenElement": "Screen — background and fonts",
@@ -281,8 +302,6 @@
     "buttonGroup": "Group",
     "buttonGroupNone": "None (always visible)",
     "buttonGroupHint": "A button in a group stays hidden until the group is selected in the game. Its action does not change: it depends on its rank in the screen.",
-    "groupHide": "Hide this group",
-    "groupHideHint": "The game ignores Visible for a group: it is moved off the screen (X = -1000). Its buttons can still be reached with the keyboard: move them out of the group first (Group: None).",
     "tabs": {
       "style": "Style",
       "text": "Text",
@@ -294,6 +313,7 @@
     "groupVisible": "Display",
     "visible": "Visible",
     "visibleHintVisible": "Unchecked: the button is hidden in the game (Visible = 0), for this button only. Nothing is deleted: check again to show it. Delete key: hide.",
+    "visibleHintGroup": "Unchecked: the group is moved off the screen (X = -1000), because the game ignores Visible for a group. Checked again: back to the X of the saved theme. Its buttons can still be reached with the keyboard: move them out of the group first (Group: None). Delete key: hide.",
     "visibleHintEnabled": "Unchecked: the element is disabled in the game (Enabled = 0). Nothing is deleted: check again to show it. Delete key: hide.",
     "visibleGroupHint": "A button in a group cannot be hidden: the game shows every button of the group when it opens. Take it out of the group first.",
     "showHidden": "Show hidden elements",
@@ -314,7 +334,8 @@
     "warnings": {
       "NOT_4_3": "The image is {width}×{height}: not 4:3, it will be stretched.",
       "TOO_SMALL": "The image is {width}×{height}: smaller than 800×600, it may look blurry."
-    }
+    },
+    "duplicate": "This image is already in the theme: {file}. It is used as is, without a new copy."
   },
   "buttonImageImport": {
     "title": "Import a button image",
@@ -322,7 +343,8 @@
     "help": "The PNG image is copied into the skin folder, then used by this element only. Transparency is kept. An image with the same name is replaced; the old one is backed up.",
     "done": "Image “{file}” imported for {section}. Click Save to write the change.",
     "reused": "Image “{file}” was already in the skin folder: it is reused for {section}. Click Save to write the change.",
-    "replaced": "Image “{file}” replaced for {section} (old version backed up). Click Save to write the change."
+    "replaced": "Image “{file}” replaced for {section} (old version backed up). Click Save to write the change.",
+    "identical": "Same image as {file} (duplicate)."
   },
   "fonts": {
     "importOpen": "Import a font…",
@@ -437,13 +459,51 @@
     "harmless": "no effect"
   },
   "imageCheck": {
-    "title": "Theme images",
-    "hint": "Saved version of the theme.",
     "fix": "To fix ({n}): the game will not show these images",
     "harmless": "No effect ({n}): nothing uses them",
     "allFound": "All images were found.",
     "undeclared": "not in the skin",
     "skin": "Skin {name}"
+  },
+  "imagePicker": {
+    "title": "Theme images",
+    "choose": "Choose…",
+    "thisScreen": "This screen",
+    "all": "All images",
+    "search": "Search",
+    "groups": {
+      "theme": "This theme ({name})",
+      "base": "{name} (base theme)",
+      "other": "Other themes (avoid)"
+    },
+    "import": "Import…",
+    "ok": "OK",
+    "cancel": "Cancel",
+    "none": "No image",
+    "empty": "No image matches.",
+    "hint": "Click an image, then OK. Double-click: choose it right away.",
+    "close": "Close",
+    "loading": "Reading the theme images…",
+    "missing": "Missing images",
+    "manageHint": "Click an image to see where it is used.",
+    "usedBy": "Used by: {where}",
+    "declaredOnly": "Named by {textures} in the skin, but nothing displays it",
+    "filters": {
+      "all": "All",
+      "unused": "Unused",
+      "duplicates": "Duplicates"
+    },
+    "badges": {
+      "unused": "Unused",
+      "duplicate": "Copy of {name}"
+    },
+    "delete": "Delete",
+    "deleteAll": "Delete unused images ({n})",
+    "deleteOne": "Delete {name}? A copy is kept in the backup folder.",
+    "deleteMany": "Delete {n} images? A copy of each is kept in the backup folder.",
+    "deleteReadOnly": "Images of a game theme cannot be deleted.",
+    "deleteUnsaved": "Save or discard your changes first.",
+    "deleted": "{n} image(s) deleted; a copy is in the backup folder."
   },
   "gameScreens": {
     "all": "All screens",

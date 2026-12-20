@@ -65,6 +65,38 @@ describe('buildPreview', () => {
     assert.deepEqual(pictures, ['Rating_3', 'Rating_2']);
   });
 
+  it('lecture du Jukebox : fond de la chanson, rien à choisir', async () => {
+    const theme = /** @type {any} */ (library.findTheme('NouvelAn'));
+    const result = await buildPreview(
+      library,
+      theme,
+      theme.skins[0],
+      skinColorIndex('Brown'),
+      (id) => id,
+    );
+    assert.equal(result.screens.jukebox.songBackground, true);
+    assert.equal(result.screens.jukebox.texture, null);
+    assert.equal(result.screens.jukeboxPlaylist.songBackground, undefined);
+  });
+
+  it('option stat transmise au détail des statistiques', async () => {
+    const theme = /** @type {any} */ (library.findTheme('NouvelAn'));
+    const result = await buildPreview(
+      library,
+      theme,
+      theme.skins[0],
+      skinColorIndex('Brown'),
+      (id) => id,
+      {},
+      {},
+      { stat: '3' },
+    );
+    const title = result.screens.statDetail.elements?.find(
+      (p) => p.kind === 'text' && p.section === 'StatDetailTextDescription',
+    );
+    assert.equal(title?.kind === 'text' && title.text, 'STAT_DESC_BANDS');
+  });
+
   it('éléments masqués : ajoutés à la fin, marqués hidden, sans changer le reste', async () => {
     const theme = /** @type {any} */ (library.findTheme('NouvelAn'));
     /** @param {Record<string, Record<string, string>>} edits */
@@ -95,6 +127,18 @@ describe('buildPreview', () => {
     assert.deepEqual(
       button?.editable?.texts.map((/** @type {any} */ t) => [t.section, t.enabled, t.inherited]),
       [['MainButtonMultiText1', true, 'SING_SING']],
+    );
+    // Masqué en coupant l'héritage : Inherits à remettre en le réaffichant.
+    const cut = await main({ MainButtonMultiText1: { Text: '', Inherits: '' } });
+    const cutButton = cut.find((/** @type {any} */ p) => p.editable?.section === 'MainButtonMulti');
+    assert.deepEqual(
+      cutButton?.editable?.texts.map((/** @type {any} */ t) => [
+        t.textId,
+        t.inherited,
+        t.inherits,
+        t.restoreInherits,
+      ]),
+      [['', '', '', 'MainButtonSoloText1']],
     );
   });
 

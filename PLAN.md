@@ -143,7 +143,8 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité) ; voir aussi § 8 bis à 8 nonies.
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 444 avec À propos, Statistiques et Jukebox ; 448 avec le reflet des boutons ; 456 avec la fenêtre Images du thème ; 478 avec son mode gestion ; 506 avec la suppression des images inutilisées) ; voir aussi § 8 bis à
+8 decies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
   skin, couleur, textes du jeu), onglets verticaux, aperçu le plus grand possible.
@@ -183,8 +184,9 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   datée dans BACKUP_DIR ; écriture atomique ; refus (409) si le fichier a changé ailleurs ;
   encodage, fins de ligne, commentaires et ordre conservés ; une section héritée du thème de
   base est recopiée dans le thème avant d'être modifiée (Modern n'est jamais touché).
-- **Fond** de l'écran affiché : liste des images `[bg…]*.jpg/.png` du dossier du skin, des
-  autres dossiers de thèmes (`../Modern/…`) et de la racine (`../…`). Le choix est écrit dans
+- **Fond** de l'écran affiché : « Choisir… » ouvre la fenêtre « Images du thème » (§ 8 undecies)
+  sur les images `[bg…]*.jpg/.png` du dossier du skin et de son BaseTheme (`../Modern/…`) ;
+  les autres thèmes et la racine des thèmes ne sont plus proposés. Le choix est écrit dans
   le **skin** ([Textures], ex. `MainBG`) ; le skin ne peut pas changer tant que ce n'est pas
   enregistré. Aperçu de l'image pas encore enregistrée : `…/textures/MainBG?file=…` (même
   contrôle que l'enregistrement).
@@ -213,7 +215,7 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   « Casserole » à « Ultrastar » ; score d'exemple, barres, texte et image suivent (choix
   d'aperçu, jamais écrit ; note 5 par défaut ; paramètre `rating` de l'aperçu).
   **Image de la note** : clic sur l'image (prioritaire sur un cadre dessiné par-dessus) →
-  bloc « Image de la note », onglet Style : liste des images PNG et « Importer une image… »
+  bloc « Image de la note », onglet Style : « Choisir… » (images PNG) et « Importer une image… »
   (`[score]`) ; le choix est écrit dans `Rating_<n>` du skin pour la note affichée (même
   circuit que les fonds). Onglet Organiser : X, Y et une seule **Taille** (écrit `W` et `H` :
   le jeu dessine l'image carrée, de côté `W`, centrée dans sa zone) ; glisser la déplace.
@@ -292,14 +294,17 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   | ---------- | ------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------ |
   | Écran      | image de fond ; fond de la fenêtre                           | polices de cet écran                                    | —                                                            |
   | Texte      | —                                                            | police, style, taille, couleur de la police, alignement | X, Y (relatifs au coin du bouton : lien vers ce bouton)      |
-  | Bouton     | image, affichage, couleurs, effet de sélection               | afficher le texte ; liens vers ses textes               | position, taille, taille agrandie, conserver les proportions |
+  | Bouton     | image, affichage, couleurs, effet de sélection, reflet (1)   | afficher le texte ; liens vers ses textes               | position, taille, taille agrandie, conserver les proportions |
   | Image fixe | image, affichage, couleur, reflet + écart du reflet, opacité | —                                                       | position, taille, conserver les proportions                  |
 
   Un onglet sans réglage est grisé ; l'onglet choisi est gardé d'une sélection à l'autre
   quand il s'applique. Pas de rotation ni de « placer au-dessus » : USDX n'a pas de clé de
   rotation et l'ordre de dessin est fixé par le code du jeu.
-  Reflet, écart du reflet et opacité (`Alpha`) ne concernent que les images fixes (pas les
-  boutons, qui ont déjà leur propre effet de sélection).
+  (1) Reflet d'un bouton : case `Reflection`, écart quand il est sélectionné
+  (`ReflectionSpacing`) et quand il ne l'est pas (`DeSelectReflectionSpacing`, par défaut
+  le premier, comme ThemeLoadButton) ; une grande valeur (280 dans Modern) sort le reflet de
+  l'écran, et seul le bouton sélectionné le montre. Pour ce seul bouton (`pinned-edit`).
+  L'opacité (`Alpha`) ne concerne que les images fixes.
 
 ### Icônes du skin (Thème → Icônes)
 
@@ -315,14 +320,14 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   dans le thème, alors que la suite de leur chaîne `Inherits`, ou la même section du
   BaseTheme, donnerait l'icône). Les icônes qu'aucun écran du thème n'affiche (ex.
   `LyricIcon_P1`, dessinées par le code du jeu) sont repliées en bas.
-- Choix d'une image (PNG ou JPEG, liste `kind=icon`) : écrit dans `[Textures]` du skin,
+- Choix d'une image (« Choisir… », PNG ou JPEG, `kind=icon`) : écrit dans `[Textures]` du skin,
   comme les fonds (modifications en attente, Enregistrer / Enregistrer sous).
   **Importer une image…** (dossier de travail seulement) : PNG copié sous
   `[icon]<texture>.png` (nom du skin ajouté si le thème en a plusieurs ; `POST …/icon-images`),
   même remplacement après sauvegarde que les images d'élément.
 - **Revenir à l'icône commune** : écrit `Tex = <icône>` dans chaque section remplacée (même
   image que par héritage, et elle suit de nouveau l'icône). La texture propre reste déclarée
-  dans le skin (« Sans effet » dans Vérifier les images).
+  dans le skin (« Sans effet » dans les images manquantes de Thème → Images du thème).
 
 ### Polices du jeu (FONTS_DIR)
 
@@ -362,8 +367,8 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   X et Y sont écrits au relâchement (boutons et images : même règle « ce seul élément » ;
   textes : comme les champs X / Y, relatifs au bouton pour un texte de bouton).
 - Image : texture propre au bouton `<Section>Img` dans le thème (`Tex`) et son fichier dans
-  `[Textures]` du skin (images PNG du dossier du skin ou des thèmes voisins).
-  **Importer une image…** (sous la liste, thème du dossier de travail seulement) : PNG
+  `[Textures]` du skin (« Choisir… » : images PNG du dossier du skin ou de son BaseTheme).
+  **Importer une image…** (sous le champ, thème du dossier de travail seulement) : PNG
   uniquement (transparence), copié dans le dossier du skin sous `[<écran>]<nom>.png`, un
   préfixe par écran et par popup comme dans USDX (`[main]`, `[options]`, `[popup-question]`,
   `[popup-search]`…) (`POST /api/themes/:theme/skins/:skin/button-images`), puis choisi pour
@@ -393,9 +398,10 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
     Rattaché à un groupe, le bouton n'est visible que groupe ouvert : l'aperçu le montre
     sélectionné, son groupe ouvert.
     L'action d'un bouton ne dépend pas de son groupe mais de son rang dans l'écran.
-  - Groupe sélectionné : **Masquer ce groupe** écrit `X = -1000` (le jeu ignore `Visible`
-    pour un groupe : UMenu.AddButtonCollection ne le recopie pas) ; décoché : X du thème
-    enregistré, sinon de son BaseTheme. Un groupe n'est pas un arrêt de la navigation au
+  - Groupe sélectionné : la case **Visible** (bloc « Affichage ») et la touche Suppr écrivent
+    `X = -1000` (le jeu ignore `Visible` pour un groupe : UMenu.AddButtonCollection ne le
+    recopie pas ; `groupVisibleX`, editState.js) ; recochée : X du thème enregistré, sinon de
+    son BaseTheme. Plus de case « Masquer ce groupe » à part. Un groupe n'est pas un arrêt de la navigation au
     clavier : sans bouton, il n'est plus jamais sélectionné.
   - Avertissements : groupe visible sans bouton ; `Parent` vers un groupe qui n'existe pas.
 - **Effet de sélection désactivé, dégradé hérité** (`Fade = 0` alors que la chaîne `Inherits`
@@ -428,10 +434,11 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   dans `[<Bouton>Text1]`. Mais le jeu prend la **première valeur non vide** de la chaîne
   `Inherits` (TTheme.ReadString) : si un `Text =` vide laissait passer le texte d'une section
   parente (ex. `[MainButtonEditorText1]` hérite de `[MainButtonStatsText1]`, « Statistiques »),
-  l'outil écrit `Enabled = 0` sur la section du texte (le jeu ne charge pas un texte de bouton
-  désactivé). Pas `Enabled = 0` ni `Texts = 0` partout : dans l'écran Options, un bouton sans
-  texte reçoit la description du jeu (AddButtonChecked). Réafficher : `Enabled = 1` et la
-  valeur du thème enregistré ou de son BaseTheme.
+  l'outil coupe aussi l'héritage de la section du texte (`Inherits =` vide). Jamais
+  `Enabled = 0` ni `Texts = 0` : un bouton sans aucun texte reçoit celui du jeu dans les écrans
+  Options (AddButtonChecked), Statistiques, fenêtres… (AddButtonText), alors qu'un texte vide
+  n'affiche rien. Réafficher : `Enabled = 1` (section désactivée par une ancienne version), la
+  valeur de `Text` et le `Inherits` du thème enregistré ou de son BaseTheme.
 
 ## 8 quinquies. Disposition de l'interface « à la draw.io » (190 tests)
 
@@ -480,25 +487,26 @@ d'USDX. Préfixe = début des noms de sections du thème (`[<préfixe>Background
 
 ### Écrans principaux
 
-| Écran                             | Préfixe des sections                         | Code USDX              | Outil |
-| --------------------------------- | -------------------------------------------- | ---------------------- | ----- |
-| Chargement                        | `Loading`                                    | UScreenLoading         | ✓     |
-| Menu principal                    | `Main`                                       | UScreenMain            | ✓     |
-| Noms des joueurs                  | `Name`                                       | UScreenName            | ✓     |
-| Choix des chansons : Roulette     | `SongRoulette`                               | UScreenSong            | ✓     |
-| Choix des chansons : Échiquier    | `SongChessboard`                             | UScreenSong            | —     |
-| Choix des chansons : Liste        | `SongList`                                   | UScreenSong            | —     |
-| Chant (1 joueur)                  | `Sing`, `SingP1…`, `SingLyrics`              | UScreenSingView        | ✓     |
-| Chant en duo / à plusieurs        | `SingDuetP…`, `SingP…` (1)                   | UScreenSingView        | —     |
-| Score                             | `Score`                                      | UScreenScore           | ✓     |
-| Meilleurs scores (Top 5)          | `HighScores`                                 | UScreenHighScores      | —     |
-| Options (grille principale)       | `Options`                                    | UScreenOptions         | ✓     |
-| Sous-écrans d'options (2)         | `OptionsSub…`                                | UScreenOptions*        | —     |
-| Statistiques (accueil / détail)   | `StatMain`, `StatDetail`                     | UScreenStat*           | —     |
-| À propos                          | `AboutMain`                                  | UScreenAbout           | —     |
-| Jukebox (lecture, liste, options) | `Jukebox…`                                   | UScreenJukebox*        | —     |
-| Jukebox : choix de la playlist    | `JukeboxPlaylist`                            | UScreenJukeboxPlaylist | —     |
-| Éditeur (3)                       | `Edit`, `EditConvert`, `EditOpen`, `EditSub` | UScreenEdit*           | —     |
+| Écran                            | Préfixe des sections                         | Code USDX              | Outil |
+| -------------------------------- | -------------------------------------------- | ---------------------- | ----- |
+| Chargement                       | `Loading`                                    | UScreenLoading         | ✓     |
+| Menu principal                   | `Main`                                       | UScreenMain            | ✓     |
+| Noms des joueurs                 | `Name`                                       | UScreenName            | ✓     |
+| Choix des chansons : Roulette    | `SongRoulette`                               | UScreenSong            | ✓     |
+| Choix des chansons : Échiquier   | `SongChessboard`                             | UScreenSong            | —     |
+| Choix des chansons : Liste       | `SongList`                                   | UScreenSong            | —     |
+| Chant (1 joueur)                 | `Sing`, `SingP1…`, `SingLyrics`              | UScreenSingView        | ✓     |
+| Chant en duo / à plusieurs       | `SingDuetP…`, `SingP…` (1)                   | UScreenSingView        | —     |
+| Score                            | `Score`                                      | UScreenScore           | ✓     |
+| Meilleurs scores (Top 5)         | `HighScores`                                 | UScreenHighScores      | —     |
+| Options (grille principale)      | `Options`                                    | UScreenOptions         | ✓     |
+| Sous-écrans d'options (2)        | `OptionsSub…`                                | UScreenOptions*        | —     |
+| Statistiques (accueil / détail)  | `StatMain`, `StatDetail`                     | UScreenStat*           | ✓     |
+| À propos                         | `AboutMain`                                  | UScreenAbout           | ✓     |
+| Jukebox : lecture, liste ouverte | `Jukebox…`                                   | UScreenJukebox         | ✓     |
+| Jukebox : menu, options          | `JukeboxSongMenu…`, `JukeboxOption…`         | UScreenJukebox*        | —     |
+| Jukebox : choix de la playlist   | `JukeboxPlaylist`                            | UScreenJukeboxPlaylist | ✓     |
+| Éditeur (3)                      | `Edit`, `EditConvert`, `EditOpen`, `EditSub` | UScreenEdit*           | —     |
 
 (1) Avec `SingLyricsDuetP1/P2` pour les paroles. (2) Jeu, Graphismes, Son, Paroles, Thèmes,
 Micros, Avancé, Entrées, Réseau, Webcam, Jukebox : lignes générées par le code, sections
@@ -570,7 +578,7 @@ sauf Actualiser les scores et Joker (mode Fête, noms des équipes).
   - Images `../Modern/…` des skins absentes à côté du thème copié : ajoutées au même endroit
     relatif (USDX les cherche par rapport au dossier du skin) ; introuvables ou hors du
     dossier des thèmes : listées dans le compte rendu, chacune avec sa gravité (voir
-    « Vérifier les images » ci-dessous).
+    « Images manquantes » ci-dessous).
   - Le jeu lit la liste des thèmes au démarrage : le relancer.
 - **Paramètres → Taille du texte** : Petite (10 px, d'origine), Moyenne, Grande, Très grande ;
   change `--ui-scale` (toute l'interface est en rem), mémorisée dans le navigateur.
@@ -579,9 +587,10 @@ sauf Actualiser les scores et Joker (mode Fête, noms des équipes).
   (`themeKey` dans `editState.js`), X / Y / H de la liste.
   Onglet Texte : taille des textes (`TextSize`) et couleur du choix affiché (`STColor`). Pas
   de police : TSelectSlide écrit toujours en police 0, style normal (`SetFontFamily(0)`).
-- **Thème → Vérifier les images…** (`GET /api/themes/:theme/image-check`,
-  `services/imageCheck.js`, `parsers/textureUsage.js`) : pour chaque skin, les images
-  manquantes avec leur gravité. Porte sur la **version enregistrée**.
+- **Images manquantes** (en tête de Thème → Images du thème…, § 8 undecies ;
+  `services/themeImages.js`, `parsers/textureUsage.js`) : pour chaque skin, les images
+  manquantes avec leur gravité, modifications en attente comprises (avant : « Vérifier les
+  images… », sur la version enregistrée).
   - **À corriger** : utilisée par une section du thème ou de son BaseTheme (clés `Tex`,
     `TexSBG`, `FadeTex`, `DTex`, `…Texture`, en suivant `Inherits` ; une section `Default…`
     ne compte qu'à travers celles qui en héritent) ou chargée par le code du jeu (`Cursor`,
@@ -639,6 +648,104 @@ Conception : `docs/superpowers/specs/2026-12-14-ecrans-fete-aide-design.md`.
     `TextSize`, `TColor` / `TDColor`) ; fond, remplissage et contour sont des couleurs fixes
     du jeu (DrawVolumeBarFill). Valeurs d'exemple 100, 100, 100, 30 ; Audio sélectionnée ;
     largeur 0 = barre cachée. Images importées : `[popup-help]`.
+
+## 8 decies. À propos, Statistiques, Jukebox (444 tests)
+
+Conception : `docs/superpowers/specs/2026-12-19-ecrans-apropos-stats-jukebox-design.md`.
+
+- **Textes sur plusieurs lignes** : comme TText, un texte est coupé sur le `\n` écrit en toutes
+  lettres (fichiers de langue), chaque morceau sans espaces autour ; pas de ligne : 0,93 × taille
+  en gras, 0,85 × sinon. Liste Élément : sauts montrés « / ». Formats Delphi (`%0:s`, `%1:.2d`)
+  remplis par `utils/delphiFormat.js`.
+- **À propos** (`aboutScreen.js`) : présentation ABOUT_OVERVIEW, Crédits sélectionné, Retour.
+  Images importées : fonds `[bg-about]`, éléments `[about]`.
+- **Statistiques** (`statScreens.js`, sous-groupe de l'onglet Écrans) :
+  - **Accueil** : présentation remplie d'exemples (chansons, joueurs, meilleurs), 4 boutons de
+    liste + Retour, le premier sélectionné ; bouton sans texte : description du jeu.
+  - **Détail** : liste **Type** (Meilleurs scores, chanteurs, chansons, groupes ; choix
+    d'aperçu, paramètre `stat`, valeur invalide = 0), lignes `StatDetailTextList<n>` remplies
+    par STAT_FORMAT_<type>, page « 1 sur … », Page suivante sélectionnée.
+  - Avertissement `EMPTY_STAT_LIST` : écran Détail présent sans aucune ligne de liste.
+  - Images importées : fonds `[bg-stat]`, éléments `[stat]`.
+- **Jukebox** (4ᵉ onglet, `jukeboxScreens.js`) :
+  - **Choix de la playlist** : « Toutes les chansons » sélectionnée (flèches imposées par le
+    code), seconde liste « --- ».
+  - **Lecture, liste ouverte** : pas de TMenu.Draw ; ordre de DrawPlaylist (fond du temps,
+    barre d'avancement à 40 % couleur de `JukeboxSongMenuTimeProgress`, fond de liste,
+    pochette `SongCover` à 70 %, boutons, 10 lignes). Les lignes sont **une seule section**
+    (`JukeboxSongDescription`) décalée de H : l'éditeur garde le Y du thème, seuls les textes de
+    la 1ʳᵉ sont modifiables. Chansons d'exemple triées par artiste ; 1ʳᵉ ligne sélectionnée.
+    Textes de bouton sur une ligne (AddButtonText ne reçoit pas W). Barres des paroles fixées
+    par le code (40/490 et 40/540, 720×52). Fond toujours noir : le jeu ne lit pas
+    `[JukeboxBackground]` (pas de ThemeLoadBasic pour Jukebox ; fond ou vidéo de la chanson),
+    donc aucun choix de fond pour cet écran. Barre d'avancement dessinée après la liste.
+  - Pochette et zone de la barre d'avancement : type **zone** (onglet Organiser seul).
+  - Pas montrés : menu de la chanson, options, bloc « chanson en cours » (liste fermée).
+  - Images importées : fonds `[bg-jukebox]`, éléments `[jukebox]`.
+
+## 8 undecies. Gestionnaire d'images (étapes 1 à 3 faites)
+
+Conception : `docs/superpowers/specs/2026-12-20-gestionnaire-images-design.md`.
+
+Une seule fenêtre « Images du thème », en vignettes, à deux modes : **choix** (ouverte depuis
+un champ image : clic sur une vignette, puis OK, l'image est affectée, en attente comme
+aujourd'hui) et **gestion** (menu Thème). Groupes « Ce thème » puis « Modern (thème de base) »,
+replié, en lecture seule ; les autres thèmes ne sont pas proposés (thème autonome). Actions sur
+le disque : dossier de travail seulement, sans modification en attente, sauvegarde dans
+`BACKUP_DIR`, refus si un autre thème utilise le fichier.
+
+Étape 1 (`public/js/imagePicker.js`, rangement dans `imagePickerModel.js`) : chaque champ image
+montre la vignette et le nom du fichier, avec « Choisir… ». La fenêtre s'ouvre sur les images
+de l'écran affiché (préfixe `[bg-load]`, `[main]`, `[score]`…), sinon sur toutes ; recherche
+par nom ; image actuelle présélectionnée et toujours visible (dans le groupe de son dossier,
+« Autres thèmes (à éviter) » si elle vient d'ailleurs). Clic puis OK, ou double-clic.
+« Importer… » ferme la fenêtre et ouvre l'import habituel (fond de l'écran, bouton, note) ;
+pas d'import pour le fond de fenêtre, ni pour les icônes (bouton du panneau, nom imposé).
+
+Étape 2 (`services/imageFiles.js` : taille, dimensions, SHA-256 en cache ;
+`parsers/imageUsage.js` ; `services/themeImages.js` ; `POST /api/themes/:theme/skins/:skin/
+images { edits, skinEdits }`) : **Thème → Images du thème…** ouvre la fenêtre en mode gestion
+(remplace « Vérifier les images… ») : images manquantes en tête, puis toutes les images avec
+leurs badges, filtres Toutes / Inutilisées / Doublons ; clic = nom, dimensions, poids et
+« Utilisée par : <écrans et sections> » (skin nommé si le thème en a plusieurs). Badges aussi
+en mode choix, sous chaque vignette, dès que le rapport arrive.
+
+- **Utilisée** : un skin du thème la nomme sous une texture que le thème ou le jeu demande ;
+  nommée seulement par une texture que rien ne demande : « inutilisée » (« nommée par … mais
+  rien ne l'affiche »). Les images de Modern ne sont jamais « inutilisées ». Modifications en
+  attente comprises (un fond changé passe tout de suite « Inutilisée »).
+- **Doublons** : même contenu (SHA-256) dans le dossier du thème ; référence = la première
+  copie utilisée, sinon la première par ordre alphabétique ; une image du thème identique à
+  une image de Modern est « Copie de ../Modern/… ».
+- **Import** : un **fond** identique à une image du dossier est réutilisé, sans nouvelle copie
+  (message). Une image de bouton ou une icône garde sa copie propre (l'import la remplace sur
+  place, elle ne doit pas changer un autre élément) ; l'image identique est signalée.
+
+Étape 3 (`services/imageActions.js`, `removeTextureFiles` dans `parsers/themeEdits.js` ;
+`POST /api/themes/:theme/images/delete { files }`) : en mode gestion, **Supprimer** (l'image
+sélectionnée) et, filtre Inutilisées, **Supprimer les inutilisées (N)** (celles affichées),
+avec une confirmation dans le pied de la fenêtre.
+
+- Thème du dossier de travail seulement, sans modification en attente (boutons grisés avec
+  l'explication) ; la suppression porte sur la version enregistrée.
+- Tout est vérifié avant la première écriture : image du dossier du thème (jamais Modern),
+  inutilisée par tous les skins (409 `IMAGE_IN_USE`), nommée par aucun autre thème
+  (`../Champagne/…`, 409 `IMAGE_USED_BY_OTHER_THEME` avec leurs noms), skins inchangés sur le
+  disque (409). Une seule image refusée : rien n'est supprimé.
+- Chaque image et chaque skin réécrit est copié dans `BACKUP_DIR/<date>/<dossier du thème>/` ;
+  les lignes `[Textures]` qui nommaient l'image (que rien ne demande) sont retirées de tous
+  les skins, le reste du fichier est gardé tel quel.
+- Textures chargées par le code du jeu (`CODE_TEXTURES`) vérifiées le 2026-12-20 contre le
+  dépôt USDX : exactement les 44 noms de `GetTextureFileName`. Une image nommée seulement par
+  une autre texture (ex. `LyricIcon_P1` de Deluxe) n'est jamais chargée.
+
+| #   | Étape                                                                                                                           | Résultat vérifiable                                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| 1   | ✓ Fenêtre en vignettes, mode choix, pour les 5 champs image (fond, fenêtre, bouton / image fixe, note, icônes) ; import intégré | fond choisi par clic + OK                          |
+| 2   | ✓ Mode gestion : utilisées / inutilisées, manquantes (remplace « Vérifier les images »), doublons ; l'import signale un doublon | images inutilisées et doublons de Champagne listés |
+| 3   | ✓ Supprimer une image inutilisée (lignes `[Textures]` orphelines retirées)                                                      | fichier dans `BACKUP_DIR`, aucun avertissement     |
+| 4   | Renommer (skins mis à jour) ; « garder celle-ci » pour les doublons                                                             | l'écran garde son image après renommage            |
+| 5   | Images prises dans un autre thème que Modern : signalées, « copier dans ce thème »                                              | plus aucun `../<autre thème>/` dans le skin        |
 
 ## 9. Limites connues
 

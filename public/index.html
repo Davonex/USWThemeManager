@@ -52,8 +52,8 @@
           <li><button id="menu-font-apply" type="button" class="dropdown-item"
             data-i18n="menu.fontApply">Font for the whole theme…</button></li>
           <li><hr class="dropdown-divider" /></li>
-          <li><button id="menu-image-check" type="button" class="dropdown-item" disabled
-            data-i18n="menu.imageCheck">Check images…</button></li>
+          <li><button id="menu-theme-images" type="button" class="dropdown-item" disabled
+            data-i18n="menu.themeImages">Theme images…</button></li>
         </ul>
       </div>
       <div class="dropdown">
@@ -144,6 +144,19 @@
           >
             Party
           </button>
+          <button
+            id="group-jukebox"
+            type="button"
+            class="screen-group"
+            role="tab"
+            aria-selected="false"
+            aria-controls="screen-list-jukebox"
+            tabindex="-1"
+            data-screen-group="jukebox"
+            data-i18n="screens.groupJukebox"
+          >
+            Jukebox
+          </button>
         </div>
         <div
           id="screen-tabs"
@@ -202,6 +215,46 @@
               data-i18n="screens.options"
             >
               Options
+            </button>
+            <button
+              id="tab-about"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="about"
+              data-i18n="screens.about"
+            >
+              About
+            </button>
+            <p class="screen-list-heading" data-i18n="screens.statGroup">Statistics</p>
+            <button
+              id="tab-statMain"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="statMain"
+              data-i18n="screens.statMain"
+            >
+              Home
+            </button>
+            <button
+              id="tab-statDetail"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="statDetail"
+              data-i18n="screens.statDetail"
+            >
+              Detail
             </button>
             <button
               id="tab-song"
@@ -555,6 +608,41 @@
               Winner
             </button>
           </div>
+          <!-- Titre de la barre d'état : « Jukebox : <écran> » (data-group-title) -->
+          <div
+            id="screen-list-jukebox"
+            class="screen-list"
+            role="presentation"
+            data-group-title="screens.jukeboxMode"
+            hidden
+          >
+            <button
+              id="tab-jukeboxPlaylist"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="jukeboxPlaylist"
+              data-i18n="screens.jukeboxPlaylist"
+            >
+              Playlist choice
+            </button>
+            <button
+              id="tab-jukebox"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="jukebox"
+              data-i18n="screens.jukebox"
+            >
+              Playback
+            </button>
+          </div>
         </div>
         <!-- Écran « Score » : note montrée (texte, barres et image suivent) et nombre de joueurs
              (disposition du thème pour ce nombre), aussi pour « Noms des joueurs » ; rien
@@ -581,6 +669,16 @@
             Selected button
           </label>
           <select id="main-button" class="form-select form-select-sm"></select>
+        </div>
+        <!-- Statistiques : Détail : type de liste montré (TStatType) ; rien n'est écrit -->
+        <div id="stat-type-field" class="score-rating" hidden>
+          <label class="form-label mb-0" for="stat-type" data-i18n="screens.statType">List</label>
+          <select id="stat-type" class="form-select form-select-sm">
+            <option value="0" data-i18n="screens.statScores">Best scores</option>
+            <option value="1" data-i18n="screens.statSingers">Best singers</option>
+            <option value="2" data-i18n="screens.statSongs">Popular songs</option>
+            <option value="3" data-i18n="screens.statBands">Popular artists</option>
+          </select>
         </div>
       </aside>
 
@@ -647,18 +745,31 @@
                   <span data-i18n="edit.backgroundOf">Image of this screen</span>
                   <span id="edit-background-texture" class="edit-texture-name"></span>
                 </label>
-                <select id="edit-background" class="form-select form-select-sm"></select>
+                <div class="image-field">
+                  <img class="image-field-thumb" alt="" hidden />
+                  <span class="image-field-file"></span>
+                  <button id="edit-background" type="button" class="btn btn-sm btn-outline-secondary"
+                    data-i18n="imagePicker.choose">Choose…</button>
+                </div>
                 <button id="edit-background-import" type="button"
                   class="btn btn-sm btn-outline-secondary mt-2"
                   data-i18n="backgroundImport.open">Import an image…</button>
                 <p id="edit-background-import-note" class="edit-hint" role="status"></p>
               </div>
+              <p id="edit-song-bg-hint" class="edit-hint" data-i18n="edit.songBackground" hidden>
+                No background in the theme: the game shows the song's background or video.
+              </p>
               <div id="edit-dialog-field" class="edit-fields" hidden>
                 <label class="form-label" for="edit-dialog">
                   <span data-i18n="edit.dialogOf">Window background</span>
                   <span id="edit-dialog-texture" class="edit-texture-name"></span>
                 </label>
-                <select id="edit-dialog" class="form-select form-select-sm"></select>
+                <div class="image-field">
+                  <img class="image-field-thumb" alt="" hidden />
+                  <span class="image-field-file"></span>
+                  <button id="edit-dialog" type="button" class="btn btn-sm btn-outline-secondary"
+                    data-i18n="imagePicker.choose">Choose…</button>
+                </div>
                 <p id="edit-dialog-hint" class="edit-hint"></p>
               </div>
             </div>
@@ -672,7 +783,12 @@
                 <span data-i18n="edit.ratingImage">Image</span>
                 <span id="edit-rating-texture" class="edit-texture-name"></span>
               </label>
-              <select id="edit-rating" class="form-select form-select-sm"></select>
+              <div class="image-field">
+                <img class="image-field-thumb" alt="" hidden />
+                <span class="image-field-file"></span>
+                <button id="edit-rating" type="button" class="btn btn-sm btn-outline-secondary"
+                  data-i18n="imagePicker.choose">Choose…</button>
+              </div>
               <button id="edit-rating-import" type="button"
                 class="btn btn-sm btn-outline-secondary mt-2"
                 data-i18n="backgroundImport.open">Import an image…</button>
@@ -686,8 +802,12 @@
           <details class="prop-group" open data-for="button static selectSlide avatar">
             <summary data-i18n="edit.buttonImage">Image</summary>
             <div class="prop-body" data-for="button static selectSlide">
-              <select id="edit-button-image" class="form-select form-select-sm"
-                data-i18n-aria-label="edit.buttonImage" aria-label="Image"></select>
+              <div class="image-field">
+                <img class="image-field-thumb" alt="" hidden />
+                <span class="image-field-file"></span>
+                <button id="edit-button-image" type="button" class="btn btn-sm btn-outline-secondary"
+                  data-i18n="imagePicker.choose">Choose…</button>
+              </div>
               <button id="edit-button-image-import" type="button"
                 class="btn btn-sm btn-outline-secondary mt-2"
                 data-i18n="backgroundImport.open">Import an image…</button>
@@ -712,23 +832,38 @@
                 <input id="edit-button-fade" class="form-check-input" type="checkbox" />
                 <span class="form-check-label" data-i18n="edit.buttonFade">Selection effect</span>
               </label>
-              <label class="show-under form-check" data-for="static">
+              <label class="show-under form-check" data-for="button static">
                 <input id="edit-button-reflection" class="form-check-input" type="checkbox" />
                 <span class="form-check-label" data-i18n="edit.buttonReflection">Reflection</span>
               </label>
               <p id="edit-button-hint" class="edit-hint"></p>
             </div>
-            <div class="prop-body prop-grid" data-for="static avatar">
-              <label class="form-label" for="edit-button-reflection-spacing" data-for="static"
-                data-i18n="edit.buttonReflectionSpacing">Reflection spacing</label>
-              <input id="edit-button-reflection-spacing" class="form-control form-control-sm"
-                type="number" min="0" max="2000" step="1" inputmode="numeric" data-for="static" />
-              <label class="form-label" for="edit-button-alpha" data-i18n="edit.buttonAlpha">
-                Opacity
+            <!-- Reflet : écart sous l'image ; bouton : sélectionné / non sélectionné -->
+            <div class="prop-body prop-grid" data-for="button static avatar">
+              <label class="form-label" for="edit-button-reflection-spacing"
+                data-for="button static" data-i18n="edit.buttonReflectionSpacing">
+                Reflection spacing
               </label>
+              <input id="edit-button-reflection-spacing" class="form-control form-control-sm"
+                type="number" min="0" max="2000" step="1" inputmode="numeric"
+                data-for="button static" />
+              <label class="form-label" for="edit-button-deselect-reflection-spacing"
+                data-for="button" data-i18n="edit.buttonDeselectReflectionSpacing">
+                Spacing when not selected
+              </label>
+              <input id="edit-button-deselect-reflection-spacing"
+                class="form-control form-control-sm" type="number" min="0" max="2000" step="1"
+                inputmode="numeric" data-for="button" />
+              <label class="form-label" for="edit-button-alpha" data-for="static avatar"
+                data-i18n="edit.buttonAlpha">Opacity</label>
               <input id="edit-button-alpha" class="form-control form-control-sm" type="number"
-                min="0" max="1" step="0.05" />
+                min="0" max="1" step="0.05" data-for="static avatar" />
             </div>
+            <p class="edit-hint prop-note" data-for="button"
+              data-i18n="edit.buttonReflectionHint">
+              Reflection under the button. Spacing when not selected: a large value (e.g. 280)
+              pushes it off the screen, so only the selected button shows its reflection.
+            </p>
             <p class="edit-hint prop-note" data-for="avatar" data-i18n="edit.avatarHint">
               In the game this is the player's avatar: the theme only sets its place, size and
               opacity.
@@ -836,7 +971,7 @@
           </details>
 
           <!-- Bouton, image fixe, liste de choix ou image de la note (carrée : un seul champ) -->
-          <details class="prop-group" open data-for="button static selectSlide rating avatar volumeBar">
+          <details class="prop-group" open data-for="button static selectSlide rating avatar volumeBar area">
             <summary data-i18n="edit.groupSizePosition">Size / Position</summary>
             <div class="prop-body prop-grid">
               <label class="form-label" for="edit-button-x" data-i18n="edit.buttonPosition">
@@ -854,10 +989,10 @@
                 <input id="edit-button-w" class="form-control form-control-sm" type="number"
                   min="0" max="2000" step="1" inputmode="numeric" data-i18n-aria-label="edit.buttonW"
                   aria-label="Width" />
-                <span aria-hidden="true" data-for="button static selectSlide avatar volumeBar">×</span>
+                <span aria-hidden="true" data-for="button static selectSlide avatar volumeBar area">×</span>
                 <input id="edit-button-h" class="form-control form-control-sm" type="number"
                   min="0" max="2000" step="1" inputmode="numeric" data-i18n-aria-label="edit.buttonH"
-                  aria-label="Height" data-for="button static selectSlide avatar volumeBar" />
+                  aria-label="Height" data-for="button static selectSlide avatar volumeBar area" />
               </div>
               <label class="form-label" for="edit-button-select-w" data-for="button"
                 data-i18n="edit.buttonSelectSize">Selected</label>
@@ -872,7 +1007,7 @@
               </div>
             </div>
             <div class="prop-body">
-              <label class="show-under form-check" data-for="button static selectSlide avatar volumeBar">
+              <label class="show-under form-check" data-for="button static selectSlide avatar volumeBar area">
                 <input id="edit-keep-ratio" class="form-check-input" type="checkbox" />
                 <span class="form-check-label" data-i18n="edit.keepRatio">Keep proportions</span>
               </label>
@@ -886,7 +1021,8 @@
             </div>
           </details>
 
-          <!-- Menu principal : groupe de boutons du bouton (Parent), ou masquer le groupe -->
+          <!-- Menu principal : groupe de boutons du bouton (Parent). Un groupe sélectionné se
+               masque par la case « Visible » (X = -1000) -->
           <details id="edit-group-block" class="prop-group" open data-for="button">
             <summary data-i18n="edit.groupTitle">Button group</summary>
             <div class="prop-body">
@@ -898,15 +1034,6 @@
                 <p class="edit-hint" data-i18n="edit.buttonGroupHint">
                   A button in a group stays hidden until the group is selected in the game. Its
                   action does not change: it depends on its rank in the screen.
-                </p>
-              </div>
-              <div id="edit-group-hide-field">
-                <label class="show-under form-check">
-                  <input id="edit-group-hide" class="form-check-input" type="checkbox" />
-                  <span class="form-check-label" data-i18n="edit.groupHide">Hide this group</span>
-                </label>
-                <p class="edit-hint" data-i18n="edit.groupHideHint">
-                  The game ignores Visible for a group: it is moved off the screen (X = -1000).
                 </p>
               </div>
             </div>
@@ -1223,32 +1350,82 @@
       </div>
     </div>
 
-    <!-- Vérifier les images : images manquantes des skins et leur gravité -->
+    <!-- Images du thème : choix d'une image en vignettes (rempli par imagePicker.js) -->
     <div
-      id="image-check-dialog"
+      id="image-picker-dialog"
       class="modal fade"
       role="dialog"
       tabindex="-1"
-      aria-labelledby="image-check-title"
+      aria-labelledby="image-picker-title"
       aria-hidden="true"
     >
-      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-        <div class="modal-content">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+        <div class="modal-content image-picker">
           <div class="modal-header">
-            <h2 id="image-check-title" class="modal-title fs-5" data-i18n="imageCheck.title">
-              Theme images
+            <h2 id="image-picker-title" class="modal-title fs-4">
+              <span data-i18n="imagePicker.title">Theme images</span>
+              <span id="image-picker-texture" class="edit-texture-name"></span>
             </h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
               data-i18n-aria-label="about.close"></button>
           </div>
-          <div class="modal-body">
-            <p class="edit-hint mb-2" data-i18n="imageCheck.hint">Saved version of the theme.</p>
-            <!-- Rempli par imageCheck.js -->
-            <div id="image-check-body"></div>
+          <div class="image-picker-bar">
+            <fieldset id="image-picker-filter" class="btn-group">
+              <input id="image-picker-screen" type="radio" class="btn-check"
+                name="image-picker-filter" value="screen" />
+              <label class="btn btn-outline-secondary" for="image-picker-screen"
+                data-i18n="imagePicker.thisScreen">This screen</label>
+              <input id="image-picker-all" type="radio" class="btn-check"
+                name="image-picker-filter" value="all" />
+              <label class="btn btn-outline-secondary" for="image-picker-all"
+                data-i18n="imagePicker.all">All images</label>
+            </fieldset>
+            <fieldset id="image-picker-manage-filter" class="btn-group" hidden>
+              <input id="image-picker-manage-all" type="radio" class="btn-check"
+                name="image-picker-manage-filter" value="all" checked />
+              <label class="btn btn-outline-secondary" for="image-picker-manage-all"
+                data-i18n="imagePicker.filters.all">All</label>
+              <input id="image-picker-manage-unused" type="radio" class="btn-check"
+                name="image-picker-manage-filter" value="unused" />
+              <label class="btn btn-outline-secondary" for="image-picker-manage-unused"
+                data-i18n="imagePicker.filters.unused">Unused</label>
+              <input id="image-picker-manage-duplicates" type="radio" class="btn-check"
+                name="image-picker-manage-filter" value="duplicates" />
+              <label class="btn btn-outline-secondary" for="image-picker-manage-duplicates"
+                data-i18n="imagePicker.filters.duplicates">Duplicates</label>
+            </fieldset>
+            <input id="image-picker-search" type="search" class="form-control"
+              data-i18n-placeholder="imagePicker.search" placeholder="Search"
+              data-i18n-aria-label="imagePicker.search" aria-label="Search" />
+            <button id="image-picker-import" type="button" class="btn btn-save-as"
+              data-i18n="imagePicker.import">Import…</button>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-sm btn-save" data-bs-dismiss="modal"
-              data-i18n="gameCopy.ok">OK</button>
+          <div class="modal-body">
+            <!-- Rempli par imagePicker.js -->
+            <div id="image-picker-body"></div>
+          </div>
+          <div class="modal-footer image-picker-footer">
+            <p id="image-picker-selected" class="image-picker-selected" role="status"></p>
+            <p id="image-picker-details" class="image-picker-details"></p>
+            <p id="image-picker-hint" class="edit-hint" data-i18n="imagePicker.hint">
+              Click an image, then OK. Double-click: choose it right away.
+            </p>
+            <!-- Mode gestion : suppression des images inutilisées, confirmée ici même -->
+            <div id="image-picker-confirm" class="image-picker-confirm" role="alert" hidden>
+              <span id="image-picker-confirm-text"></span>
+              <button id="image-picker-confirm-ok" type="button" class="btn btn-discard"
+                data-i18n="imagePicker.delete">Delete</button>
+              <button id="image-picker-confirm-cancel" type="button" class="btn btn-save-as"
+                data-i18n="imagePicker.cancel">Cancel</button>
+            </div>
+            <button id="image-picker-delete" type="button" class="btn btn-discard" hidden
+              data-i18n="imagePicker.delete">Delete</button>
+            <button id="image-picker-delete-all" type="button" class="btn btn-discard"
+              hidden></button>
+            <button id="image-picker-cancel" type="button" class="btn btn-save-as"
+              data-bs-dismiss="modal" data-i18n="imagePicker.cancel">Cancel</button>
+            <button id="image-picker-ok" type="button" class="btn btn-save"
+              data-i18n="imagePicker.ok">OK</button>
           </div>
         </div>
       </div>

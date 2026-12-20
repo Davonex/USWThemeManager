@@ -9,6 +9,7 @@
 import { getIcons, textureImageUrl } from './api.js';
 import { t } from './i18n.js';
 import { describeUses } from './imageCheckText.js';
+import { fileName } from './imagePickerModel.js';
 
 /**
  * @typedef {object} IconContext  Thème affiché et modifications en attente.
@@ -17,13 +18,13 @@ import { describeUses } from './imageCheckText.js';
  * @property {import('./api.js').ThemeEdits} edits
  * @property {import('./api.js').ThemeEdits} skinEdits
  * @property {boolean} isWritable  Thème du dossier de travail (import possible).
- * @property {import('./api.js').BackgroundChoice[]} images  Images PNG proposées.
  */
 
 /**
  * @typedef {object} IconHooks
  * @property {() => IconContext | null} context
- * @property {(texture: string, file: string) => void} choose  Nouveau fichier de l'icône.
+ * @property {(texture: string, file: string | null) => void} pick  « Choisir… » : fenêtre
+ *   « Images du thème » pour cette icône (le choix revient par main.js).
  * @property {(sections: string[], texture: string) => void} revert  Sections remises sur
  *   l'icône commune.
  * @property {(texture: string, file: File) => Promise<string>} importFile  Copie l'image
@@ -41,44 +42,6 @@ function node(tag, className = '', text = '') {
   if (className) element.className = className;
   if (text) element.textContent = text;
   return element;
-}
-
-/**
- * Liste des images, groupées par dossier ; le fichier actuel est ajouté s'il n'y est pas.
- * @param {string | null} current
- * @param {import('./api.js').BackgroundChoice[]} images
- */
-function imageSelect(current, images) {
-  const select = /** @type {HTMLSelectElement} */ (node('select', 'form-select form-select-sm'));
-  if (!current) {
-    const empty = /** @type {HTMLOptionElement} */ (node('option', '', t('icons.missing')));
-    empty.value = '';
-    empty.disabled = true;
-    select.append(empty);
-  } else if (!images.some((image) => image.value === current)) {
-    const option = /** @type {HTMLOptionElement} */ (node('option', '', current));
-    option.value = current;
-    select.append(option);
-  }
-  /** @type {Map<string, HTMLOptGroupElement>} */
-  const groups = new Map();
-  for (const image of images) {
-    let group = groups.get(image.folder);
-    if (!group) {
-      group = /** @type {HTMLOptGroupElement} */ (node('optgroup'));
-      group.label = image.folder || t('edit.themesFolder');
-      groups.set(image.folder, group);
-      select.append(group);
-    }
-    // Nom du fichier seul : le dossier est le titre du groupe.
-    const option = /** @type {HTMLOptionElement} */ (
-      node('option', '', image.value.split('/').pop() ?? image.value)
-    );
-    option.value = image.value;
-    group.append(option);
-  }
-  select.value = current ?? '';
-  return select;
 }
 
 /**
@@ -116,7 +79,7 @@ export function createIconPanel(root, hooks) {
   });
 
   /**
-   * Bloc d'une icône : vignette, nom, écrans, liste d'images, import, éléments remplacés.
+   * Bloc d'une icône : vignette, nom, écrans, « Choisir… », import, éléments remplacés.
    * @param {import('./api.js').IconTexture} icon
    * @param {IconContext} context
    */
@@ -144,10 +107,17 @@ export function createIconPanel(root, hooks) {
     head.append(thumb, title);
     block.append(head);
 
-    const select = imageSelect(icon.file, context.images);
-    select.setAttribute('aria-label', t('icons.image', { name: icon.texture }));
-    select.addEventListener('change', () => hooks.choose(icon.texture, select.value));
-    block.append(select);
+    // Fichier actuel et « Choisir… » (fenêtre « Images du thème »).
+    const field = node('div', 'image-field');
+    field.append(
+      node('span', 'image-field-file', icon.file ? fileName(icon.file) : t('icons.missing')),
+    );
+    const choose = node('button', 'btn btn-sm btn-outline-secondary', t('imagePicker.choose'));
+    choose.setAttribute('type', 'button');
+    choose.setAttribute('aria-label', t('icons.image', { name: icon.texture }));
+    choose.addEventListener('click', () => hooks.pick(icon.texture, icon.file));
+    field.append(choose);
+    block.append(field);
 
     if (context.isWritable) {
       const button = node('button', 'btn btn-sm btn-save-as', t('icons.import'));
@@ -185,8 +155,8 @@ export function createIconPanel(root, hooks) {
 
   /**
    * Icônes affichées par le thème (ou remplacées), puis, repliées, celles du skin que rien
-   * n'affiche (ex. `LyricIcon_P1`). Ces dernières ne sont construites qu'à l'ouverture : la
-   * liste d'images de chaque bloc est longue.
+   * n'affiche (ex. `LyricIcon_P1`). Ces dernières ne sont construites qu'à l'ouverture : elles
+   * sont nombreuses.
    * @param {import('./api.js').IconTexture[]} icons
    * @param {IconContext} context
    * @returns {HTMLElement[]}
@@ -226,7 +196,6 @@ export function createIconPanel(root, hooks) {
       context.edits,
       context.skinEdits,
       context.isWritable,
-      context.images.length,
     ]);
     if (key === shownKey) return;
     const id = ++requestId;

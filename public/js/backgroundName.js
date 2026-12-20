@@ -40,6 +40,11 @@ const BACKGROUND_PREFIXES = Object.freeze({
   tournamentRounds: 'bg-tournament',
   tournamentWin: 'bg-tournament',
   help: 'bg-main',
+  about: 'bg-about',
+  statMain: 'bg-stat',
+  statDetail: 'bg-stat',
+  jukeboxPlaylist: 'bg-jukebox',
+  jukebox: 'bg-jukebox',
 });
 
 /**
@@ -78,6 +83,11 @@ const BUTTON_IMAGE_PREFIXES = Object.freeze({
   tournamentRounds: 'tournament',
   tournamentWin: 'tournament',
   help: 'popup-help',
+  about: 'about',
+  statMain: 'stat',
+  statDetail: 'stat',
+  jukeboxPlaylist: 'jukebox',
+  jukebox: 'jukebox',
 });
 
 /**
@@ -115,6 +125,11 @@ const ELEMENT_SECTION_PREFIXES = Object.freeze({
   tournamentRounds: 'PartyTournamentRounds',
   tournamentWin: 'PartyTournamentWin',
   help: 'HelpPopup',
+  about: 'AboutMain',
+  statMain: 'StatMain',
+  statDetail: 'StatDetail',
+  jukeboxPlaylist: 'JukeboxPlaylist',
+  jukebox: 'Jukebox',
 });
 
 const MAX_NAME_LENGTH = 40;

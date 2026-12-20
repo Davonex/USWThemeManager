@@ -3,14 +3,19 @@
  * Thèmes : liste, aperçu (palette + fonds) et images des skins.
  * @module controllers/themesController
  */
-
+import path from 'node:path';
 import { colorSignature } from '../parsers/colorSet.js';
 import { listIcons } from '../parsers/iconTextures.js';
 import { parseIni } from '../parsers/iniFile.js';
 import { pinnedEdit } from '../parsers/pinnedEdits.js';
 import { isScreenId } from '../parsers/screenBackground.js';
 import { parseSkin, SKIN_COLOR_NAMES, skinColorIndex, textureFile } from '../parsers/skinFile.js';
-import { applyEdits, isValidEdits, isValidSkinEdits } from '../parsers/themeEdits.js';
+import {
+  applyEdits,
+  isValidEdits,
+  isValidImageFile,
+  isValidSkinEdits,
+} from '../parsers/themeEdits.js';
 import { listTextFonts, planFontChange } from '../parsers/themeTextFonts.js';
 import { DEFAULT_GAME_LANGUAGE } from '../services/languageLibrary.js';
 import { buildPreview } from '../services/previewService.js';
@@ -29,9 +34,10 @@ const MAX_BACKGROUND_BODY_BYTES = 30 * 1024 * 1024;
  * @param {number} status
  * @param {string} code
  * @param {string} message
+ * @param {Record<string, string | number>} [params]  Valeurs du message (traduction).
  */
-function sendError(res, status, code, message) {
-  res.status(status).json({ error: { code, message } });
+function sendError(res, status, code, message, params) {
+  res.status(status).json({ error: { code, message, ...(params ? { params } : {}) } });
 }
 
 /**
@@ -71,6 +77,7 @@ const PINNED_KEYS = new Set([
   'Fade',
   'Reflection',
   'ReflectionSpacing',
+  'DeSelectReflectionSpacing',
   'Alpha',
   // Liste de choix : fond de la zone des choix.
   'TexSBG',
@@ -95,9 +102,18 @@ const identity = (/** @type {string} */ id) => id;
  * @param {import('../services/gameFonts.js').GameFonts} fonts
  * @param {import('../services/themeWriter.js').ThemeWriter} writer
  * @param {import('../services/gameDeploy.js').GameDeploy} deployer
- * @param {import('../services/imageCheck.js').ImageCheck} imageChecker
+ * @param {import('../services/themeImages.js').ThemeImages} themeImages
+ * @param {import('../services/imageActions.js').ImageActions} imageActions
  */
-export function createThemesController(library, languages, fonts, writer, deployer, imageChecker) {
+export function createThemesController(
+  library,
+  languages,
+  fonts,
+  writer,
+  deployer,
+  themeImages,
+  imageActions,
+) {
   /**
    * Exécute un enregistrement ; les refus prévus deviennent des réponses d'erreur.
    * @param {import('express').Response} res
@@ -108,7 +124,7 @@ export function createThemesController(library, languages, fonts, writer, deploy
       res.json({ data: await action() });
     } catch (error) {
       if (!(error instanceof ThemeWriteError)) throw error;
-      sendError(res, error.status, error.code, error.message);
+      sendError(res, error.status, error.code, error.message, error.params);
     }
   }
 
@@ -160,6 +176,15 @@ export function createThemesController(library, languages, fonts, writer, deploy
         ? theme.ini
         : parseIni(applyEdits(theme.text, edits, baseIni));
     return { themeIni, baseIni };
+  }
+
+  /**
+   * Dossier du BaseTheme (celui de ses skins), '' sans BaseTheme ou s'il est introuvable.
+   * @param {import('../services/themeLibrary.js').ThemeEntry} theme
+   */
+  function baseFolderOf(theme) {
+    const base = theme.header.baseTheme ? library.findTheme(theme.header.baseTheme) : null;
+    return base?.skins[0] ? path.basename(base.skins[0].dir) : '';
   }
 
   return {
@@ -247,6 +272,7 @@ export function createThemesController(library, languages, fonts, writer, deploy
           players: params.players,
           group: params.group,
           button: params.button,
+          stat: params.stat,
           help: await languages.help(lang ?? DEFAULT_GAME_LANGUAGE, HELP_MAIN_MENU),
         },
       );
@@ -351,7 +377,9 @@ export function createThemesController(library, languages, fonts, writer, deploy
       if (!found) return;
       const { kind: asked } = req.query;
       const kind = asked === 'popup' || asked === 'button' || asked === 'icon' ? asked : 'screen';
-      res.json({ data: await library.listBackgrounds(found.skin, kind) });
+      res.json({
+        data: await library.listBackgrounds(found.skin, kind, baseFolderOf(found.theme)),
+      });
     },
 
     /**
@@ -458,19 +486,50 @@ export function createThemesController(library, languages, fonts, writer, deploy
     },
 
     /**
-     * GET /api/themes/:theme/image-check — images manquantes de chaque skin, avec leur
-     * gravité (version enregistrée du thème).
+     * POST /api/themes/:theme/skins/:skin/images { edits, skinEdits } — images du thème et de
+     * son BaseTheme avec leur usage, doublons, et images manquantes de chaque skin.
+     * Modifications en attente comprises (le skin affiché et le thème).
      * @param {import('express').Request} req
      * @param {import('express').Response} res
      */
-    async imageCheck(req, res) {
+    async images(req, res) {
+      const { edits = {}, skinEdits = {} } = req.body ?? {};
+      if (!isValidEdits(edits) || !isValidSkinEdits(skinEdits)) {
+        sendError(res, 400, 'INVALID_EDITS', 'Invalid edits');
+        return;
+      }
+      const found = await findThemeAndSkin(req, res, String(req.params.skin));
+      if (!found) return;
+      const files = await editedFiles(req, res, edits);
+      if (!files) return;
+      const skin =
+        Object.keys(skinEdits).length === 0
+          ? found.skin.skin
+          : parseSkin(parseIni(applyEdits(found.skin.text, skinEdits, null)));
+      res.json({
+        data: await themeImages.report(found.theme, found.skin, {
+          ...files,
+          skin,
+          baseFolder: baseFolderOf(found.theme),
+        }),
+      });
+    },
+
+    /**
+     * POST /api/themes/:theme/images/delete { files } — supprime des images inutilisées du
+     * dossier du thème (version enregistrée), avec sauvegarde ; lignes [Textures] qui les
+     * nommaient retirées des skins.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async deleteImages(req, res) {
       await library.ensureLoaded();
       const theme = library.findTheme(String(req.params.theme));
       if (!theme) {
         sendError(res, 404, 'THEME_NOT_FOUND', 'Theme not found');
         return;
       }
-      res.json({ data: { skins: await imageChecker.check(theme) } });
+      await runWrite(res, () => imageActions.deleteImages(theme, req.body?.files));
     },
 
     /**
@@ -482,9 +541,11 @@ export function createThemesController(library, languages, fonts, writer, deploy
       const found = await findThemeAndSkin(req, res, String(req.params.skin));
       if (!found) return;
       const texture = String(req.params.texture);
-      // ?file= : fond choisi dans l'éditeur, pas encore enregistré (mêmes règles que l'enregistrement).
+      // ?file= : image choisie dans l'éditeur, pas encore enregistrée, ou vignette de la fenêtre
+      // Images du thème. Seul le fichier est vérifié (mêmes règles que l'enregistrement) : la
+      // texture de l'élément peut être partagée (« Button »), elle ne sert pas à le trouver.
       const proposed = req.query.file;
-      if (proposed !== undefined && !isValidSkinEdits({ Textures: { [texture]: proposed } })) {
+      if (proposed !== undefined && !isValidImageFile(proposed)) {
         sendError(res, 400, 'INVALID_REQUEST', 'Invalid background file');
         return;
       }

@@ -1,6 +1,6 @@
 // @ts-check
 import assert from 'node:assert/strict';
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, beforeEach, describe, it } from 'node:test';
 import { MAX_BACKGROUND_BYTES } from '../../src/parsers/imageFile.js';
@@ -166,28 +166,36 @@ describe('themeWriter', () => {
     }
   });
 
-  it('listBackgrounds : fonds [bg…] du skin, des autres thèmes et de la racine', async () => {
+  it('listBackgrounds : fonds [bg…] du skin puis du BaseTheme, pas des autres thèmes', async () => {
     await writeFile(path.join(dirs.workDir, '[bg-main]fete.png'), 'x');
+    await mkdir(path.join(dirs.workDir, 'Autre'), { recursive: true });
+    await writeFile(path.join(dirs.workDir, 'Autre', '[bg-main]autre.jpg'), 'x');
     await writeFile(path.join(dirs.workDir, 'NouvelAn', 'photo.jpg'), 'x');
     const skin = library.findSkin(theme('NouvelAn'), '2026');
     assert.ok(skin);
-    assert.deepEqual(await library.listBackgrounds(skin), [
-      { value: '[bg-main]2026.jpg', folder: 'NouvelAn' },
-      { value: '../[bg-main]fete.png', folder: '' },
-      { value: '../Modern/[bg-load]blue.jpg', folder: 'Modern' },
-      { value: '../Modern/[bg-main]blue.jpg', folder: 'Modern' },
+    assert.deepEqual(await library.listBackgrounds(skin, 'screen', 'Modern'), [
+      { value: '[bg-main]2026.jpg', folder: 'NouvelAn', group: 'theme' },
+      { value: '../Modern/[bg-load]blue.jpg', folder: 'Modern', group: 'base' },
+      { value: '../Modern/[bg-main]blue.jpg', folder: 'Modern', group: 'base' },
     ]);
+    assert.deepEqual(
+      (await library.listBackgrounds(skin)).map((b) => b.value),
+      ['[bg-main]2026.jpg'],
+      'sans BaseTheme : le dossier du skin seulement',
+    );
   });
 
   it('listBackgrounds popup : fonds de fenêtre [popup…] et [interface]dialog_background', async () => {
     await writeFile(path.join(dirs.workDir, 'NouvelAn', '[popup]quitter.png'), 'x');
     const skin = library.findSkin(theme('NouvelAn'), '2026');
     assert.ok(skin);
-    const values = (await library.listBackgrounds(skin, 'popup')).map((b) => b.value);
+    const values = (await library.listBackgrounds(skin, 'popup', 'Modern')).map((b) => b.value);
     assert.ok(values.includes('[popup]quitter.png'));
     assert.ok(values.includes('[bg-main]2026.jpg'), 'les fonds restent proposés');
     assert.equal(
-      (await library.listBackgrounds(skin)).some((b) => b.value.includes('[popup]')),
+      (await library.listBackgrounds(skin, 'screen', 'Modern')).some((b) =>
+        b.value.includes('[popup]'),
+      ),
       false,
       'pas dans la liste des fonds d’écran',
     );
@@ -197,7 +205,7 @@ describe('themeWriter', () => {
     await writeFile(path.join(dirs.workDir, 'NouvelAn', '[icon]fete.jpg'), 'x');
     const skin = library.findSkin(theme('NouvelAn'), '2026');
     assert.ok(skin);
-    const values = (await library.listBackgrounds(skin, 'icon')).map((b) => b.value);
+    const values = (await library.listBackgrounds(skin, 'icon', 'Modern')).map((b) => b.value);
     assert.ok(values.includes('[icon]fete.jpg'));
     assert.ok(values.includes('../Modern/[icon]main.png'));
     assert.equal(values.includes('[bg-main]2026.jpg'), false);
@@ -270,6 +278,29 @@ describe('themeWriter', () => {
     const folder = () => path.join(dirs.workDir, 'NouvelAn');
     const skinOf = (/** @type {string} */ name) => theme(name).skins[0];
 
+    it('fond déjà présent sous un autre nom : réutilisé, aucun fichier créé', async () => {
+      const skin = skinOf('NouvelAn');
+      const bytes = new Uint8Array(await readFile(path.join(folder(), '[bg-main]2026.jpg')));
+      const before = await readdir(folder());
+      const result = await writer.importBackground(skin, 'loading', 'Copie', bytes);
+      assert.equal(result.value, '[bg-main]2026.jpg');
+      assert.equal(result.reused, true);
+      assert.equal(result.duplicateOf, '[bg-main]2026.jpg');
+      assert.deepEqual(await readdir(folder()), before);
+    });
+
+    it('fond identique à une image d’élément : copie propre, doublon signalé', async () => {
+      // L'image d'élément est remplacée sur place quand on la réimporte : le fond ne doit
+      // pas la partager.
+      const skin = skinOf('NouvelAn');
+      const bytes = png(1024, 768);
+      await writeFile(path.join(folder(), '[main]ButtonSoloImg.png'), bytes);
+      const result = await writer.importBackground(skin, 'main', 'Solo', bytes);
+      assert.equal(result.value, '[bg-main]Solo.png');
+      assert.equal(result.reused, false);
+      assert.equal(result.duplicateOf, '[main]ButtonSoloImg.png');
+    });
+
     it('copie l’image dans le dossier du skin sans toucher au fichier du skin', async () => {
       const skin = skinOf('NouvelAn');
       const skinBefore = await readFile(skin.file, 'utf8');
@@ -281,6 +312,7 @@ describe('themeWriter', () => {
         height: 768,
         reused: false,
         replaced: false,
+        duplicateOf: null,
         warnings: [],
       });
       assert.deepEqual(
@@ -382,6 +414,7 @@ describe('themeWriter', () => {
         height: 50,
         reused: false,
         replaced: false,
+        duplicateOf: null,
       });
       assert.deepEqual(
         new Uint8Array(await readFile(path.join(folder(), '[popup-search]Dore.png'))),
@@ -398,6 +431,8 @@ describe('themeWriter', () => {
       assert.equal(quit.value, '[popup-question]Ombre.png');
       assert.equal(search.value, '[popup-search]Ombre.png');
       assert.equal(search.reused, false);
+      // Copie propre à l'élément (elle peut être remplacée seule), signalée comme identique.
+      assert.equal(search.duplicateOf, '[popup-question]Ombre.png');
     });
 
     it('réutilise un fichier de même nom au contenu identique, sans le réécrire', async () => {
@@ -413,6 +448,7 @@ describe('themeWriter', () => {
         height: 40,
         reused: true,
         replaced: false,
+        duplicateOf: null,
       });
       assert.equal((await stat(file)).mtimeMs, before);
       // Rien n'est remplacé : aucune sauvegarde.
@@ -433,6 +469,7 @@ describe('themeWriter', () => {
         height: 60,
         reused: false,
         replaced: true,
+        duplicateOf: null,
       });
       assert.deepEqual(
         new Uint8Array(await readFile(path.join(folder(), '[options]ButtonGameImg.png'))),

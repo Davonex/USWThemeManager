@@ -11,6 +11,8 @@
  * - les fins de ligne (CRLF / LF) du fichier sont conservées.
  * @module parsers/themeEdits
  */
+
+import { pathKey } from './imageUsage.js';
 import { sectionEntries } from './iniFile.js';
 
 /** @typedef {Record<string, Record<string, string>>} ThemeEdits */
@@ -43,9 +45,11 @@ const TEXT_RULES = Object.freeze({
   // Masquer : image fixe ou texte désactivé (Enabled = 0), bouton caché (Visible = 0).
   Enabled: { min: 0, max: 1 },
   Visible: { min: 0, max: 1 },
-  // Image fixe : reflet (booléen), écart du reflet (entier) et opacité (flottant 0 à 1).
+  // Image fixe ou bouton : reflet (booléen), écart du reflet (entier) ; bouton : écart quand il
+  // n'est pas sélectionné ; image fixe : opacité (flottant 0 à 1).
   Reflection: { min: 0, max: 1 },
   ReflectionSpacing: { min: 0, max: 2000 },
+  DeSelectReflectionSpacing: { min: 0, max: 2000 },
   Alpha: { min: 0, max: 1, float: true },
   // Liste de choix : largeur du fond de la zone des choix, taille des textes.
   SBGW: { min: 0, max: 2000 },
@@ -69,6 +73,8 @@ const TYPE_KEYS = new Set(['Type', 'TypeSBG']);
 const TEXTURE_TYPES = new Set(['Plain', 'Transparent', 'Colorized']);
 /** `Text` : identifiant de traduction (SING_…), ou vide pour masquer le texte d'un bouton. */
 const TEXT_ID = /^[A-Za-z0-9_]{0,64}$/;
+/** Texte d'un bouton (`MainButtonSoloText1`, `StatMainButtonExitText1`). */
+const BUTTON_TEXT_SECTION = /Button\w*Text\d+$/;
 
 /**
  * @param {string} value
@@ -115,6 +121,9 @@ export function isValidEdits(edits) {
       if (NAME_KEYS.has(key)) return NAME_PATTERN.test(value);
       if (TYPE_KEYS.has(key)) return TEXTURE_TYPES.has(value);
       if (key === 'Text') return TEXT_ID.test(value);
+      // Inherits : seulement un texte de bouton, vide pour couper l'héritage quand on le
+      // masque, ou la section remise quand on le réaffiche (buttonTextEdits, editState.js).
+      if (key === 'Inherits') return BUTTON_TEXT_SECTION.test(section) && TEXT_ID.test(value);
       const rule = TEXT_RULES[/** @type {keyof typeof TEXT_RULES} */ (key)];
       if (rule === undefined) return false;
       return 'float' in rule && rule.float
@@ -144,6 +153,18 @@ const BACKGROUND_VALUE =
 const MAX_SKIN_EDITS = 60;
 
 /**
+ * Fichier d'image acceptable dans [Textures] : dossier du skin, dossier de thème voisin ou
+ * racine des thèmes, jamais plus haut.
+ * @param {unknown} value
+ * @returns {value is string}
+ */
+export function isValidImageFile(value) {
+  return (
+    typeof value === 'string' && BACKGROUND_VALUE.test(value) && !value.split('/').includes('..', 1)
+  );
+}
+
+/**
  * Vérifie des modifications de skin : seulement des images dans [Textures] (fonds, images
  * de bouton, notes du Score et icônes).
  * @param {unknown} edits
@@ -163,10 +184,7 @@ export function isValidSkinEdits(edits) {
       ([key, value]) =>
         [BACKGROUND_TEXTURE, BUTTON_TEXTURE, RATING_TEXTURE, ICON_TEXTURE].some((rule) =>
           rule.test(key),
-        ) &&
-        typeof value === 'string' &&
-        BACKGROUND_VALUE.test(value) &&
-        !value.split('/').includes('..', 1),
+        ) && isValidImageFile(value),
     )
   );
 }
@@ -288,4 +306,35 @@ function appendSection(lines, section, keys, baseIni) {
   const added = [...remaining.values()].map(([key, value]) => `${key} = ${value}`);
   if (lines.length > 0 && lines.at(-1)?.trim() !== '') lines.push('');
   lines.push(`[${section}]`, ...copied, ...added);
+}
+
+/**
+ * Retire des sections [Textures] d'un skin les lignes qui nomment un des fichiers (image
+ * supprimée : sinon elles deviendraient des textures manquantes). Le reste du texte (fins de
+ * ligne, commentaires, autres sections) est gardé tel quel.
+ * @param {string} text  Contenu du skin.
+ * @param {ReadonlySet<string>} files  Fichiers, en `pathKey`.
+ * @returns {{ text: string, removed: string[] }}  removed : noms de texture retirés, dans
+ *   l'ordre du fichier.
+ */
+export function removeTextureFiles(text, files) {
+  // Chaque ligne garde sa fin (\r\n, \n ou \r) : le texte est recollé tel quel.
+  const lines = text.match(/[^\r\n]*(?:\r\n|\n|\r|$)/g)?.filter((line) => line !== '') ?? [];
+  const blocks = findBlocks(lines).filter((block) => block.name.toLowerCase() === 'textures');
+  /** @type {Set<number>} */
+  const drop = new Set();
+  /** @type {string[]} */
+  const removed = [];
+  for (const block of blocks) {
+    for (let index = block.header + 1; index < block.end; index++) {
+      const line = lines[index];
+      if (!isEntryLine(line)) continue;
+      const separator = line.indexOf('=');
+      if (!files.has(pathKey(line.slice(separator + 1).trim()))) continue;
+      drop.add(index);
+      removed.push(line.slice(0, separator).trim());
+    }
+  }
+  if (drop.size === 0) return { text, removed };
+  return { text: lines.filter((_, index) => !drop.has(index)).join(''), removed };
 }

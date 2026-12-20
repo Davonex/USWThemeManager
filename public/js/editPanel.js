@@ -12,7 +12,7 @@ import {
   buttonTextEdits,
   chooseTab,
   groupSetting,
-  HIDDEN_GROUP_X,
+  groupVisibleX,
   hexToIniColor,
   keepRatio,
   kindOfSelection,
@@ -24,7 +24,9 @@ import {
   visibilityKey,
 } from './editState.js';
 import { t } from './i18n.js';
+import { fileName } from './imagePickerModel.js';
 import { initTabs } from './tabs.js';
+import { splitLineBreaks } from './textLines.js';
 
 /** Styles USDX (0 à 3) → clé de traduction (mêmes clés que la typographie). */
 const STYLE_KEYS = Object.freeze(['regular', 'bold', 'outline', 'boldHighRes']);
@@ -45,6 +47,7 @@ const PICK_LABELS = Object.freeze({
   rating: 'edit.pickRating',
   avatar: 'edit.pickAvatar',
   volumeBar: 'edit.pickList',
+  area: 'edit.pickArea',
 });
 const ALPHA_PATTERN = /^\d+(\.\d{1,2})?$/;
 
@@ -59,17 +62,28 @@ const BUTTON_TYPES = Object.freeze([
 ]);
 
 /**
+ * Champ image dont on demande le choix : fond de l'écran, fond de la fenêtre, image d'un
+ * bouton / d'une image fixe / d'une liste de choix, image de la note.
+ * @typedef {object} ImageFieldRequest
+ * @property {'background' | 'dialog' | 'button' | 'rating'} target
+ * @property {string} texture  Texture du skin (« LoadingBG », « Rating_5 », « MainButtonSoloImg »).
+ * @property {string | null} file  Fichier actuel.
+ * @property {string} section  Élément sélectionné ('' pour le fond et la fenêtre).
+ */
+
+/**
  * @typedef {object} EditPanelElements
  * @property {HTMLElement} panel
- * @property {HTMLSelectElement} background  Image de fond de l'écran affiché.
+ * @property {HTMLButtonElement} background  « Choisir… » : image de fond de l'écran affiché.
  * @property {HTMLElement} backgroundTexture  Nom de la texture (« MainBG »).
- * @property {HTMLSelectElement} rating  Image de la note montrée (écran Score).
+ * @property {HTMLButtonElement} rating  « Choisir… » : image de la note montrée (écran Score).
  * @property {HTMLElement} ratingTexture  Nom de la texture (« Rating_5 »).
  * @property {HTMLElement} ratingHint
  * @property {HTMLElement} screenBackgroundField  Fond de l'écran (masqué sur « Quitter » :
  *   c'est celui du menu principal, à changer dans son onglet).
+ * @property {HTMLElement} songBackgroundHint  Lecture du Jukebox : le fond vient de la chanson.
  * @property {HTMLElement} dialogField  Fond de la fenêtre (écran « Quitter » seulement).
- * @property {HTMLSelectElement} dialog
+ * @property {HTMLButtonElement} dialog  « Choisir… » : fond de la fenêtre.
  * @property {HTMLElement} dialogHint  Quelles autres fenêtres utilisent la même image.
  * @property {HTMLElement} dialogTexture
  * @property {HTMLElement} body  Contenu du panneau, masqué quand rien n'est sélectionné.
@@ -92,7 +106,7 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLSelectElement} style
  * @property {HTMLInputElement} buttonX
  * @property {HTMLInputElement} buttonY
- * @property {HTMLSelectElement} buttonImage
+ * @property {HTMLButtonElement} buttonImage  « Choisir… » : image du bouton ou de l'image fixe.
  * @property {HTMLSelectElement} buttonType
  * @property {HTMLSelectElement} buttonColor
  * @property {HTMLSelectElement} buttonDColor
@@ -106,6 +120,7 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLInputElement} buttonFade
  * @property {HTMLInputElement} buttonReflection
  * @property {HTMLInputElement} buttonReflectionSpacing
+ * @property {HTMLInputElement} buttonDeselectReflectionSpacing  Bouton : écart non sélectionné.
  * @property {HTMLInputElement} buttonAlpha
  * @property {HTMLElement} buttonHint
  * @property {HTMLElement} buttonTextHint  « Texte d'origine inconnu ».
@@ -117,8 +132,6 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLElement} visibleBlock  Bloc « Affichage » (masquer / afficher).
  * @property {HTMLInputElement} visible
  * @property {HTMLElement} visibleHint
- * @property {HTMLElement} groupHideField  « Masquer ce groupe » (groupe sélectionné).
- * @property {HTMLInputElement} groupHide
  * @property {HTMLElement} colors  Conteneur des couleurs du thème.
  * @property {HTMLElement} noColors  Message « aucune couleur propre ».
  */
@@ -128,14 +141,14 @@ const BUTTON_TYPES = Object.freeze([
  * @property {(section: string | null) => void} onSelect
  * @property {(section: string, key: string, value: string) => void} onTextChange
  * @property {(name: string, value: string) => void} onColorChange  value : « R G B ».
- * @property {(texture: string, file: string) => void} onBackgroundChange
- * @property {(section: string, kind: import('./editState.js').ImageKind, file: string) => void}
- *   onButtonImage  Nouvelle image d'un bouton, d'une image fixe ou d'une liste de choix.
+ * @property {(field: ImageFieldRequest) => void} onPickImage  « Choisir… » d'un champ image :
+ *   ouvrir la fenêtre « Images du thème ».
+ * @property {(texture: string, file: string) => string} imageUrl  Vignette d'un champ image.
  * @property {(section: string, key: string, value: string) => void} onButtonChange  Réglage
  *   d'un bouton (pour ce bouton seulement, pas ceux qui en héritent).
  * @property {(section: string, parent: number) => void} onGroupChange  Groupe d'un bouton du
  *   menu principal (`Parent`, 0 = aucun).
- * @property {(edits: { section: string, key: 'Text' | 'Enabled', value: string }[]) => void}
+ * @property {(edits: import('./editState.js').ButtonTextEdit[]) => void}
  *   onButtonTexts  Textes d'un bouton masqués ou réaffichés (buttonTextEdits).
  * @property {(font: number, from: number | null) => void} onFontApply  Changer la police de
  *   tous les textes du thème (from : seulement ceux de cette police, null : tous).
@@ -274,8 +287,9 @@ export function createEditPanel(el, callbacks) {
   /** Noms des couleurs affichées : la liste n'est reconstruite que s'ils changent. */
   let colorNames = '';
 
-  /** Textures modifiées par chaque liste (« MainBG », « interface_dialog_background »). */
-  const textureOf = new Map();
+  /** Champ image affiché par chaque bouton « Choisir… » (null : champ inactif). */
+  /** @type {Map<HTMLButtonElement, ImageFieldRequest | null>} */
+  const fieldOf = new Map();
   /** Bouton ou image fixe sélectionné (null : la sélection est un texte ou l'écran). */
   /** @type {EditablePreview | null} */
   let shownButton = null;
@@ -337,11 +351,6 @@ export function createEditPanel(el, callbacks) {
     }
   }
 
-  el.buttonImage.addEventListener('change', () => {
-    if (shownButton && el.buttonImage.value) {
-      callbacks.onButtonImage(shownButton.section, shownButton.kind, el.buttonImage.value);
-    }
-  });
   for (const [control, key] of /** @type {const} */ ([
     [el.buttonType, 'Type'],
     [el.buttonColor, 'Color'],
@@ -405,14 +414,6 @@ export function createEditPanel(el, callbacks) {
   el.buttonGroup.addEventListener('change', () => {
     if (shownButton) callbacks.onGroupChange(shownButton.section, Number(el.buttonGroup.value));
   });
-  // Masquer un groupe : le sortir de l'écran ; le réafficher : X du thème (ou de sa base).
-  el.groupHide.addEventListener('change', () => {
-    const setting = shownButton
-      ? groupSetting(shownGroups, shownButton.section, shownButton.kind, 0)
-      : null;
-    if (setting?.kind !== 'group') return;
-    changeButton('X', String(el.groupHide.checked ? HIDDEN_GROUP_X : setting.group.restoreX));
-  });
   el.buttonReflection.addEventListener('change', () => {
     if (shownButton) {
       callbacks.onButtonChange(
@@ -422,18 +423,22 @@ export function createEditPanel(el, callbacks) {
       );
     }
   });
-  el.buttonReflectionSpacing.addEventListener('input', () => {
-    const value = Number(el.buttonReflectionSpacing.value);
-    const isValid =
-      el.buttonReflectionSpacing.value !== '' &&
-      Number.isInteger(value) &&
-      value >= 0 &&
-      value <= MAX_REFLECTION_SPACING;
-    el.buttonReflectionSpacing.classList.toggle('is-invalid', !isValid);
-    if (isValid && shownButton) {
-      changeButton('ReflectionSpacing', String(value));
-    }
-  });
+  // Écarts du reflet (entiers de 0 à 2000) : sélectionné, et bouton non sélectionné.
+  for (const [input, key] of /** @type {const} */ ([
+    [el.buttonReflectionSpacing, 'ReflectionSpacing'],
+    [el.buttonDeselectReflectionSpacing, 'DeSelectReflectionSpacing'],
+  ])) {
+    input.addEventListener('input', () => {
+      const value = Number(input.value);
+      const isValid =
+        input.value !== '' &&
+        Number.isInteger(value) &&
+        value >= 0 &&
+        value <= MAX_REFLECTION_SPACING;
+      input.classList.toggle('is-invalid', !isValid);
+      if (isValid && shownButton) changeButton(key, String(value));
+    });
+  }
   el.buttonAlpha.addEventListener('input', () => {
     const value = Number(el.buttonAlpha.value);
     const isValid =
@@ -468,6 +473,11 @@ export function createEditPanel(el, callbacks) {
   });
   el.element.addEventListener('change', () => callbacks.onSelect(el.element.value || null));
   el.visible.addEventListener('change', () => {
+    const group = selectedGroup();
+    if (group) {
+      changeButton('X', groupVisibleX(group, el.visible.checked));
+      return;
+    }
     const key = visibleKey();
     if (selected && key) callbacks.onVisibleChange(selected, key, el.visible.checked);
   });
@@ -479,10 +489,28 @@ export function createEditPanel(el, callbacks) {
   }
 
   /**
+   * Groupe de boutons sélectionné (menu principal), sinon null. Il se masque en sortant de
+   * l'écran (X), pas par `Visible` que le jeu ignore pour un groupe.
+   */
+  function selectedGroup() {
+    if (!selected) return null;
+    const setting = groupSetting(shownGroups, selected, kindOf(selected), 0);
+    return setting.kind === 'group' ? setting.group : null;
+  }
+
+  /**
    * Bloc « Affichage » de l'élément sélectionné. Un bouton d'un groupe ne se masque pas : le
    * jeu montre tous les boutons du groupe quand il est ouvert.
    */
   function fillVisible() {
+    const group = selectedGroup();
+    if (group) {
+      el.visibleBlock.hidden = false;
+      el.visible.checked = !group.hidden;
+      el.visible.disabled = false;
+      el.visibleHint.textContent = t('edit.visibleHintGroup');
+      return;
+    }
     const key = visibleKey();
     el.visibleBlock.hidden = key === null;
     if (!selected || key === null) return;
@@ -498,11 +526,11 @@ export function createEditPanel(el, callbacks) {
     const link = /** @type {HTMLElement} */ (event.target).closest('button[value]');
     if (link) callbacks.onSelect(/** @type {HTMLButtonElement} */ (link).value);
   });
-  // Fond, fond des fenêtres, image d'une note : texture du skin, changée comme un fond.
-  for (const select of [el.background, el.dialog, el.rating]) {
-    select.addEventListener('change', () => {
-      const texture = textureOf.get(select);
-      if (texture && select.value) callbacks.onBackgroundChange(texture, select.value);
+  // « Choisir… » : fenêtre « Images du thème » (main.js), avec le champ affiché.
+  for (const button of [el.background, el.dialog, el.rating, el.buttonImage]) {
+    button.addEventListener('click', () => {
+      const field = fieldOf.get(button);
+      if (field) callbacks.onPickImage(field);
     });
   }
   el.size.addEventListener('input', () => {
@@ -564,7 +592,10 @@ export function createEditPanel(el, callbacks) {
       }
     }
     for (const text of texts) {
-      if (text.section && !sections.has(text.section)) sections.set(text.section, text.text);
+      if (text.section && !sections.has(text.section)) {
+        // Sauts de ligne du jeu (« \n ») montrés « / » dans la liste.
+        sections.set(text.section, splitLineBreaks(text.text).join(' / '));
+      }
     }
     setOptions(el.element, [
       { value: '', label: t('edit.noElement') },
@@ -654,21 +685,20 @@ export function createEditPanel(el, callbacks) {
    * Texte : textes du bouton ; Organiser : position, tailles).
    * @param {EditablePreview | null} button
    * @param {import('./api.js').ThemePreview} preview
-   * @param {import('./api.js').BackgroundChoice[]} images
    */
-  function fillButton(button, preview, images) {
+  function fillButton(button, preview) {
     shownButton = button;
     if (!button) return;
     if (ratioBase?.section !== button.section) takeRatioBase(button);
     const isButton = button.kind === 'button';
     setValue(el.buttonX, String(button.x));
     setValue(el.buttonY, String(button.y));
-    fillImageSelect(
-      el.buttonImage,
-      document.createElement('span'),
-      { texture: button.texture, file: button.file },
-      images,
-    );
+    fillImageField(el.buttonImage, null, {
+      target: 'button',
+      texture: button.texture,
+      file: button.file,
+      section: button.section,
+    });
     setOptions(
       el.buttonType,
       BUTTON_TYPES.map(([value, key]) => ({ value, label: t(`edit.buttonTypes.${key}`) })),
@@ -683,6 +713,10 @@ export function createEditPanel(el, callbacks) {
     el.buttonFade.checked = button.fade;
     el.buttonReflection.checked = button.reflection;
     setValue(el.buttonReflectionSpacing, String(button.reflectionSpacing));
+    setValue(
+      el.buttonDeselectReflectionSpacing,
+      String(button.deselectReflectionSpacing ?? button.reflectionSpacing),
+    );
     setValue(el.buttonAlpha, String(button.alpha));
     if (button.optionText) {
       setValue(el.slideSize, String(button.optionText.size));
@@ -716,16 +750,13 @@ export function createEditPanel(el, callbacks) {
   }
 
   /**
-   * Bloc « Groupe de boutons » (menu principal seulement) : groupe du bouton, ou case
-   * « Masquer ce groupe » quand le groupe lui-même est sélectionné.
+   * Bloc « Groupe de boutons » (menu principal seulement) : groupe du bouton. Un groupe
+   * sélectionné n'a pas ce bloc : il se masque par la case « Visible » (fillVisible).
    * @param {EditablePreview} button
    */
   function fillGroup(button) {
     const setting = groupSetting(shownGroups, button.section, button.kind, button.parent ?? 0);
-    el.groupBlock.hidden = setting.kind === 'none';
-    el.groupField.hidden = setting.kind !== 'member';
-    el.groupHideField.hidden = setting.kind !== 'group';
-    if (setting.kind === 'group') el.groupHide.checked = setting.group.hidden;
+    el.groupBlock.hidden = setting.kind !== 'member';
     if (setting.kind !== 'member') return;
     setOptions(el.buttonGroup, [
       { value: '0', label: t('edit.buttonGroupNone') },
@@ -804,60 +835,38 @@ export function createEditPanel(el, callbacks) {
   }
 
   /**
-   * Liste d'images regroupées par dossier ; l'image actuelle est sélectionnée (ajoutée si elle
-   * ne suit pas la convention de nommage).
-   * @param {HTMLSelectElement} select
-   * @param {HTMLElement} label  Reçoit le nom de la texture.
-   * @param {{ texture: string, file: string | null } | null} target
-   * @param {import('./api.js').BackgroundChoice[]} choices
+   * Champ image : vignette et nom du fichier actuel ; « Choisir… » grisé sans champ.
+   * @param {HTMLButtonElement} button
+   * @param {HTMLElement | null} label  Reçoit le nom de la texture.
+   * @param {ImageFieldRequest | null} field
    */
-  function fillImageSelect(select, label, target, choices) {
-    textureOf.set(select, target?.texture ?? null);
-    select.disabled = !target;
-    label.textContent = target ? `(${target.texture})` : '';
-    if (document.activeElement === select) return;
-    const current = target?.file ?? '';
-    /** @type {Map<string, import('./api.js').BackgroundChoice[]>} */
-    const groups = new Map();
-    for (const choice of choices) {
-      groups.set(choice.folder, [...(groups.get(choice.folder) ?? []), choice]);
-    }
-    /** @type {HTMLElement[]} */
-    const children = [];
-    if (current && !choices.some((choice) => choice.value === current)) {
-      const option = document.createElement('option');
-      option.value = current;
-      option.textContent = current;
-      children.push(option);
-    }
-    for (const [folder, entries] of groups) {
-      const group = document.createElement('optgroup');
-      group.label = folder || t('edit.themesFolder');
-      for (const entry of entries) {
-        const option = document.createElement('option');
-        option.value = entry.value;
-        // Nom du fichier seul : le dossier est le titre du groupe.
-        option.textContent = entry.value.split('/').pop() ?? entry.value;
-        group.append(option);
-      }
-      children.push(group);
-    }
-    select.replaceChildren(...children);
-    select.value = current;
+  function fillImageField(button, label, field) {
+    fieldOf.set(button, field);
+    button.disabled = !field;
+    if (label) label.textContent = field ? `(${field.texture})` : '';
+    const box = button.closest('.image-field');
+    const thumb = box?.querySelector('img');
+    const name = box?.querySelector('.image-field-file');
+    if (name) name.textContent = field?.file ? fileName(field.file) : t('imagePicker.none');
+    if (!thumb) return;
+    const url = field?.file ? callbacks.imageUrl(field.texture, field.file) : '';
+    thumb.hidden = url === '';
+    // Même adresse : pas de rechargement (l'image clignoterait à chaque aperçu).
+    if (url && thumb.getAttribute('src') !== url) thumb.src = url;
   }
 
   /**
    * Image de la note montrée (écran Score) : fichier de `Rating_<n>` dans le skin.
    * @param {import('./api.js').EditablePreview | null} rating  null : autre sélection.
    * @param {import('./api.js').ThemePreview} preview
-   * @param {import('./api.js').BackgroundChoice[]} images  Images PNG du skin.
    */
-  function fillRating(rating, preview, images) {
-    fillImageSelect(
+  function fillRating(rating, preview) {
+    fillImageField(
       el.rating,
       el.ratingTexture,
-      rating ? { texture: rating.texture, file: rating.file } : null,
-      images,
+      rating
+        ? { target: 'rating', texture: rating.texture, file: rating.file, section: rating.section }
+        : null,
     );
     const index = Number(rating?.texture.replace('Rating_', ''));
     el.ratingHint.textContent = rating
@@ -964,6 +973,13 @@ export function createEditPanel(el, callbacks) {
      * @returns {boolean} true : masqué.
      */
     hideSelected() {
+      const group = selectedGroup();
+      if (group) {
+        if (group.hidden) return false;
+        el.visible.checked = false;
+        changeButton('X', groupVisibleX(group, false));
+        return true;
+      }
       const key = visibleKey();
       if (!selected || !key || el.visible.disabled || hiddenSections.has(selected)) return false;
       el.visible.checked = false;
@@ -975,23 +991,33 @@ export function createEditPanel(el, callbacks) {
      * @param {import('./api.js').ThemePreview} preview
      * @param {import('./api.js').ScenePrimitive[]} elements  Éléments de l'écran affiché.
      * @param {import('./api.js').ScreenPreview | null} screen
-     * @param {{ screen: import('./api.js').BackgroundChoice[],
-     *   popup: import('./api.js').BackgroundChoice[],
-     *   button: import('./api.js').BackgroundChoice[] }} backgrounds
      */
-    update(preview, elements, screen, backgrounds) {
+    update(preview, elements, screen) {
       lastPreview = preview;
       shownGroups = screen?.groups ?? [];
-      fillImageSelect(
+      fillImageField(
         el.background,
         el.backgroundTexture,
-        screen?.texture ? { texture: screen.texture, file: screen.file } : null,
-        backgrounds.screen,
+        screen?.texture
+          ? { target: 'background', texture: screen.texture, file: screen.file, section: '' }
+          : null,
       );
       el.dialogField.hidden = !screen?.dialog;
       if (screen?.dialog) el.dialogHint.textContent = t(`edit.dialogHint.${screen.dialog.usedBy}`);
-      el.screenBackgroundField.hidden = Boolean(screen?.dialog);
-      fillImageSelect(el.dialog, el.dialogTexture, screen?.dialog ?? null, backgrounds.popup);
+      el.screenBackgroundField.hidden = Boolean(screen?.dialog || screen?.songBackground);
+      el.songBackgroundHint.hidden = !screen?.songBackground;
+      fillImageField(
+        el.dialog,
+        el.dialogTexture,
+        screen?.dialog
+          ? {
+              target: 'dialog',
+              texture: screen.dialog.texture,
+              file: screen.dialog.file,
+              section: '',
+            }
+          : null,
+      );
       const texts = /** @type {TextPrimitive[]} */ (
         elements.filter((element) => element.kind === 'text' && element.section)
       );
@@ -1044,8 +1070,8 @@ export function createEditPanel(el, callbacks) {
       const shown = selected ? (buttonMap.get(selected) ?? null) : null;
       const rating = shown?.kind === 'rating' ? shown : null;
       // Image de la note : X, Y et taille passent par les champs du bloc « Taille / Position ».
-      fillButton(shown, preview, backgrounds.button);
-      fillRating(rating, preview, backgrounds.button);
+      fillButton(shown, preview);
+      fillRating(rating, preview);
       fillColors(preview.editableColors, Object.keys(preview.themeColors));
       fillFonts(preview.fontNames);
       showFullTexts();

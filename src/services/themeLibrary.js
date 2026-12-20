@@ -34,8 +34,9 @@ const INI_EXTENSION = '.ini';
  * Image de fond proposée dans l'éditeur.
  * @typedef {object} BackgroundChoice
  * @property {string} value  Chemin à écrire dans le skin, relatif à son dossier
- *   (« [bg-main]2026.jpg », « ../Modern/[bg-main]blue.jpg », « ../[bg-main]2026.jpg »).
- * @property {string} folder  Dossier de thème qui le contient ('' : dossier des thèmes lui-même).
+ *   (« [bg-main]2026.jpg », « ../Modern/[bg-main]blue.jpg »).
+ * @property {string} folder  Dossier de thème qui le contient.
+ * @property {'theme' | 'base'} group  Dossier du thème lui-même, ou de son BaseTheme.
  */
 
 /**
@@ -61,9 +62,12 @@ const INI_EXTENSION = '.ini';
  * @property {(theme: ThemeEntry, name: string) => SkinEntry | null} findSkin  Casse ignorée.
  * @property {(skin: SkinEntry, file: string) => Promise<string | null>} locateTexture
  *   Chemin absolu d'un fichier de texture, ou null s'il est introuvable ou hors des dossiers.
- * @property {(skin: SkinEntry, kind?: BackgroundKind) => Promise<BackgroundChoice[]>} listBackgrounds
- *   Images utilisables par le skin : son dossier d'abord, puis les autres dossiers de thèmes
- *   et la racine des dossiers de thèmes.
+ * @property {(skin: SkinEntry, kind?: BackgroundKind, baseFolder?: string) =>
+ *   Promise<BackgroundChoice[]>} listBackgrounds  Images utilisables par le skin : son dossier,
+ *   puis celui du BaseTheme (`baseFolder`, '' : aucun). Les autres thèmes ne sont pas
+ *   proposés : un thème ne doit pas dépendre d'un thème qui peut changer ou manquer.
+ * @property {(folder: string) => Promise<string[]>} themeFolders  Dossiers de thème de ce nom
+ *   (casse ignorée) : dossier de travail d'abord, puis le jeu.
  */
 
 /**
@@ -281,6 +285,23 @@ export function createThemeLibrary({ themeDirs, writableDir = null, logger = con
     checkThemes();
   }
 
+  /**
+   * Dossiers de thème d'un nom donné (casse ignorée) : dossier de travail d'abord, puis le jeu.
+   * @param {string} folder
+   * @returns {Promise<string[]>}
+   */
+  async function themeFolders(folder) {
+    /** @type {string[]} */
+    const dirs = [];
+    for (const root of themeDirs) {
+      const entry = (await listDir(root, logger)).find(
+        (item) => item.isDirectory() && item.name.toLowerCase() === folder.toLowerCase(),
+      );
+      if (entry) dirs.push(path.join(root, entry.name));
+    }
+    return dirs;
+  }
+
   return {
     load,
     ensureLoaded() {
@@ -311,14 +332,15 @@ export function createThemeLibrary({ themeDirs, writableDir = null, logger = con
       return null;
     },
 
-    async listBackgrounds(skin, kind = 'screen') {
+    async listBackgrounds(skin, kind = 'screen', baseFolder = '') {
       const pattern = BACKGROUND_FILES[kind];
       const ownFolder = path.basename(skin.dir);
       /** @type {Map<string, BackgroundChoice>} */
       const found = new Map();
-      /** @param {string} value @param {string} folder */
-      const add = (value, folder) => {
-        if (!found.has(value.toLowerCase())) found.set(value.toLowerCase(), { value, folder });
+      /** @param {string} value @param {string} folder @param {BackgroundChoice['group']} group */
+      const add = (value, folder, group) => {
+        const key = value.toLowerCase();
+        if (!found.has(key)) found.set(key, { value, folder, group });
       };
       /** @param {import('node:fs').Dirent[]} entries */
       const images = (entries) =>
@@ -327,22 +349,19 @@ export function createThemeLibrary({ themeDirs, writableDir = null, logger = con
           .map((entry) => entry.name)
           .sort((a, b) => a.localeCompare(b));
       // Dossier du skin : chemins courts, comme dans les skins d'USDX.
-      for (const file of images(await listDir(skin.dir, logger))) add(file, ownFolder);
-      for (const root of themeDirs) {
-        const entries = await listDir(root, logger);
-        const folders = entries
-          .filter((entry) => entry.isDirectory())
-          .map((entry) => entry.name)
-          .sort((a, b) => a.localeCompare(b));
-        for (const folder of folders) {
-          if (folder.toLowerCase() === ownFolder.toLowerCase()) continue;
-          for (const file of images(await listDir(path.join(root, folder), logger))) {
-            add(`../${folder}/${file}`, folder);
+      for (const file of images(await listDir(skin.dir, logger))) add(file, ownFolder, 'theme');
+      if (baseFolder && baseFolder.toLowerCase() !== ownFolder.toLowerCase()) {
+        // Dossier de travail d'abord, puis le jeu : le premier fichier trouvé gagne.
+        for (const dir of await themeFolders(baseFolder)) {
+          const name = path.basename(dir);
+          for (const file of images(await listDir(dir, logger))) {
+            add(`../${name}/${file}`, name, 'base');
           }
         }
-        for (const file of images(entries)) add(`../${file}`, '');
       }
       return [...found.values()];
     },
+
+    themeFolders,
   };
 }

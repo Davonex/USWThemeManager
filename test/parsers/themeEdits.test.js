@@ -2,7 +2,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { parseIni, readString } from '../../src/parsers/iniFile.js';
-import { applyEdits, isValidEdits, isValidSkinEdits } from '../../src/parsers/themeEdits.js';
+import {
+  applyEdits,
+  isValidEdits,
+  isValidSkinEdits,
+  removeTextureFiles,
+} from '../../src/parsers/themeEdits.js';
 
 const BASE = parseIni(
   [
@@ -103,6 +108,14 @@ describe('isValidEdits', () => {
     assert.ok(isValidEdits({ MainText1: { Size: '60', Align: '2', Font: '1', Style: '3' } }));
     assert.ok(isValidEdits({ MainText1: { Color: 'NA_Clair' } }));
     assert.ok(isValidEdits({ MainButtonSoloText1: { X: '-2000', Y: '35' } }), 'position');
+    assert.ok(isValidEdits({ StatMainButtonExitText1: { Text: '', Inherits: '' } }), 'masqué');
+    assert.ok(isValidEdits({ StatMainButtonExitText1: { Inherits: 'StatMainButtonScoresText1' } }));
+    assert.equal(
+      isValidEdits({ StatMainButtonExitText1: { Inherits: 'a b' } }),
+      false,
+      'nom invalide',
+    );
+    assert.equal(isValidEdits({ MainText1: { Inherits: '' } }), false, 'pas un texte de bouton');
     assert.ok(isValidEdits({ MainStatic1: { Enabled: '0' }, MainButtonMulti: { Visible: '1' } }));
     assert.equal(isValidEdits({ MainStatic1: { Enabled: '2' } }), false, 'booléen 0 ou 1');
     assert.ok(
@@ -164,6 +177,23 @@ describe('isValidEdits', () => {
     assert.equal(isValidEdits({ MainStatic2: { Alpha: '0.123' } }), false, 'trois décimales');
     assert.equal(isValidEdits({ MainStatic2: { ReflectionSpacing: '2001' } }), false, 'hors plage');
     assert.equal(isValidEdits({ MainStatic2: { Reflection: '2' } }), false, 'pas un booléen');
+  });
+
+  it('accepte le reflet d’un bouton, écart non sélectionné compris', () => {
+    assert.ok(
+      isValidEdits({
+        MainButtonOptions: {
+          Reflection: '1',
+          ReflectionSpacing: '15',
+          DeSelectReflectionSpacing: '280',
+        },
+      }),
+    );
+    assert.equal(
+      isValidEdits({ MainButtonOptions: { DeSelectReflectionSpacing: '-1' } }),
+      false,
+      'négatif',
+    );
   });
 
   it('refuse le reste', () => {
@@ -248,5 +278,45 @@ describe('isValidEdits — texte ajouté par le jeu', () => {
   it('refuse une composante hors de 0 à 1, ou trop de textes', () => {
     assert.equal(isValidEdits({ A: { ColR: '2' } }), false);
     assert.equal(isValidEdits({ A: { Texts: '21' } }), false);
+  });
+});
+
+describe('removeTextureFiles', () => {
+  it('retire la ligne et garde le reste', () => {
+    const text =
+      '[Skin]\r\nName = S\r\n[Textures]\r\n; fonds\r\nMainBG = [bg-main]a.jpg\r\nOldBG = old.png\r\n';
+    const result = removeTextureFiles(text, new Set(['old.png']));
+    assert.equal(
+      result.text,
+      '[Skin]\r\nName = S\r\n[Textures]\r\n; fonds\r\nMainBG = [bg-main]a.jpg\r\n',
+    );
+    assert.deepEqual(result.removed, ['OldBG']);
+  });
+
+  it('casse et barres obliques', () => {
+    const text = '[Textures]\nOld = .\\[BG-main]X.JPG\nKeep = b.png\n';
+    const result = removeTextureFiles(text, new Set(['[bg-main]x.jpg']));
+    assert.equal(result.text, '[Textures]\nKeep = b.png\n');
+    assert.deepEqual(result.removed, ['Old']);
+  });
+
+  it('plusieurs lignes, plusieurs blocs [Textures]', () => {
+    const text = '[Textures]\nA = x.png\n[Skin]\nName = S\n[textures]\nB=x.png\nC = y.png\n';
+    const result = removeTextureFiles(text, new Set(['x.png']));
+    assert.equal(result.text, '[Textures]\n[Skin]\nName = S\n[textures]\nC = y.png\n');
+    assert.deepEqual(result.removed, ['A', 'B']);
+  });
+
+  it('rien à retirer : texte identique', () => {
+    const text = '[Textures]\nA = x.png';
+    const result = removeTextureFiles(text, new Set(['z.png']));
+    assert.strictEqual(result.text, text);
+    assert.deepEqual(result.removed, []);
+  });
+
+  it('ne touche pas aux autres sections', () => {
+    const text = '[Skin]\nOld = old.png\n[Textures]\nOld = old.png\n';
+    const result = removeTextureFiles(text, new Set(['old.png']));
+    assert.equal(result.text, '[Skin]\nOld = old.png\n[Textures]\n');
   });
 });

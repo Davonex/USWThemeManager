@@ -42,10 +42,11 @@ const FADE_TEXTURE_CUT = 0.9;
  * choix (`selectSlide`), l'image est le fond de la zone des choix : texture `TexSBG`, type
  * `TypeSBG`, couleurs `SBGColor` / `SBGDColor`, largeur `SBGW` ; X et Y sont ceux de la liste.
  * @typedef {object} EditableImage
- * @property {'button' | 'static' | 'selectSlide' | 'rating' | 'avatar' | 'volumeBar'} kind  « rating » : image
+ * @property {'button' | 'static' | 'selectSlide' | 'rating' | 'avatar' | 'volumeBar' | 'area'} kind  « rating » : image
  *   de la note (écran Score) : son image Rating_<n> du skin, X, Y et sa taille ; « avatar » :
  *   avatar du joueur (écran Score), image fournie par le jeu : X, Y, W, H et Alpha seulement ;
- *   « volumeBar » : barre de volume du popup Aide, X, Y, W, H seulement.
+ *   « volumeBar » : barre de volume du popup Aide, X, Y, W, H seulement ; « area » : zone dont
+ *   le jeu ne lit que la position et la taille (pochette et barre de temps du Jukebox).
  * @property {string} section
  * @property {number} x
  * @property {number} y
@@ -59,7 +60,9 @@ const FADE_TEXTURE_CUT = 0.9;
  * @property {number} selectH
  * @property {boolean} fade
  * @property {boolean} reflection
- * @property {number} reflectionSpacing
+ * @property {number} reflectionSpacing  Bouton : écart quand il est sélectionné.
+ * @property {number} [deselectReflectionSpacing]  Bouton : écart quand il ne l'est pas
+ *   (`DeSelectReflectionSpacing`, par défaut ReflectionSpacing).
  * @property {number} alpha
  * @property {{ section: string, textId: string, enabled: boolean }[]} texts  Textes du bouton
  *   (sections) ; `enabled` false : section désactivée (`Enabled = 0`), non dessinée.
@@ -348,9 +351,10 @@ function buttonInfo(button) {
     selectW: button.selectW,
     selectH: button.selectH,
     fade: button.fade,
-    // Reflet et opacité : réglables seulement pour une image fixe (étape 2 de PLAN.md § 8 quater).
-    reflection: false,
-    reflectionSpacing: 0,
+    reflection: button.reflection,
+    reflectionSpacing: button.reflectionSpacing,
+    deselectReflectionSpacing: button.deselectReflectionSpacing,
+    // Opacité : réglable seulement pour une image fixe.
     alpha: 1,
     texts: [
       ...button.texts.flatMap((text) =>

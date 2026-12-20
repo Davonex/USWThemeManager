@@ -44,6 +44,11 @@ export const SCREEN_SECTIONS = Object.freeze({
   tournamentRounds: 'PartyTournamentRounds',
   tournamentWin: 'PartyTournamentWin',
   help: 'Main',
+  about: 'AboutMain',
+  statMain: 'StatMain',
+  statDetail: 'StatDetail',
+  jukeboxPlaylist: 'JukeboxPlaylist',
+  jukebox: 'Jukebox',
 });
 
 /** @typedef {keyof typeof SCREEN_SECTIONS} ScreenId */
@@ -87,6 +92,11 @@ export const BACKGROUND_PREFIXES = Object.freeze({
   tournamentRounds: 'bg-tournament',
   tournamentWin: 'bg-tournament',
   help: 'bg-main',
+  about: 'bg-about',
+  statMain: 'bg-stat',
+  statDetail: 'bg-stat',
+  jukeboxPlaylist: 'bg-jukebox',
+  jukebox: 'bg-jukebox',
 });
 
 /**
@@ -137,6 +147,11 @@ export const BUTTON_IMAGE_PREFIXES = Object.freeze({
   tournamentRounds: 'tournament',
   tournamentWin: 'tournament',
   help: 'popup-help',
+  about: 'about',
+  statMain: 'stat',
+  statDetail: 'stat',
+  jukeboxPlaylist: 'jukebox',
+  jukebox: 'jukebox',
 });
 
 /**
@@ -158,11 +173,28 @@ export function isScreenId(value) {
 }
 
 /**
+ * Écrans dont le jeu ne lit pas le fond dans le thème : la lecture du Jukebox (UThemes.pas
+ * n'appelle pas ThemeLoadBasic pour Jukebox ; fond de la chanson ou sa vidéo).
+ * @type {ReadonlySet<ScreenId>}
+ */
+const NO_THEME_BACKGROUND = new Set(['jukebox']);
+
+/**
+ * Le fond de cet écran vient-il du thème ?
+ * @param {ScreenId} screen
+ * @returns {boolean}
+ */
+export function hasThemeBackground(screen) {
+  return !NO_THEME_BACKGROUND.has(screen);
+}
+
+/**
  * @param {import('./sectionResolver.js').SectionResolver} resolver
  * @param {ScreenId} screen
  * @returns {ScreenBackground}
  */
 export function readScreenBackground(resolver, screen) {
+  if (!hasThemeBackground(screen)) return { texture: null, tint: [1, 1, 1], alpha: 1 };
   const list = resolver.sectionList(`${SCREEN_SECTIONS[screen]}Background`);
   return {
     texture: readInherited(list, 'Tex') || null,

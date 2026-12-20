@@ -69,9 +69,12 @@ const GAME_BUTTON_TEXT = Object.freeze({ x: 14, y: 20, font: 0, style: 0, size: 
  * noir par défaut).
  * @param {string} section  Section du bouton.
  * @param {string} text  Texte déjà traduit.
+ * @param {string} [textKey]  Clé de langue du texte, écrite dans `Text` à la création : sans
+ *   elle, le bouton aurait un texte vide dans le thème et le jeu n'ajouterait plus le sien.
+ *   Absente : `Text` n'est pas écrit (champ de recherche, vide à l'ouverture).
  * @returns {import('../menuElements.js').ThemeText}
  */
-export function gameButtonText(section, text) {
+export function gameButtonText(section, text, textKey) {
   const { x, y, font, style, size, align } = GAME_BUTTON_TEXT;
   const textSection = `${section}Text1`;
   return {
@@ -96,6 +99,7 @@ export function gameButtonText(section, text) {
         ColR: '1',
         ColG: '1',
         ColB: '1',
+        ...(textKey ? { Text: textKey } : {}),
       },
     },
   };

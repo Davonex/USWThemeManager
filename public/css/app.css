@@ -224,7 +224,8 @@ html {
 
 .screen-group {
   flex: 1;
-  padding: 0.375rem 0.5rem;
+  /* Quatre groupes (Écrans, Popups, Fête, Jukebox) sur la largeur de la colonne. */
+  padding: 0.375rem 0.125rem;
   font: inherit;
   font-size: var(--text-small);
   color: var(--coulisse);
@@ -1164,4 +1165,179 @@ html {
 .color-warnings {
   margin: 0;
   font-size: var(--text-small);
+}
+
+/* Images du thème : barre de filtres, grille de vignettes 4:3, image choisie en surbrillance.
+   Textes plus grands que dans le reste de l'interface : on y lit beaucoup de noms de fichiers. */
+.image-picker,
+.image-picker .btn,
+.image-picker .form-control {
+  font-size: var(--text-title);
+}
+
+.image-picker-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-gap);
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.image-picker-bar input[type="search"] {
+  flex: 1 1 12rem;
+  width: auto;
+}
+
+.image-picker-section + .image-picker-section {
+  margin-top: 1rem;
+}
+
+.image-picker-heading {
+  margin-bottom: 0.5rem;
+  color: var(--coulisse);
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.image-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+.image-picker-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.25rem;
+  color: var(--paroles);
+  background: none;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+}
+
+.image-picker-item:hover {
+  border-color: var(--bs-border-color);
+}
+
+.image-picker-item[aria-pressed="true"] {
+  border-color: var(--balayage);
+}
+
+.image-picker-item img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background-color: var(--rideau);
+  border-radius: var(--radius);
+}
+
+.image-picker-item span {
+  overflow: hidden;
+  font-size: var(--text-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Badges sous le nom : écrans qui utilisent l'image, inutilisée, copie d'une autre. */
+.image-picker-badges {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-body);
+  text-align: start;
+}
+
+.image-picker-badge {
+  overflow: hidden;
+  color: var(--coulisse);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.image-picker-badge-unused,
+.image-picker-badge-duplicate {
+  color: var(--bs-warning);
+}
+
+.image-picker-details {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-title);
+}
+
+.image-picker-missing h4 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: var(--text-title);
+}
+
+.image-picker-footer {
+  justify-content: flex-end;
+}
+
+.image-picker-selected {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Confirmation d'une suppression, sur toute la largeur du pied. */
+.image-picker-confirm {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-title);
+}
+
+.image-picker-confirm[hidden] {
+  display: none;
+}
+
+.image-picker-confirm span {
+  flex: 1 1 20rem;
+  color: var(--bs-warning);
+}
+
+.image-picker-footer .edit-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+/* Champ image du panneau : vignette, nom du fichier, bouton « Choisir… ». */
+.image-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.image-field-thumb {
+  flex: none;
+  width: 4rem;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background-color: var(--rideau);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--radius);
+}
+
+.image-field-file {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.image-field .btn {
+  flex: none;
 }

@@ -11,9 +11,15 @@ import { buildColorTable, toBytes } from '../parsers/colorTable.js';
 import { strayFadeWarnings } from '../parsers/drawList.js';
 import { hiddenPrimitives, revealingResolver } from '../parsers/hiddenElements.js';
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
-import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackground.js';
+import {
+  hasThemeBackground,
+  readScreenBackground,
+  SCREEN_SECTIONS,
+} from '../parsers/screenBackground.js';
+import { buildAboutScene } from '../parsers/screens/aboutScreen.js';
 import { buildErrorPopupScene, ERROR_DIALOG_SECTION } from '../parsers/screens/errorPopup.js';
 import { buildHelpPopupScene } from '../parsers/screens/helpPopup.js';
+import { buildJukeboxPlaylistScene, buildJukeboxScene } from '../parsers/screens/jukeboxScreens.js';
 import { buildLoadingScene } from '../parsers/screens/loadingScreen.js';
 import {
   buildMainScene,
@@ -40,6 +46,11 @@ import {
   SONG_MENU_MODES,
 } from '../parsers/screens/songMenuPopup.js';
 import { buildSongScene } from '../parsers/screens/songScreen.js';
+import {
+  buildStatDetailScene,
+  buildStatMainScene,
+  statDetailWarnings,
+} from '../parsers/screens/statScreens.js';
 import {
   buildTournamentOptionsScene,
   buildTournamentPlayerScene,
@@ -75,6 +86,11 @@ const SCENE_BUILDERS = Object.freeze({
   tournamentRounds: buildTournamentRoundsScene,
   tournamentWin: buildTournamentWinScene,
   options: buildOptionsScene,
+  about: buildAboutScene,
+  statMain: buildStatMainScene,
+  statDetail: buildStatDetailScene,
+  jukeboxPlaylist: buildJukeboxPlaylistScene,
+  jukebox: buildJukeboxScene,
   quit: buildQuitPopupScene,
   help: buildHelpPopupScene,
   song: buildSongScene,
@@ -100,11 +116,12 @@ const SCENE_BUILDERS = Object.freeze({
  * Bouton ou image fixe pour l'éditeur : fichier de son image dans le skin, et pour chaque
  * texte (boutons) la valeur de `Text` à remettre si on le réaffiche (celle du thème enregistré
  * ou de son BaseTheme), et `inherited` : le texte que donnerait un `Text =` vide (le jeu prend
- * la première valeur non vide de la chaîne `Inherits`) ; non vide, masquer ce texte passe par
- * `Enabled = 0`.
+ * la première valeur non vide de la chaîne `Inherits`) ; non vide, masquer ce texte coupe
+ * aussi l'héritage. `inherits` : section parente actuelle ; `restoreInherits` : celle à
+ * remettre en le réaffichant.
  * @typedef {Omit<import('../parsers/drawList.js').EditableImage, 'texts'> & {
  *   file: string | null, texts: { section: string, textId: string, enabled: boolean,
- *     restore: string, inherited: string }[] }
+ *     restore: string, inherited: string, inherits: string, restoreInherits: string }[] }
  * } EditablePreview
  */
 
@@ -128,6 +145,8 @@ const SCENE_BUILDERS = Object.freeze({
  * @property {string | null} url      URL de l'image, null si elle n'est pas dessinable.
  * @property {[number, number, number]} tint
  * @property {number} alpha
+ * @property {boolean} [songBackground]  Fond pris dans la chanson (lecture du Jukebox), jamais
+ *   dans le thème : rien à choisir.
  * @property {ScenePrimitive[] | null} elements  null : écran pas encore dessiné en détail.
  * @property {GroupPreview[]} [groups]  Menu principal : groupes de boutons (« Outils »).
  * @property {import('../parsers/screens/mainScreen.js').MainButtonChoice[]} [buttons]  Menu
@@ -180,11 +199,12 @@ export const textureUrl = (theme, skin, texture) =>
  *   enregistrées, appliquées au texte du fichier comme le ferait l'enregistrement.
  * @param {import('../parsers/themeEdits.js').ThemeEdits} [skinEdits]  Idem pour le skin
  *   (fonds dans [Textures]).
- * @param {{ rating?: unknown, players?: unknown, group?: unknown, button?: unknown, help?: import('../parsers/helpFile.js').HelpEntry | null }} [options]
+ * @param {{ rating?: unknown, players?: unknown, group?: unknown, button?: unknown, stat?: unknown, help?: import('../parsers/helpFile.js').HelpEntry | null }} [options]
  *   Écran Score : `rating` = note montrée (0 à 7, sinon la note par défaut), `players` =
  *   nombre de joueurs (1, 2, 3, 4 ou 6, sinon 1). Menu principal : `group` = groupe de
  *   boutons montré ouvert (sinon aucun), `button` = bouton montré sélectionné (prioritaire).
- *   Popup Aide : `help` = texte d'aide.
+ *   Statistiques : Détail : `stat` = type de liste (0 à 3, sinon 0). Popup Aide : `help` = texte
+ *   d'aide.
  * @returns {Promise<ThemePreview>}
  */
 export async function buildPreview(
@@ -224,6 +244,7 @@ export async function buildPreview(
     players: options.players,
     group: options.group,
     button: options.button,
+    stat: options.stat,
     help: options.help ?? null,
   };
   // Seconde construction sans rien masquer (Enabled = 0, Visible = 0) : trouve les éléments
@@ -253,6 +274,15 @@ export async function buildPreview(
     });
     return visibleX[0] ?? 0;
   };
+  /**
+   * Section parente (`Inherits`) d'un texte de bouton dans les fichiers enregistrés : masquer
+   * le texte peut couper l'héritage, réafficher le remet.
+   * @param {string} section
+   */
+  const restoreInherits = (section) =>
+    savedResolver.sectionList(section)[1]?.name ??
+    baseResolver?.sectionList(section)[1]?.name ??
+    '';
   /** @param {import('../parsers/drawList.js').EditableImage} info @returns {EditablePreview} */
   const describeEditable = (info) => ({
     ...info,
@@ -261,6 +291,8 @@ export async function buildPreview(
       ...text,
       restore: text.textId || restoreText(text.section),
       inherited: readInherited(resolver.sectionList(text.section).slice(1), 'Text'),
+      inherits: resolver.sectionList(text.section)[1]?.name ?? '',
+      restoreInherits: restoreInherits(text.section),
     })),
   });
 
@@ -290,7 +322,13 @@ export async function buildPreview(
       : null;
     // Nom du fichier tel qu'écrit dans le skin (ex. « [bg-main]2026.jpg », « ../Modern/x.jpg »).
     const file = background.texture ? textureFile(skin.skin, background.texture) : null;
-    screens[screen] = { ...background, file, url, elements };
+    screens[screen] = {
+      ...background,
+      file,
+      url,
+      elements,
+      ...(hasThemeBackground(screen) ? {} : { songBackground: true }),
+    };
   }
   screens.main.groups = mainGroups(context).map((group) => ({
     ...group,
@@ -340,7 +378,12 @@ export async function buildPreview(
     skinVersion: skin.mtimeMs,
     screens,
     scoreRatings: RATING_LEVELS.map(([, textId]) => translate(textId)),
-    warnings: uniqueWarnings([...warnings, ...resolver.warnings, ...buttonGroupWarnings(context)]),
+    warnings: uniqueWarnings([
+      ...warnings,
+      ...resolver.warnings,
+      ...buttonGroupWarnings(context),
+      ...statDetailWarnings(context),
+    ]),
   };
 }
 

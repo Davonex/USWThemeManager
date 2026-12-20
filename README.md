@@ -15,30 +15,40 @@ _The Loading screen of a theme, its “Loading…” text selected (screenshots:
 
 ## Features
 
-- **Screens**, in three tabs on the left:
-  - _Screens_: Loading, Main menu, Player names, Options, Song selection (Roulette), Singing,
-    Score;
+- **Screens**, in four tabs on the left:
+  - _Screens_: Loading, Main menu, Player names, Options, About, Statistics (home and detail,
+    with the list type to show), Song selection (Roulette), Singing, Score;
   - _Popups_: Search (J), Quit question, Error, Pause, Help (F1) and the **song menu** (M) in
     all its modes (main, song, medley, playlists, party, jukebox, add to a playlist…), with an
     option to show the screen underneath;
   - _Party_: Party options, Players / teams, Rounds, and the Tournament screens (players,
-    options, rounds, winner).
+    options, rounds, winner);
+  - _Jukebox_: playlist choice, and playback with the song list open.
 - **Preview choices** (never written): rating and number of players (1, 2, 3, 4 or 6) of the
   Score screen, number of players of the Player names screen, selected button of the Main menu
-  (a button of a group opens that group).
+  (a button of a group opens that group), list type of the Statistics detail screen (high
+  scores, singers, songs, bands).
 - **Faithful rendering**: same drawing order as the game, tinted images (`Plain`, `Transparent`,
   `Colorized`), fading buttons, reflections, select slides, texts translated from the game's
-  `languages/*.ini`, and the **game's real fonts** (`fonts.ini`, TTF/OTF and their metrics).
+  `languages/*.ini` (on several lines where they contain `\n`, like in the game), and the
+  **game's real fonts** (`fonts.ini`, TTF/OTF and their metrics).
 - **Choices**: theme, skin, **tint** (the game's 9 colors) and language of the game texts.
 - **Theme checker**: a missing image, inherited section or unknown color gives a **warning**
-  (status bar); a broken theme never crashes the tool. **Check images…** lists, skin by skin,
-  the missing images with their severity (_to fix_: used by a screen; _no effect_: used by
-  nothing).
+  (status bar); a broken theme never crashes the tool.
+- **Theme images…** (Theme menu): every image of the theme and of its base theme as
+  thumbnails, with where it is used, **unused** images and **duplicates** (same content under
+  another name), plus the missing images skin by skin (_to fix_: used by a screen; _no
+  effect_: used by nothing). Importing a background that is already in the theme reuses it
+  instead of making a copy. **Delete** removes an unused image (or all of them at once) from
+  a theme of your working folder: a copy goes to the backup folder first, and the skin lines
+  that named it are removed.
 - **Editing**, always on: click a text, button, static image or select slide in the preview (or
   pick it in the **Element** list) and change it in the right panel, in three tabs like
   draw.io:
-  - **Style**: image, display type, colors, selection effect, reflection, opacity, background of
-    the screen or of the popup window;
+  - **Style**: image, display type, colors, selection effect, reflection (for a button: spacing
+    when selected and when not), opacity, background of the screen or of the popup window.
+    **Choose…** opens the **Theme images** window: thumbnails of the theme's images and of its
+    base theme (the current screen's first), click one then OK;
   - **Text**: font, style, size, color, alignment, show or hide a button's text;
   - **Arrange**: visible or hidden, position, size, enlarged size, keep proportions, button
     group (Main menu).
@@ -74,8 +84,8 @@ _The Loading screen of a theme, its “Loading…” text selected (screenshots:
   _Settings_), with four **text sizes**.
 
 Not yet: animations and videos, the Chessboard and List song views, duets and several singers
-on the Singing screen, and the other game screens (high scores, statistics, jukebox, editor,
-options sub-screens).
+on the Singing screen, the jukebox song menu and options, and the other game screens (high
+scores, editor, options sub-screens).
 
 ## Requirements
 
@@ -119,15 +129,15 @@ game folder.
 
 - **Menus**: _File_ (New…, Open a theme…, Save, Save as…, Test in the game…, Reload themes,
   Import a font…), _Theme_ (Colors, Icons, Game fonts, Font for the whole theme — side panel,
-  the preview follows; Check images…), _Settings_ (interface language, Text size, Grid…,
+  the preview follows; Theme images…), _Settings_ (interface language, Text size, Grid…,
   About).
 
-  ![Theme menu: Colors, Icons, Game fonts, Font for the whole theme, Check images](img/menu-theme.png)
+  ![Theme menu: Colors, Icons, Game fonts, Font for the whole theme, Theme images](img/menu-theme.png)
 
 - Thin bar under the menus: **tint** and **language of the game texts** (changed without
   losing pending edits).
-- **Left**: the screens, in three tabs Screens / Popups / Party, and the preview choices of the
-  screen shown (rating, players, selected button of the main menu).
+- **Left**: the screens, in four tabs Screens / Popups / Party / Jukebox, and the preview choices
+  of the screen shown (rating, players, selected button of the main menu, statistics list).
 - **Centre**: the preview. Click an element to select it, click an empty area of the preview to
   select the **Screen**, click outside or press Esc to clear the selection.
 - **Status bar**: Element list, _Show hidden elements_, screen shown, mouse position (800×600

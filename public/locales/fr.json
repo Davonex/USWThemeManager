@@ -15,6 +15,16 @@
     "main": "Menu principal",
     "name": "Noms des joueurs",
     "options": "Options",
+    "about": "À propos",
+    "statGroup": "Statistiques",
+    "statMain": "Accueil",
+    "statDetail": "Détail",
+    "statMode": "Statistiques : {mode}",
+    "statType": "Type",
+    "statScores": "Meilleurs scores",
+    "statSingers": "Meilleurs chanteurs",
+    "statSongs": "Chansons favorites",
+    "statBands": "Artistes favoris",
     "song": "Choix des chansons",
     "search": "Fenêtre Recherche",
     "sing": "Chant",
@@ -38,6 +48,10 @@
     "partyPlayer": "Joueurs / équipes",
     "partyRounds": "Manches",
     "tournamentGroup": "Tournoi",
+    "groupJukebox": "Jukebox",
+    "jukeboxPlaylist": "Choix de la playlist",
+    "jukebox": "Lecture (liste ouverte)",
+    "jukeboxMode": "Jukebox : {mode}",
     "tournamentPlayer": "Joueurs",
     "tournamentOptions": "Options",
     "tournamentRounds": "Manches",
@@ -94,9 +108,13 @@
     "FONT_NOT_FOUND": "Police introuvable.",
     "INVALID_NAME": "Nom refusé : lettres, chiffres, espaces, - et _ seulement (40 caractères au plus).",
     "INVALID_COLORS": "Ces couleurs ne peuvent pas être enregistrées.",
-    "COLOR_SET_NOT_FOUND": "Ce jeu de couleurs n’existe plus."
+    "COLOR_SET_NOT_FOUND": "Ce jeu de couleurs n’existe plus.",
+    "IMAGE_NOT_FOUND": "Cette image n’est plus dans le dossier du thème : {file}.",
+    "IMAGE_IN_USE": "Cette image est utilisée par le thème : {file}. Seules les images inutilisées peuvent être supprimées.",
+    "IMAGE_USED_BY_OTHER_THEME": "Rien n’a été supprimé : un autre thème utilise cette image ({themes})."
   },
   "warnings": {
+    "EMPTY_STAT_LIST": "Aucune section [StatDetailTextList1] : le jeu plante à l’ouverture du détail des statistiques. Ajoutez les lignes de la liste (StatDetailTextList1, 2…).",
     "INHERITED_SECTION_NOT_FOUND": "La section [{section}] hérite de [{parent}], introuvable.",
     "INVALID_COLOR": "La couleur {color} a une valeur invalide : « {value} » (attendu « R V B », de 0 à 255).",
     "THEME_VERSION_UNSUPPORTED": "Thème ignoré par USDX : US_Version vaut « {version} » au lieu de « USD 110 ».",
@@ -159,7 +177,7 @@
     "fonts": "Polices du jeu…",
     "fontApply": "Police de tout le thème…",
     "grid": "Grille…",
-    "imageCheck": "Vérifier les images…"
+    "themeImages": "Images du thème…"
   },
   "about": {
     "description": "Aperçu des thèmes d’UltraStar Deluxe.",
@@ -211,12 +229,12 @@
     "otherColors": "Autres couleurs ({n})",
     "backgroundTitle": "Fond",
     "backgroundOf": "Image de cet écran",
+    "songBackground": "Pas de fond dans le thème : le jeu montre le fond ou la vidéo de la chanson.",
     "ratingTitle": "Image de la note",
     "avatarHint": "Dans le jeu, c'est l'avatar du joueur : le thème ne règle que sa position, sa taille et son opacité.",
     "ratingSizeHint": "Le jeu dessine toujours l'image de la note carrée, centrée dans sa zone : la taille règle sa largeur et sa hauteur.",
     "ratingImage": "Image",
     "ratingHint": "Image affichée pour la note « {rating} ». Choisissez une autre note dans la liste à gauche pour changer son image.",
-    "themesFolder": "Dossier des thèmes",
     "dialogOf": "Fond de la fenêtre",
     "dialogHint": {
       "question": "Aussi utilisé (avec ce skin) par les fenêtres d'erreur et de nouvel utilisateur. La Recherche et le menu des chansons ont leurs propres images.",
@@ -255,6 +273,8 @@
     "buttonFade": "Effet de sélection (dégradé)",
     "buttonReflection": "Reflet",
     "buttonReflectionSpacing": "Écart du reflet",
+    "buttonDeselectReflectionSpacing": "Écart non sélectionné",
+    "buttonReflectionHint": "Reflet sous le bouton. Écart non sélectionné : une grande valeur (ex. 280) le sort de l’écran, et seul le bouton sélectionné montre son reflet.",
     "buttonAlpha": "Opacité",
     "buttonNoImage": "(aucune image)",
     "buttonHint": "Image du skin « {texture} ». Ces réglages ne concernent que cet élément.",
@@ -269,6 +289,7 @@
     "slideColor": "Couleur du choix",
     "slideFontHint": "La police n'est pas réglable : le jeu écrit toujours les listes en police 0 (la première de fonts.ini), style normal. Taille et couleur s'appliquent au choix affiché ; la taille vaut aussi pour le libellé.",
     "pickList": "(liste)",
+    "pickArea": "(zone)",
     "selectSlideHint": "Pour une liste, ces réglages portent sur le fond de sa zone des choix (TexSBG, SBGColor, SBGW) ; X et Y déplacent toute la liste.",
     "pickButton": "(bouton)",
     "screenElement": "Écran — fond et polices",
@@ -281,8 +302,6 @@
     "buttonGroup": "Groupe",
     "buttonGroupNone": "Aucun (toujours visible)",
     "buttonGroupHint": "Un bouton d’un groupe reste caché tant que le groupe n’est pas sélectionné dans le jeu. Son action ne change pas : elle dépend de son rang dans l’écran.",
-    "groupHide": "Masquer ce groupe",
-    "groupHideHint": "Le jeu ignore Visible pour un groupe : il est sorti de l’écran (X = -1000). Ses boutons restent accessibles au clavier : sortez-les d’abord du groupe (Groupe : Aucun).",
     "tabs": {
       "style": "Style",
       "text": "Texte",
@@ -294,6 +313,7 @@
     "groupVisible": "Affichage",
     "visible": "Visible",
     "visibleHintVisible": "Décoché : le bouton est caché dans le jeu (Visible = 0), pour ce bouton seulement. Rien n’est supprimé : recochez pour le réafficher. Touche Suppr : masquer.",
+    "visibleHintGroup": "Décoché : le groupe est sorti de l’écran (X = -1000), car le jeu ignore Visible pour un groupe. Recoché : il reprend le X du thème enregistré. Ses boutons restent accessibles au clavier : sortez-les d’abord du groupe (Groupe : Aucun). Touche Suppr : masquer.",
     "visibleHintEnabled": "Décoché : l’élément est désactivé dans le jeu (Enabled = 0). Rien n’est supprimé : recochez pour le réafficher. Touche Suppr : masquer.",
     "visibleGroupHint": "Un bouton d’un groupe ne peut pas être caché : le jeu montre tous les boutons du groupe quand il s’ouvre. Sortez-le d’abord du groupe.",
     "showHidden": "Montrer les éléments masqués",
@@ -314,7 +334,8 @@
     "warnings": {
       "NOT_4_3": "L'image fait {width}×{height} : pas en 4:3, elle sera déformée.",
       "TOO_SMALL": "L'image fait {width}×{height} : plus petite que 800×600, elle peut paraître floue."
-    }
+    },
+    "duplicate": "Cette image est déjà dans le thème : {file}. Elle est utilisée telle quelle, sans nouvelle copie."
   },
   "buttonImageImport": {
     "title": "Importer une image de bouton",
@@ -322,7 +343,8 @@
     "help": "L'image PNG est copiée dans le dossier du skin, puis utilisée par cet élément seulement. La transparence est conservée. Une image du même nom est remplacée ; l'ancienne est sauvegardée.",
     "done": "Image « {file} » importée pour {section}. Clique sur Enregistrer pour écrire la modification.",
     "reused": "Image « {file} » déjà présente dans le dossier du skin : elle est réutilisée pour {section}. Clique sur Enregistrer pour écrire la modification.",
-    "replaced": "Image « {file} » remplacée pour {section} (ancienne version sauvegardée). Clique sur Enregistrer pour écrire la modification."
+    "replaced": "Image « {file} » remplacée pour {section} (ancienne version sauvegardée). Clique sur Enregistrer pour écrire la modification.",
+    "identical": "Image identique à {file} (doublon)."
   },
   "fonts": {
     "importOpen": "Importer une police…",
@@ -437,13 +459,51 @@
     "harmless": "sans effet"
   },
   "imageCheck": {
-    "title": "Images du thème",
-    "hint": "Version enregistrée du thème.",
     "fix": "À corriger ({n}) : le jeu n'affichera pas ces images",
     "harmless": "Sans effet ({n}) : rien ne les utilise",
     "allFound": "Toutes les images sont trouvées.",
     "undeclared": "absente du skin",
     "skin": "Skin {name}"
+  },
+  "imagePicker": {
+    "title": "Images du thème",
+    "choose": "Choisir…",
+    "thisScreen": "Cet écran",
+    "all": "Toutes les images",
+    "search": "Rechercher",
+    "groups": {
+      "theme": "Ce thème ({name})",
+      "base": "{name} (thème de base)",
+      "other": "Autres thèmes (à éviter)"
+    },
+    "import": "Importer…",
+    "ok": "OK",
+    "cancel": "Annuler",
+    "none": "Aucune image",
+    "empty": "Aucune image ne correspond.",
+    "hint": "Cliquez sur une image, puis OK. Double-clic : la choisir tout de suite.",
+    "close": "Fermer",
+    "loading": "Lecture des images du thème…",
+    "missing": "Images manquantes",
+    "manageHint": "Cliquez sur une image pour voir où elle est utilisée.",
+    "usedBy": "Utilisée par : {where}",
+    "declaredOnly": "Nommée par {textures} dans le skin, mais rien ne l’affiche",
+    "filters": {
+      "all": "Toutes",
+      "unused": "Inutilisées",
+      "duplicates": "Doublons"
+    },
+    "badges": {
+      "unused": "Inutilisée",
+      "duplicate": "Copie de {name}"
+    },
+    "delete": "Supprimer",
+    "deleteAll": "Supprimer les inutilisées ({n})",
+    "deleteOne": "Supprimer {name} ? Une copie est gardée dans le dossier de sauvegarde.",
+    "deleteMany": "Supprimer {n} images ? Une copie de chacune est gardée dans le dossier de sauvegarde.",
+    "deleteReadOnly": "Les images d’un thème du jeu ne peuvent pas être supprimées.",
+    "deleteUnsaved": "Enregistrez ou abandonnez d’abord vos modifications.",
+    "deleted": "{n} image(s) supprimée(s) ; une copie est dans le dossier de sauvegarde."
   },
   "gameScreens": {
     "all": "Tous les écrans",

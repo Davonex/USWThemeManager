@@ -15,31 +15,43 @@ _L'écran Chargement d'un thème, son texte « Chargement… » sélectionné._
 
 ## Fonctionnalités
 
-- **Écrans**, en trois onglets à gauche :
-  - _Écrans_ : Chargement, Menu principal, Noms des joueurs, Options, Choix des chansons
-    (Roulette), Chant, Score ;
+- **Écrans**, en quatre onglets à gauche :
+  - _Écrans_ : Chargement, Menu principal, Noms des joueurs, Options, À propos, Statistiques
+    (accueil et détail, avec le type de liste affiché), Choix des chansons (Roulette), Chant,
+    Score ;
   - _Popups_ : Recherche (J), question Quitter, Erreur, Pause, Aide (F1) et le **menu de la
     chanson** (M) dans tous ses modes (principal, chanson, medley, playlists, fête, jukebox,
     ajouter à une playlist…), avec une case pour afficher l'écran dessous ;
   - _Fête_ : Options de la fête, Joueurs / équipes, Manches, et les écrans du Tournoi (joueurs,
-    options, manches, vainqueur).
+    options, manches, vainqueur) ;
+  - _Jukebox_ : choix de la playlist, et lecture avec la liste des chansons ouverte.
 - **Choix d'aperçu** (jamais écrits) : note et nombre de joueurs (1, 2, 3, 4 ou 6) de l'écran
   Score, nombre de joueurs de l'écran Noms des joueurs, bouton sélectionné du menu principal
-  (un bouton d'un groupe ouvre ce groupe).
+  (un bouton d'un groupe ouvre ce groupe), type de liste de l'écran Statistiques (meilleurs
+  scores, chanteurs, chansons, groupes).
 - **Rendu fidèle** : même ordre de dessin que le jeu, images teintées (`Plain`, `Transparent`,
   `Colorized`), boutons « fondus », reflets, listes de choix, textes traduits depuis les
-  `languages/*.ini` du jeu, et **vraies polices du jeu** (`fonts.ini`, fichiers TTF/OTF et leurs
+  `languages/*.ini` du jeu (sur plusieurs lignes quand ils contiennent `\n`, comme dans le jeu),
+  et **vraies polices du jeu** (`fonts.ini`, fichiers TTF/OTF et leurs
   métriques).
 - **Choix** : thème, skin, **teinte** (les 9 couleurs du jeu) et langue des textes du jeu.
 - **Vérificateur de thème** : une image introuvable, une section héritée absente ou une couleur
   inconnue donne un **avertissement** (barre d'état) ; un thème abîmé ne fait jamais planter
-  l'outil. **Vérifier les images…** liste, skin par skin, les images manquantes avec leur
-  gravité (_à corriger_ : utilisée par un écran ; _sans effet_ : rien ne l'utilise).
+  l'outil.
+- **Images du thème…** (menu Thème) : toutes les images du thème et de son thème de base en
+  vignettes, avec l'endroit où elles servent, les images **inutilisées** et les **doublons**
+  (même contenu sous un autre nom), et les images manquantes skin par skin (_à corriger_ :
+  utilisée par un écran ; _sans effet_ : rien ne l'utilise). Importer un fond déjà présent dans
+  le thème le réutilise au lieu d'en faire une copie. **Supprimer** retire une image inutilisée
+  (ou toutes d'un coup) d'un thème du dossier de travail : une copie part d'abord dans le
+  dossier de sauvegarde, et les lignes du skin qui la nommaient sont retirées.
 - **Édition**, toujours active : on clique un texte, un bouton, une image fixe ou une liste de
   choix dans l'aperçu (ou on le choisit dans la liste **Élément**) et on le règle dans le
   panneau de droite, en trois onglets comme draw.io :
-  - **Style** : image, affichage, couleurs, effet de sélection, reflet, opacité, fond de l'écran
-    ou de la fenêtre ;
+  - **Style** : image, affichage, couleurs, effet de sélection, reflet (pour un bouton : écart
+    sélectionné et non sélectionné), opacité, fond de l'écran ou de la fenêtre. **Choisir…**
+    ouvre la fenêtre **Images du thème** : vignettes des images du thème et de son thème de
+    base (celles de l'écran affiché d'abord), clic sur une image puis OK ;
   - **Texte** : police, style, taille, couleur, alignement, afficher ou masquer le texte d'un
     bouton ;
   - **Organiser** : visible ou masqué, position, taille, taille agrandie, conserver les
@@ -78,8 +90,8 @@ _L'écran Chargement d'un thème, son texte « Chargement… » sélectionné._
   _Paramètres_), avec quatre **tailles de texte**.
 
 Pas encore : animations et vidéos, affichages Échiquier et Liste des chansons, duos et
-plusieurs chanteurs sur l'écran Chant, et les autres écrans du jeu (meilleurs scores,
-statistiques, jukebox, éditeur, sous-écrans d'options).
+plusieurs chanteurs sur l'écran Chant, le menu des chansons et les options du jukebox, et les
+autres écrans du jeu (meilleurs scores, éditeur, sous-écrans d'options).
 
 ## Prérequis
 
@@ -123,15 +135,16 @@ possible que si `FONTS_DIR` est en dehors du dossier du jeu.
 
 - **Menus** : _Fichier_ (Nouveau…, Ouvrir un thème…, Enregistrer, Enregistrer sous…, Tester
   dans le jeu…, Relire les thèmes, Importer une police…), _Thème_ (Couleurs, Icônes, Polices du
-  jeu, Police de tout le thème — panneau latéral, l'aperçu suit les réglages ; Vérifier les
-  images…), _Paramètres_ (langue de l'interface, Taille du texte, Grille…, À propos).
+  jeu, Police de tout le thème — panneau latéral, l'aperçu suit les réglages ; Images du
+  thème…), _Paramètres_ (langue de l'interface, Taille du texte, Grille…, À propos).
 
-  ![Menu Thème : Couleurs, Icônes, Polices du jeu, Police de tout le thème, Vérifier les images](img/menu-theme.png)
+  ![Menu Thème : Couleurs, Icônes, Polices du jeu, Police de tout le thème, Images du thème](img/menu-theme.png)
 
 - Barre fine sous les menus : **teinte** et **langue des textes du jeu** (changées sans perdre
   les modifications en attente).
-- **À gauche** : les écrans, en trois onglets Écrans / Popups / Fête, et les choix d'aperçu de
-  l'écran affiché (note, joueurs, bouton sélectionné du menu principal).
+- **À gauche** : les écrans, en quatre onglets Écrans / Popups / Fête / Jukebox, et les choix
+  d'aperçu de l'écran affiché (note, joueurs, bouton sélectionné du menu principal, liste des
+  statistiques).
 - **Au centre** : l'aperçu. Un clic sur un élément le sélectionne, un clic dans le vide de
   l'aperçu sélectionne l'**Écran**, un clic autour ou Échap vide la sélection.
 - **Barre d'état** : liste Élément, _Montrer les éléments masqués_, écran affiché, position de
