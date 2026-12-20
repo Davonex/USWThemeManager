@@ -71,6 +71,8 @@ const TYPE_KEYS = new Set(['Type', 'TypeSBG']);
 const TEXTURE_TYPES = new Set(['Plain', 'Transparent', 'Colorized']);
 /** `Text` : identifiant de traduction (SING_…), ou vide pour masquer le texte d'un bouton. */
 const TEXT_ID = /^[A-Za-z0-9_]{0,64}$/;
+/** Texte d'un bouton (`MainButtonSoloText1`, `StatMainButtonExitText1`). */
+const BUTTON_TEXT_SECTION = /Button\w*Text\d+$/;
 
 /**
  * @param {string} value
@@ -117,6 +119,9 @@ export function isValidEdits(edits) {
       if (NAME_KEYS.has(key)) return NAME_PATTERN.test(value);
       if (TYPE_KEYS.has(key)) return TEXTURE_TYPES.has(value);
       if (key === 'Text') return TEXT_ID.test(value);
+      // Inherits : seulement un texte de bouton, vide pour couper l'héritage quand on le
+      // masque, ou la section remise quand on le réaffiche (buttonTextEdits, editState.js).
+      if (key === 'Inherits') return BUTTON_TEXT_SECTION.test(section) && TEXT_ID.test(value);
       const rule = TEXT_RULES[/** @type {keyof typeof TEXT_RULES} */ (key)];
       if (rule === undefined) return false;
       return 'float' in rule && rule.float

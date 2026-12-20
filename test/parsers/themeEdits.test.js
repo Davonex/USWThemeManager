@@ -103,6 +103,14 @@ describe('isValidEdits', () => {
     assert.ok(isValidEdits({ MainText1: { Size: '60', Align: '2', Font: '1', Style: '3' } }));
     assert.ok(isValidEdits({ MainText1: { Color: 'NA_Clair' } }));
     assert.ok(isValidEdits({ MainButtonSoloText1: { X: '-2000', Y: '35' } }), 'position');
+    assert.ok(isValidEdits({ StatMainButtonExitText1: { Text: '', Inherits: '' } }), 'masqué');
+    assert.ok(isValidEdits({ StatMainButtonExitText1: { Inherits: 'StatMainButtonScoresText1' } }));
+    assert.equal(
+      isValidEdits({ StatMainButtonExitText1: { Inherits: 'a b' } }),
+      false,
+      'nom invalide',
+    );
+    assert.equal(isValidEdits({ MainText1: { Inherits: '' } }), false, 'pas un texte de bouton');
     assert.ok(isValidEdits({ MainStatic1: { Enabled: '0' }, MainButtonMulti: { Visible: '1' } }));
     assert.equal(isValidEdits({ MainStatic1: { Enabled: '2' } }), false, 'booléen 0 ou 1');
     assert.ok(

@@ -188,6 +188,9 @@ export const getHealth = () => getJson('/health');
  * @property {boolean} enabled  false : section désactivée (`Enabled = 0`), texte masqué.
  * @property {string} restore  Valeur de `Text` à remettre pour le réafficher.
  * @property {string} inherited  Texte que donnerait un `Text =` vide (chaîne `Inherits`).
+ * @property {string} inherits  Section parente actuelle (`Inherits`, vide : aucune).
+ * @property {string} restoreInherits  Section parente du thème enregistré, ou de son BaseTheme,
+ *   à remettre pour le réafficher.
  */
 
 /**

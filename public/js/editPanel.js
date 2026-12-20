@@ -137,7 +137,7 @@ const BUTTON_TYPES = Object.freeze([
  *   d'un bouton (pour ce bouton seulement, pas ceux qui en héritent).
  * @property {(section: string, parent: number) => void} onGroupChange  Groupe d'un bouton du
  *   menu principal (`Parent`, 0 = aucun).
- * @property {(edits: { section: string, key: 'Text' | 'Enabled', value: string }[]) => void}
+ * @property {(edits: import('./editState.js').ButtonTextEdit[]) => void}
  *   onButtonTexts  Textes d'un bouton masqués ou réaffichés (buttonTextEdits).
  * @property {(font: number, from: number | null) => void} onFontApply  Changer la police de
  *   tous les textes du thème (from : seulement ceux de cette police, null : tous).

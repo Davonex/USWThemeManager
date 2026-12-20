@@ -128,6 +128,18 @@ describe('buildPreview', () => {
       button?.editable?.texts.map((/** @type {any} */ t) => [t.section, t.enabled, t.inherited]),
       [['MainButtonMultiText1', true, 'SING_SING']],
     );
+    // Masqué en coupant l'héritage : Inherits à remettre en le réaffichant.
+    const cut = await main({ MainButtonMultiText1: { Text: '', Inherits: '' } });
+    const cutButton = cut.find((/** @type {any} */ p) => p.editable?.section === 'MainButtonMulti');
+    assert.deepEqual(
+      cutButton?.editable?.texts.map((/** @type {any} */ t) => [
+        t.textId,
+        t.inherited,
+        t.inherits,
+        t.restoreInherits,
+      ]),
+      [['', '', '', 'MainButtonSoloText1']],
+    );
   });
 
   it('menu principal : groupe ouvert (options.group) et groupes de l’écran', async () => {

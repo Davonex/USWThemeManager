@@ -353,17 +353,19 @@ export const showsButtonText = (texts) => texts.some((text) => text.enabled && t
 
 /**
  * Modifications qui masquent ou réaffichent les textes d'un bouton (« Afficher le texte »).
- * Masquer : `Text =` vide, sauf si la chaîne `Inherits` donnerait alors un autre texte (le jeu
- * prend la première valeur non vide) : `Enabled = 0`, et le jeu ne charge plus ce texte. Pas
- * `Enabled = 0` partout : dans l'écran Options, un bouton sans texte reçoit la description du
- * jeu (AddButtonChecked). Réafficher : `Enabled = 1` et la valeur de `Text` d'origine.
+ * Masquer : `Text =` vide. Si la chaîne `Inherits` donnait alors un autre texte (le jeu prend
+ * la première valeur non vide), elle est coupée aussi (`Inherits =` vide). Jamais
+ * `Enabled = 0` : un bouton sans aucun texte reçoit celui du jeu dans les écrans Options
+ * (AddButtonChecked), Statistiques (AddButtonText)… alors qu'un texte vide n'affiche rien.
+ * Réafficher : `Enabled = 1` (section désactivée avant cette règle), la valeur de `Text` et
+ * le `Inherits` d'origine.
  * @param {import('./api.js').ButtonTextPreview[]} texts
  * @param {boolean} show
- * @returns {{ section: string, key: 'Text' | 'Enabled', value: string }[]}
+ * @returns {ButtonTextEdit[]}
  */
 export function buttonTextEdits(texts, show) {
   return texts.flatMap((text) => {
-    /** @type {{ section: string, key: 'Text' | 'Enabled', value: string }[]} */
+    /** @type {ButtonTextEdit[]} */
     const edits = [];
     const { section } = text;
     if (show) {
@@ -371,16 +373,18 @@ export function buttonTextEdits(texts, show) {
       if ((!text.enabled || text.textId === '') && text.restore) {
         edits.push({ section, key: 'Text', value: text.restore });
       }
-    } else if (text.enabled) {
-      edits.push(
-        text.inherited
-          ? { section, key: 'Enabled', value: '0' }
-          : { section, key: 'Text', value: '' },
-      );
+      if (text.restoreInherits && text.inherits !== text.restoreInherits) {
+        edits.push({ section, key: 'Inherits', value: text.restoreInherits });
+      }
+    } else if (text.enabled && text.textId !== '') {
+      edits.push({ section, key: 'Text', value: '' });
+      if (text.inherited) edits.push({ section, key: 'Inherits', value: '' });
     }
     return edits;
   });
 }
+
+/** @typedef {{ section: string, key: 'Text' | 'Enabled' | 'Inherits', value: string }} ButtonTextEdit */
 
 /** Sections que le jeu lit par numéro et peut désactiver (`Enabled = 0`). */
 const NUMBERED_SECTION = /(?:Static|Text)\d+$/i;

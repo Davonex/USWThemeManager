@@ -433,10 +433,11 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   dans `[<Bouton>Text1]`. Mais le jeu prend la **première valeur non vide** de la chaîne
   `Inherits` (TTheme.ReadString) : si un `Text =` vide laissait passer le texte d'une section
   parente (ex. `[MainButtonEditorText1]` hérite de `[MainButtonStatsText1]`, « Statistiques »),
-  l'outil écrit `Enabled = 0` sur la section du texte (le jeu ne charge pas un texte de bouton
-  désactivé). Pas `Enabled = 0` ni `Texts = 0` partout : dans l'écran Options, un bouton sans
-  texte reçoit la description du jeu (AddButtonChecked). Réafficher : `Enabled = 1` et la
-  valeur du thème enregistré ou de son BaseTheme.
+  l'outil coupe aussi l'héritage de la section du texte (`Inherits =` vide). Jamais
+  `Enabled = 0` ni `Texts = 0` : un bouton sans aucun texte reçoit celui du jeu dans les écrans
+  Options (AddButtonChecked), Statistiques, fenêtres… (AddButtonText), alors qu'un texte vide
+  n'affiche rien. Réafficher : `Enabled = 1` (section désactivée par une ancienne version), la
+  valeur de `Text` et le `Inherits` du thème enregistré ou de son BaseTheme.
 
 ## 8 quinquies. Disposition de l'interface « à la draw.io » (190 tests)
 

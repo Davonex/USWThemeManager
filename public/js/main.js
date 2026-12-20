@@ -1290,8 +1290,8 @@ async function setButtonImage(section, kind, file) {
  */
 async function setButtonTexts(texts) {
   try {
-    // `Text` pour ce texte seulement (ceux qui en héritent la gardent) ; `Enabled` n'est pas
-    // hérité.
+    // `Text` pour ce texte seulement (ceux qui en héritent la gardent) ; `Enabled` et
+    // `Inherits` ne sont pas hérités.
     for (const { section, key, value } of texts) {
       if (key === 'Text') await addPinnedEdit(section, key, value);
       else session.set(section, key, value);
