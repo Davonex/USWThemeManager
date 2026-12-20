@@ -4,11 +4,13 @@ import { describe, it } from 'node:test';
 import {
   baseGroupOpen,
   deletableFiles,
+  duplicateCopies,
   fileName,
   formatBytes,
   imageBadges,
   manageSections,
   pickerSections,
+  renameParts,
 } from '../../public/js/imagePickerModel.js';
 
 /** @type {import('../../public/js/api.js').BackgroundChoice[]} */
@@ -289,5 +291,59 @@ describe('images à supprimer', () => {
 
   it('« toutes » sans le filtre Inutilisées : rien', () => {
     assert.deepEqual(deletableFiles({ images, selected: null, filter: 'all', query: '' }), []);
+  });
+});
+
+describe('copies d’une image (Garder celle-ci)', () => {
+  /**
+   * @param {string} value
+   * @param {string | null} duplicateOf
+   * @returns {import('../../public/js/api.js').ThemeImage}
+   */
+  const image = (value, duplicateOf = null) => ({
+    value,
+    group: value.startsWith('../') ? 'base' : 'theme',
+    folder: value.startsWith('../') ? 'Modern' : 'Champagne',
+    size: 10,
+    width: 4,
+    height: 3,
+    uses: [],
+    unusedTextures: [],
+    duplicateOf,
+  });
+  const images = [
+    image('[main]a.png'),
+    image('[main]b.png', '[main]a.png'),
+    image('[main]c.png', '[main]a.png'),
+    image('[main]seule.png', '../Modern/[main]m.png'),
+    image('../Modern/[main]m.png'),
+  ];
+
+  it('l’image de référence : ses copies', () => {
+    assert.deepEqual(duplicateCopies(images, '[main]a.png'), ['[main]b.png', '[main]c.png']);
+  });
+
+  it('une copie : la référence et les autres copies', () => {
+    assert.deepEqual(duplicateCopies(images, '[main]c.png'), ['[main]a.png', '[main]b.png']);
+  });
+
+  it('copie d’une image du thème de base, ou image du thème de base : rien', () => {
+    assert.deepEqual(duplicateCopies(images, '[main]seule.png'), []);
+    assert.deepEqual(duplicateCopies(images, '../Modern/[main]m.png'), []);
+    assert.deepEqual(duplicateCopies(images, '[main]absente.png'), []);
+  });
+});
+
+describe('nom à renommer', () => {
+  it('préfixe, nom et extension', () => {
+    assert.deepEqual(renameParts('[bg-load]Fête 1.jpg'), {
+      stem: '[bg-load]Fête 1',
+      extension: '.jpg',
+      prefixEnd: 9,
+    });
+  });
+
+  it('sans préfixe', () => {
+    assert.deepEqual(renameParts('fond.PNG'), { stem: 'fond', extension: '.PNG', prefixEnd: 0 });
   });
 });

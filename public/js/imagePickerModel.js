@@ -186,3 +186,43 @@ export function deletableFiles({ images, selected, filter, query }) {
     section.items.map((item) => item.value),
   );
 }
+
+/**
+ * Copies d'une image du thème (même contenu, d'après `duplicateOf`), elle exceptée : ce que
+ * « Garder celle-ci » remplace. Les doublons d'une image du thème de base ne comptent pas :
+ * on ne fait pas pointer ce thème vers un autre dossier.
+ * @param {import('./api.js').ThemeImage[]} images
+ * @param {string} value
+ * @returns {string[]}
+ */
+export function duplicateCopies(images, value) {
+  const own = images.filter((image) => image.group === 'theme');
+  const values = new Set(own.map((image) => image.value));
+  /** Image de référence du groupe de copies. */
+  const referenceOf = (/** @type {import('./api.js').ThemeImage} */ image) =>
+    image.duplicateOf !== null && values.has(image.duplicateOf) ? image.duplicateOf : image.value;
+  const target = own.find((image) => image.value === value);
+  if (!target) return [];
+  const reference = referenceOf(target);
+  return own
+    .filter((image) => image.value !== value && referenceOf(image) === reference)
+    .map((image) => image.value);
+}
+
+/**
+ * Nom d'une image découpé pour « Renommer » : partie modifiable (préfixe compris), extension
+ * gardée, fin du préfixe de l'écran (« [bg-load] ») pour ne sélectionner que le nom.
+ * @param {string} value
+ * @returns {{ stem: string, extension: string, prefixEnd: number }}
+ */
+export function renameParts(value) {
+  const name = fileName(value);
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const close = stem.indexOf(']');
+  return {
+    stem,
+    extension: dot > 0 ? name.slice(dot) : '',
+    prefixEnd: stem.startsWith('[') && close > 0 ? close + 1 : 0,
+  };
+}

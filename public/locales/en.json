@@ -111,7 +111,12 @@
     "COLOR_SET_NOT_FOUND": "This color set no longer exists.",
     "IMAGE_NOT_FOUND": "This image is no longer in the theme folder: {file}.",
     "IMAGE_IN_USE": "This image is used by the theme: {file}. Only unused images can be deleted.",
-    "IMAGE_USED_BY_OTHER_THEME": "Not deleted: another theme uses this image ({themes})."
+    "IMAGE_USED_BY_OTHER_THEME": "Nothing was changed: another theme uses this image ({themes}).",
+    "IMAGE_NAME_TAKEN": "An image named {file} already exists in this theme.",
+    "IMAGE_NAME_UNCHANGED": "The new name is the same as the current one (case aside).",
+    "IMAGE_NO_COPY": "{file} has no copy in this theme.",
+    "INVALID_IMAGE_NAME": "Invalid name: an optional [prefix], then letters, digits, spaces, - or _ (40 characters at most); the extension does not change.",
+    "IMAGE_NAMED_BY_PATH": "A skin names {file} by an unusual path (for example ../folder/./name): fix that line by hand first."
   },
   "warnings": {
     "EMPTY_STAT_LIST": "No [StatDetailTextList1] section: the game crashes when the statistics detail opens. Add the list lines (StatDetailTextList1, 2…).",
@@ -503,7 +508,20 @@
     "deleteMany": "Delete {n} images? A copy of each is kept in the backup folder.",
     "deleteReadOnly": "Images of a game theme cannot be deleted.",
     "deleteUnsaved": "Save or discard your changes first.",
-    "deleted": "{n} image(s) deleted; a copy is in the backup folder."
+    "deleted": "{n} image(s) deleted; a copy is in the backup folder.",
+    "rename": "Rename…",
+    "renameLabel": "New name",
+    "renameOk": "Rename",
+    "keep": "Keep this one",
+    "keepHint": "The skins use this image instead of its {n} copy(ies).",
+    "keepAsk": "Keep {name}? The skins will use it instead of {copies}; the {n} copy(ies) are deleted, a copy is kept in the backup folder.",
+    "keepAndDelete": "Keep and delete the copies",
+    "keepOnly": "Keep, without deleting",
+    "actionReadOnly": "The images of a game theme cannot be changed.",
+    "actionUnsaved": "Save or discard your changes first.",
+    "renamed": "Image renamed {name}; {n} skin line(s) updated.",
+    "kept": "{n} skin line(s) now use this image; {deleted} copy(ies) deleted.",
+    "keptSpared": "{name} is kept: used by {themes}."
   },
   "gameScreens": {
     "all": "All screens",

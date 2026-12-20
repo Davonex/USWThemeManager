@@ -1,6 +1,6 @@
 // @ts-check
 import assert from 'node:assert/strict';
-import { mkdir, readFile, stat, utimes, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, beforeEach, describe, it } from 'node:test';
 import { createImageActions } from '../../src/services/imageActions.js';
@@ -20,7 +20,7 @@ const exists = (file) =>
     () => false,
   );
 
-describe('imageActions.deleteImages', () => {
+describe('imageActions', () => {
   /** @type {Awaited<ReturnType<typeof createThemeDirs>>} */
   let dirs;
   /** @type {import('../../src/services/themeLibrary.js').ThemeLibrary} */
@@ -57,6 +57,7 @@ describe('imageActions.deleteImages', () => {
     actions = createImageActions({
       library,
       themeImages: createThemeImages({ library, imageFiles }),
+      imageFiles,
       backupDir,
       now: () => new Date('2026-12-20T10:15:00.000Z'),
     });
@@ -259,6 +260,7 @@ describe('imageActions.deleteImages', () => {
     const failing = createImageActions({
       library,
       themeImages: createThemeImages({ library, imageFiles: createImageFiles() }),
+      imageFiles: createImageFiles(),
       backupDir,
       now: () => new Date('2026-12-20T10:15:00.000Z'),
       removeFile: async () => {
@@ -269,6 +271,21 @@ describe('imageActions.deleteImages', () => {
     // Skin déjà réécrit : la bibliothèque doit le savoir (sinon Enregistrer serait refusé).
     assert.doesNotMatch(theme('NouvelAn').skins[0].text, /OldTex/);
     assert.equal(theme('NouvelAn').skins[0].mtimeMs, (await stat(skinFile())).mtimeMs);
+  });
+
+  it('image nommée par un chemin détourné (../NouvelAn/./…) : 409, rien touché', async () => {
+    const text = await readFile(skinFile(), 'utf8');
+    await writeFile(
+      skinFile(),
+      text.replace('[Textures]', '[Textures]\r\nX1 = ../NouvelAn/./[main]old.png'),
+    );
+    await library.load();
+    await rejectsWith(
+      actions.deleteImages(theme('NouvelAn'), ['[main]old.png']),
+      'IMAGE_IN_USE',
+      409,
+    );
+    assert.equal(await exists(path.join(folder(), '[main]old.png')), true);
   });
 
   it('thème du jeu : 403', async () => {
@@ -302,5 +319,249 @@ describe('imageActions.deleteImages', () => {
       'IMAGE_NOT_FOUND',
       404,
     );
+  });
+
+  /** Thème « Autre » du dossier de travail dont le skin nomme une image de NouvelAn. */
+  async function addOtherTheme(/** @type {string} */ value) {
+    const header = (await readFile(path.join(dirs.workDir, 'NouvelAn.ini'), 'utf8')).replace(
+      'Name = NouvelAn',
+      'Name = Autre',
+    );
+    await writeFile(path.join(dirs.workDir, 'Autre.ini'), header);
+    await mkdir(path.join(dirs.workDir, 'Autre'));
+    await writeFile(
+      path.join(dirs.workDir, 'Autre', '2026.ini'),
+      `[Skin]\r\nTheme=Autre\r\nName=2026\r\n\r\n[Textures]\r\nX = ${value}\r\n`,
+    );
+    await library.load();
+  }
+
+  describe('renameImage', () => {
+    it('image utilisée : fichier renommé, skin réécrit, l’écran garde son image', async () => {
+      const before = await readFile(path.join(folder(), '[bg-main]2026.jpg'));
+      const skinBefore = await readFile(skinFile(), 'utf8');
+      const result = await actions.renameImage(
+        theme('NouvelAn'),
+        '[bg-main]2026.jpg',
+        '[bg-main]Fete.jpg',
+      );
+      assert.deepEqual(result, {
+        file: '[bg-main]2026.jpg',
+        renamed: '[bg-main]Fete.jpg',
+        updatedTextures: [{ skin: '2026', texture: 'MainBG' }],
+      });
+      assert.equal(await exists(path.join(folder(), '[bg-main]2026.jpg')), false);
+      assert.deepEqual(await readFile(path.join(folder(), '[bg-main]Fete.jpg')), before);
+      const skin = await readFile(skinFile(), 'utf8');
+      assert.equal(skin, skinBefore.replace('[bg-main]2026.jpg', '[bg-main]Fete.jpg'));
+      const saved = path.join(backupDir, STAMP, 'NouvelAn');
+      assert.deepEqual(await readFile(path.join(saved, '[bg-main]2026.jpg')), before);
+      assert.equal(await readFile(path.join(saved, '2026.ini'), 'utf8'), skinBefore);
+      // Thèmes relus : le fond de l'écran est trouvé sous son nouveau nom.
+      const entry = theme('NouvelAn').skins[0];
+      assert.equal(
+        await library.locateTexture(entry, '[bg-main]Fete.jpg'),
+        path.join(folder(), '[bg-main]Fete.jpg'),
+      );
+    });
+
+    it('autres skins et forme « ../<dossier>/ » gardée', async () => {
+      const other = path.join(folder(), 'flower.ini');
+      await writeFile(
+        other,
+        '[Skin]\r\nTheme=NouvelAn\r\nName=flower\r\n\r\n[Textures]\r\nMainBG = ..\\NouvelAn\\[MAIN]OLD.PNG\r\n',
+      );
+      await library.load();
+      const result = await actions.renameImage(theme('NouvelAn'), '[main]old.png', '[main]new.png');
+      assert.deepEqual(
+        result.updatedTextures.toSorted((a, b) => a.skin.localeCompare(b.skin)),
+        [
+          { skin: '2026', texture: 'OldTex' },
+          { skin: 'flower', texture: 'MainBG' },
+        ],
+      );
+      assert.match(await readFile(other, 'utf8'), /MainBG = \.\.\\NouvelAn\\\[main\]new\.png\r\n/);
+      assert.match(await readFile(skinFile(), 'utf8'), /OldTex = \[main\]new\.png/);
+    });
+
+    it('nom déjà pris (casse ignorée) : 409, rien touché', async () => {
+      await writeFile(path.join(folder(), '[main]Pris.png'), 'x');
+      const skinBefore = await readFile(skinFile(), 'utf8');
+      await rejectsWith(
+        actions.renameImage(theme('NouvelAn'), '[main]old.png', '[MAIN]pris.png'),
+        'IMAGE_NAME_TAKEN',
+        409,
+      );
+      assert.equal(await exists(path.join(folder(), '[main]old.png')), true);
+      assert.equal(await readFile(skinFile(), 'utf8'), skinBefore);
+    });
+
+    it('même nom à la casse près : 400', async () => {
+      await rejectsWith(
+        actions.renameImage(theme('NouvelAn'), '[main]old.png', '[MAIN]Old.png'),
+        'IMAGE_NAME_UNCHANGED',
+        400,
+      );
+    });
+
+    it('nom invalide ou extension changée : 400', async () => {
+      for (const name of [
+        '[main]old.jpg',
+        '../Modern/x.png',
+        'sous/x.png',
+        '[main].png',
+        '[main]CON.png',
+        '[main x]a.png',
+        ' espace.png',
+        42,
+      ]) {
+        await rejectsWith(
+          actions.renameImage(theme('NouvelAn'), '[main]old.png', /** @type {any} */ (name)),
+          'INVALID_IMAGE_NAME',
+          400,
+        );
+      }
+    });
+
+    it('sans préfixe : accepté', async () => {
+      const result = await actions.renameImage(theme('NouvelAn'), '[main]old.png', 'Vieux 2.png');
+      assert.equal(result.renamed, 'Vieux 2.png');
+    });
+
+    it('nommée par un autre thème : 409, rien touché', async () => {
+      await addOtherTheme('../NouvelAn/[main]old.png');
+      await rejectsWith(
+        actions.renameImage(theme('NouvelAn'), '[main]old.png', '[main]new.png'),
+        'IMAGE_USED_BY_OTHER_THEME',
+        409,
+      );
+      assert.equal(await exists(path.join(folder(), '[main]new.png')), false);
+    });
+
+    it('image absente : 404 ; thème du jeu : 403', async () => {
+      await rejectsWith(
+        actions.renameImage(theme('NouvelAn'), '[main]absente.png', '[main]b.png'),
+        'IMAGE_NOT_FOUND',
+        404,
+      );
+      await rejectsWith(
+        actions.renameImage(theme('Modern'), '[main]button.png', '[main]b.png'),
+        'THEME_READ_ONLY',
+        403,
+      );
+    });
+
+    it('nommée par un chemin détourné (../NouvelAn/./…) : 409, rien touché', async () => {
+      const text = await readFile(skinFile(), 'utf8');
+      await writeFile(
+        skinFile(),
+        text.replace('[Textures]', '[Textures]\r\nX1 = ../NouvelAn/./[main]old.png'),
+      );
+      await library.load();
+      await rejectsWith(
+        actions.renameImage(theme('NouvelAn'), '[main]old.png', '[main]new.png'),
+        'IMAGE_NAMED_BY_PATH',
+        409,
+      );
+      assert.equal(await exists(path.join(folder(), '[main]old.png')), true);
+      assert.equal(await exists(path.join(folder(), '[main]new.png')), false);
+    });
+
+    it('ancien fichier impossible à retirer : les skins nomment un fichier qui existe', async () => {
+      const failing = createImageActions({
+        library,
+        themeImages: createThemeImages({ library, imageFiles: createImageFiles() }),
+        imageFiles: createImageFiles(),
+        backupDir,
+        now: () => new Date('2026-12-20T10:15:00.000Z'),
+        removeFile: async () => {
+          throw new Error('EBUSY');
+        },
+      });
+      await assert.rejects(
+        failing.renameImage(theme('NouvelAn'), '[main]old.png', '[main]new.png'),
+      );
+      assert.equal(await exists(path.join(folder(), '[main]new.png')), true);
+      assert.match(theme('NouvelAn').skins[0].text, /OldTex = \[main\]new\.png/);
+    });
+  });
+
+  describe('keepImage', () => {
+    /** Copie du fond de l'écran (même contenu), que le fond utilise à la place. */
+    async function useCopy() {
+      await copyFile(
+        path.join(folder(), '[bg-main]2026.jpg'),
+        path.join(folder(), '[bg-main]copie.jpg'),
+      );
+      const text = await readFile(skinFile(), 'utf8');
+      await writeFile(
+        skinFile(),
+        text.replace(/(MainBG\s*=\s*)\[bg-main\]2026\.jpg/, '$1[bg-main]copie.jpg'),
+      );
+      await library.load();
+    }
+
+    it('les lignes des copies nomment l’image gardée, copies supprimées', async () => {
+      await useCopy();
+      const skinBefore = await readFile(skinFile(), 'utf8');
+      const result = await actions.keepImage(theme('NouvelAn'), '[bg-main]2026.jpg', true);
+      assert.deepEqual(result, {
+        kept: '[bg-main]2026.jpg',
+        copies: ['[bg-main]copie.jpg'],
+        deleted: ['[bg-main]copie.jpg'],
+        spared: [],
+        updatedTextures: [{ skin: '2026', texture: 'MainBG' }],
+      });
+      assert.match(await readFile(skinFile(), 'utf8'), /MainBG\s*=\s*\[bg-main\]2026\.jpg/);
+      assert.equal(await exists(path.join(folder(), '[bg-main]copie.jpg')), false);
+      const saved = path.join(backupDir, STAMP, 'NouvelAn');
+      assert.equal(await exists(path.join(saved, '[bg-main]copie.jpg')), true);
+      assert.equal(await readFile(path.join(saved, '2026.ini'), 'utf8'), skinBefore);
+    });
+
+    it('sans suppression : la copie reste, inutilisée', async () => {
+      await useCopy();
+      const result = await actions.keepImage(theme('NouvelAn'), '[bg-main]2026.jpg', false);
+      assert.deepEqual(result.deleted, []);
+      assert.equal(await exists(path.join(folder(), '[bg-main]copie.jpg')), true);
+      assert.doesNotMatch(await readFile(skinFile(), 'utf8'), /copie/);
+    });
+
+    it('copie nommée par un autre thème : gardée sur le disque', async () => {
+      await useCopy();
+      await addOtherTheme('../NouvelAn/[bg-main]copie.jpg');
+      const result = await actions.keepImage(theme('NouvelAn'), '[bg-main]2026.jpg', true);
+      assert.deepEqual(result.deleted, []);
+      assert.deepEqual(result.spared, [{ file: '[bg-main]copie.jpg', themes: 'Autre' }]);
+      assert.equal(await exists(path.join(folder(), '[bg-main]copie.jpg')), true);
+      assert.doesNotMatch(await readFile(skinFile(), 'utf8'), /copie/);
+    });
+
+    it('copie encore nommée par un chemin détourné (../NouvelAn/./…) : gardée sur le disque', async () => {
+      await useCopy();
+      const text = await readFile(skinFile(), 'utf8');
+      await writeFile(
+        skinFile(),
+        text.replace('[Textures]', '[Textures]\r\nX1 = ../NouvelAn/./[bg-main]copie.jpg'),
+      );
+      await library.load();
+      const result = await actions.keepImage(theme('NouvelAn'), '[bg-main]2026.jpg', true);
+      assert.deepEqual(result.deleted, []);
+      assert.deepEqual(result.spared, [{ file: '[bg-main]copie.jpg', themes: 'NouvelAn' }]);
+      assert.equal(await exists(path.join(folder(), '[bg-main]copie.jpg')), true);
+    });
+
+    it('sans copie : 409 ; deleteCopies absent : 400', async () => {
+      await rejectsWith(
+        actions.keepImage(theme('NouvelAn'), '[bg-main]2026.jpg', true),
+        'IMAGE_NO_COPY',
+        409,
+      );
+      await rejectsWith(
+        actions.keepImage(theme('NouvelAn'), '[bg-main]2026.jpg', /** @type {any} */ ('oui')),
+        'INVALID_REQUEST',
+        400,
+      );
+    });
   });
 });

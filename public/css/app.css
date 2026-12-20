@@ -1300,8 +1300,20 @@ html {
   display: none;
 }
 
-.image-picker-confirm span {
+#image-picker-confirm-text {
   flex: 1 1 20rem;
+  color: var(--bs-warning);
+}
+
+/* Renommer : champ du nom puis l'extension, qui ne change pas. */
+.image-picker-rename-field {
+  display: flex;
+  flex: 1 1 20rem;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.image-picker-details.is-error {
   color: var(--bs-warning);
 }
 

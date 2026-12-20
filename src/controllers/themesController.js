@@ -129,6 +129,18 @@ export function createThemesController(
   }
 
   /**
+   * Thème demandé dans l'URL, ou null après avoir répondu 404.
+   * @param {import('express').Request} req
+   * @param {import('express').Response} res
+   */
+  async function findTheme(req, res) {
+    await library.ensureLoaded();
+    const theme = library.findTheme(String(req.params.theme));
+    if (!theme) sendError(res, 404, 'THEME_NOT_FOUND', 'Theme not found');
+    return theme;
+  }
+
+  /**
    * Thème et skin demandés dans l'URL, ou null après avoir répondu 404.
    * @param {import('express').Request} req
    * @param {import('express').Response} res
@@ -523,13 +535,36 @@ export function createThemesController(
      * @param {import('express').Response} res
      */
     async deleteImages(req, res) {
-      await library.ensureLoaded();
-      const theme = library.findTheme(String(req.params.theme));
-      if (!theme) {
-        sendError(res, 404, 'THEME_NOT_FOUND', 'Theme not found');
-        return;
-      }
+      const theme = await findTheme(req, res);
+      if (!theme) return;
       await runWrite(res, () => imageActions.deleteImages(theme, req.body?.files));
+    },
+
+    /**
+     * POST /api/themes/:theme/images/rename { file, name } — renomme une image du dossier du
+     * thème (version enregistrée), avec sauvegarde ; les lignes [Textures] des skins qui la
+     * nommaient sont réécrites.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async renameImage(req, res) {
+      const theme = await findTheme(req, res);
+      if (!theme) return;
+      await runWrite(res, () => imageActions.renameImage(theme, req.body?.file, req.body?.name));
+    },
+
+    /**
+     * POST /api/themes/:theme/images/keep { file, deleteCopies } — doublons : les skins
+     * nomment cette image à la place de ses copies ; copies supprimées si demandé.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async keepImage(req, res) {
+      const theme = await findTheme(req, res);
+      if (!theme) return;
+      await runWrite(res, () =>
+        imageActions.keepImage(theme, req.body?.file, req.body?.deleteCopies),
+      );
     },
 
     /**

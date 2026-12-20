@@ -60,6 +60,8 @@ export function createApiRouter({
   router.post('/themes/:theme/skins/:skin/icons', themes.icons);
   router.post('/themes/:theme/skins/:skin/images', themes.images);
   router.post('/themes/:theme/images/delete', themes.deleteImages);
+  router.post('/themes/:theme/images/rename', themes.renameImage);
+  router.post('/themes/:theme/images/keep', themes.keepImage);
   router.post('/themes/:theme/skins/:skin/icon-images', themes.importIcon);
   router.get('/themes/:theme/skins/:skin/textures/:texture', themes.texture);
   const fontRoutes = createFontsController(fonts);

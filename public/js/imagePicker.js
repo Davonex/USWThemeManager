@@ -4,7 +4,8 @@
  * - choix (depuis un champ image) : clic sur une image puis OK (ou double-clic) pour la
  *   choisir ; les badges (écrans, inutilisée, doublon) arrivent après l'ouverture ;
  * - gestion (Thème → Images du thème…) : toutes les images avec leur usage, filtres
- *   Inutilisées / Doublons, images manquantes de chaque skin.
+ *   Inutilisées / Doublons, images manquantes de chaque skin ; Supprimer, Renommer, Garder
+ *   celle-ci (doublons), confirmés dans le pied de la fenêtre.
  * Le rangement est dans imagePickerModel.js ; l'affectation et l'import restent dans main.js
  * (callbacks), le rapport des images est demandé par `loadReport`.
  * @module imagePicker
@@ -15,11 +16,13 @@ import { describeUses } from './imageCheckText.js';
 import {
   baseGroupOpen,
   deletableFiles,
+  duplicateCopies,
   fileName,
   formatBytes,
   imageBadges,
   manageSections,
   pickerSections,
+  renameParts,
 } from './imagePickerModel.js';
 
 const { Modal } = /** @type {any} */ (window).bootstrap;
@@ -48,9 +51,21 @@ const { Modal } = /** @type {any} */ (window).bootstrap;
  * @property {string} themeName
  * @property {(file: string) => string} imageUrl
  * @property {() => Promise<import('./api.js').ImageReport>} loadReport
- * @property {'ok' | 'readOnly' | 'unsaved'} deleteState  Suppression possible, ou pourquoi
- *   pas (thème du jeu, modifications en attente).
- * @property {(files: string[]) => Promise<void>} onDelete  Supprime ; rejette en cas de refus.
+ * @property {'ok' | 'readOnly' | 'unsaved'} writeState  Actions sur le disque (Supprimer,
+ *   Renommer, Garder celle-ci) possibles, ou pourquoi pas (thème du jeu, modifications en
+ *   attente).
+ * Chaque action rend le message à afficher, ou rejette en cas de refus :
+ * @property {(files: string[]) => Promise<string>} onDelete
+ * @property {(file: string, name: string) => Promise<string>} onRename  name : nouveau nom,
+ *   extension comprise.
+ * @property {(file: string, deleteCopies: boolean) => Promise<string>} onKeep  Garder cette
+ *   image à la place de ses copies.
+ */
+
+/**
+ * Action qui attend une confirmation dans le pied de la fenêtre.
+ * @typedef {{ kind: 'delete', files: string[] } |
+ *   { kind: 'keep', file: string, copies: string[] }} PendingAction
  */
 
 /** @param {string} id */
@@ -159,7 +174,14 @@ export function createImagePicker() {
   const confirmBox = byId('image-picker-confirm');
   const confirmText = byId('image-picker-confirm-text');
   const confirmOk = /** @type {HTMLButtonElement} */ (byId('image-picker-confirm-ok'));
+  const confirmAlt = /** @type {HTMLButtonElement} */ (byId('image-picker-confirm-alt'));
   const confirmCancel = byId('image-picker-confirm-cancel');
+  const renameButton = /** @type {HTMLButtonElement} */ (byId('image-picker-rename'));
+  const keepButton = /** @type {HTMLButtonElement} */ (byId('image-picker-keep'));
+  const renameForm = /** @type {HTMLFormElement} */ (byId('image-picker-rename-form'));
+  const renameInput = /** @type {HTMLInputElement} */ (byId('image-picker-rename-input'));
+  const renameExtension = byId('image-picker-rename-extension');
+  const renameCancel = byId('image-picker-rename-cancel');
 
   /** @type {PickerRequest | ManageRequest | null} */
   let request = null;
@@ -183,13 +205,16 @@ export function createImagePicker() {
    * rendu à l'autre pendant la recherche. */
   /** @type {boolean | null} */
   let baseToggled = null;
-  /** Images en attente de confirmation de suppression ; null : pas de question posée. */
-  /** @type {string[] | null} */
-  let pendingDelete = null;
-  /** Suppression en cours (boutons grisés). */
-  let isDeleting = false;
-  /** Refus de la dernière suppression, affiché sous la grille jusqu'au prochain clic. */
-  let deleteError = '';
+  /** Action en attente de confirmation ; null : pas de question posée. */
+  /** @type {PendingAction | null} */
+  let pending = null;
+  /** Action sur le disque en cours (boutons grisés). */
+  let isWriting = false;
+  /** Résultat ou refus de la dernière action, affiché sous la grille jusqu'au prochain clic. */
+  let notice = { text: '', isError: false };
+  /** Image à resélectionner quand le rapport relu arrive (image renommée ou gardée). */
+  /** @type {string | null} */
+  let wantedSelection = null;
   /** Vignette → fichier : la sélection se fait par valeur, jamais par un sélecteur CSS. */
   /** @type {Map<HTMLButtonElement, string>} */
   const itemValues = new Map();
@@ -210,73 +235,160 @@ export function createImagePicker() {
     });
   }
 
-  /** Boutons Supprimer / Supprimer les inutilisées : visibles, actifs, raison du gris. */
-  function updateDeleteButtons() {
+  /** Image du thème sélectionnée (rapport arrivé), ou null : Renommer et Garder celle-ci. */
+  function selectedThemeImage() {
+    const image = selected === null ? undefined : reportImages.get(selected);
+    return isManage() && image?.group === 'theme' ? image : null;
+  }
+
+  /** Boutons des actions sur le disque : visibles, actifs, raison du gris. */
+  function updateActionButtons() {
     const current = request;
     const isManageMode = current?.mode === 'manage';
-    const state = current?.mode === 'manage' ? current.deleteState : 'ok';
+    const state = current?.mode === 'manage' ? current.writeState : 'ok';
     const reason =
       state === 'readOnly'
-        ? t('imagePicker.deleteReadOnly')
+        ? t('imagePicker.actionReadOnly')
         : state === 'unsaved'
-          ? t('imagePicker.deleteUnsaved')
+          ? t('imagePicker.actionUnsaved')
           : '';
+    const isBlocked = state !== 'ok' || isWriting;
     const all = deletable(null);
     // « Supprimer » : l'image sélectionnée seulement (sans sélection, rien).
     const one = selected === null ? [] : deletable(selected);
+    const ownImage = selectedThemeImage();
+    const copies = ownImage && report ? duplicateCopies(report.images, ownImage.value) : [];
     deleteButton.hidden = !isManageMode;
-    deleteButton.disabled = state !== 'ok' || isDeleting || one.length === 0;
+    deleteButton.disabled = isBlocked || one.length === 0;
     deleteButton.title = reason;
     deleteAllButton.hidden = !isManageMode || manageFilterValue() !== 'unused';
     deleteAllButton.textContent = t('imagePicker.deleteAll', { n: all.length });
-    deleteAllButton.disabled = state !== 'ok' || isDeleting || all.length === 0;
+    deleteAllButton.disabled = isBlocked || all.length === 0;
     deleteAllButton.title = reason;
+    renameButton.hidden = !isManageMode;
+    renameButton.disabled = isBlocked || !ownImage;
+    renameButton.title = reason;
+    // « Garder celle-ci » : seulement pour une image qui a des copies dans ce thème.
+    keepButton.hidden = copies.length === 0;
+    keepButton.disabled = isBlocked;
+    keepButton.title = reason || t('imagePicker.keepHint', { n: copies.length });
   }
 
-  /** @param {string[] | null} files  null : la question disparaît. */
-  function askDelete(files) {
-    pendingDelete = files && files.length > 0 ? files : null;
-    confirmBox.hidden = pendingDelete === null;
-    if (!pendingDelete) return;
-    confirmText.textContent =
-      pendingDelete.length === 1
-        ? t('imagePicker.deleteOne', { name: fileName(pendingDelete[0]) })
-        : t('imagePicker.deleteMany', { n: pendingDelete.length });
+  /**
+   * Pose la question d'une action (ou la retire), à la place du champ de renommage.
+   * @param {PendingAction | null} action
+   */
+  function ask(action) {
+    pending = action && (action.kind === 'keep' || action.files.length > 0) ? action : null;
+    confirmBox.hidden = pending === null;
+    if (!pending) return;
+    showRename(false);
+    if (pending.kind === 'delete') {
+      confirmText.textContent =
+        pending.files.length === 1
+          ? t('imagePicker.deleteOne', { name: fileName(pending.files[0]) })
+          : t('imagePicker.deleteMany', { n: pending.files.length });
+      setText(confirmOk, 'imagePicker.delete');
+      confirmAlt.hidden = true;
+    } else {
+      confirmText.textContent = t('imagePicker.keepAsk', {
+        name: fileName(pending.file),
+        n: pending.copies.length,
+        copies: pending.copies.map(fileName).join(', '),
+      });
+      setText(confirmOk, 'imagePicker.keepAndDelete');
+      confirmAlt.hidden = false;
+    }
     confirmOk.focus();
   }
 
-  /** Confirmation : suppression demandée à main.js, puis rapport relu. */
-  async function confirmDelete() {
+  /**
+   * Montre (ou cache) le champ du nouveau nom de l'image sélectionnée, le nom sans le préfixe
+   * de l'écran sélectionné : le préfixe est gardé si on tape directement.
+   * @param {boolean} isShown
+   */
+  function showRename(isShown) {
+    const image = isShown ? selectedThemeImage() : null;
+    renameForm.hidden = image === null;
+    if (!image) return;
+    ask(null);
+    const { stem, extension, prefixEnd } = renameParts(image.value);
+    renameInput.value = stem;
+    renameExtension.textContent = extension;
+    renameInput.focus();
+    renameInput.setSelectionRange(prefixEnd, stem.length);
+  }
+
+  /**
+   * Exécute une action sur le disque demandée à main.js, puis relit le rapport (réussie ou
+   * non, le disque a pu changer).
+   * @param {(current: ManageRequest) => Promise<string>} perform  Rend le message affiché.
+   * @param {string | null} selectAfter  Image sélectionnée une fois le rapport relu.
+   */
+  async function runAction(perform, selectAfter) {
     const current = request;
-    const files = pendingDelete;
-    if (current?.mode !== 'manage' || !files) return;
-    askDelete(null);
-    isDeleting = true;
-    updateDeleteButtons();
+    if (current?.mode !== 'manage') return;
+    ask(null);
+    showRename(false);
+    isWriting = true;
+    updateActionButtons();
+    let result = notice;
+    let selection = selectAfter;
     try {
-      await current.onDelete(files);
+      result = { text: await perform(current), isError: false };
     } catch (error) {
-      deleteError =
-        error instanceof ApiError
-          ? t(`errors.${error.code}`, error.params)
-          : t('errors.INTERNAL_ERROR');
+      result = {
+        text:
+          error instanceof ApiError
+            ? t(`errors.${error.code}`, error.params)
+            : t('errors.INTERNAL_ERROR'),
+        isError: true,
+      };
+      selection = selected;
     } finally {
-      isDeleting = false;
+      isWriting = false;
     }
     if (request !== current) return;
-    // Réussie ou non, le disque a pu changer : rapport relu.
+    notice = result;
     selected = null;
+    wantedSelection = selection;
     report = null;
     reportImages = new Map();
     render();
     fetchReport(current.loadReport);
   }
 
+  /** Confirmation de la question posée ; `deleteCopies` : bouton principal de Garder. */
+  function confirmPending(deleteCopies = true) {
+    const action = pending;
+    if (!action) return;
+    if (action.kind === 'delete') {
+      void runAction((current) => current.onDelete(action.files), null);
+    } else {
+      void runAction((current) => current.onKeep(action.file, deleteCopies), action.file);
+    }
+  }
+
+  /** Renommer : nouveau nom tapé + extension d'origine (rien si le nom n'a pas changé). */
+  function submitRename() {
+    const image = selectedThemeImage();
+    if (!image) return;
+    const { stem, extension } = renameParts(image.value);
+    const typed = renameInput.value.trim();
+    if (typed === '' || typed === stem) {
+      showRename(false);
+      return;
+    }
+    const name = `${typed}${extension}`;
+    void runAction((current) => current.onRename(image.value, name), name);
+  }
+
   /** Nom, dimensions, poids et usage de l'image sélectionnée, sous la grille. */
   function showSelected() {
-    updateDeleteButtons();
+    updateActionButtons();
     okButton.disabled = selected === null;
-    details.textContent = deleteError;
+    details.textContent = notice.text;
+    details.classList.toggle('is-error', notice.isError);
     if (selected === null) {
       selectedText.textContent = isManage() ? '' : t('imagePicker.none');
       return;
@@ -295,15 +407,20 @@ export function createImagePicker() {
         ? [t('imagePicker.badges.duplicate', { name: image.duplicateOf })]
         : [];
       const usage = usageText(image, (report?.missing.length ?? 0) > 1);
-      details.textContent = [...duplicate, ...(usage ? [usage] : [])].join(' — ');
+      details.textContent = [
+        ...(notice.text ? [notice.text] : []),
+        ...duplicate,
+        ...(usage ? [usage] : []),
+      ].join(' — ');
     }
   }
 
   /** @param {HTMLButtonElement | undefined} item */
   function select(item) {
     if (!item) return;
-    askDelete(null);
-    deleteError = '';
+    ask(null);
+    showRename(false);
+    notice = { text: '', isError: false };
     selected = itemValues.get(item) ?? null;
     for (const button of itemValues.keys()) {
       button.setAttribute('aria-pressed', String(button === item));
@@ -452,7 +569,8 @@ export function createImagePicker() {
       if (sections.length === 0) blocks.push(element('p', t('imagePicker.empty'), 'edit-hint'));
     }
     body.replaceChildren(...blocks);
-    askDelete(null);
+    ask(null);
+    showRename(false);
     // Sélection masquée par le filtre ou la recherche : plus rien de sélectionné.
     if (selected !== null && ![...itemValues.values()].includes(selected)) selected = null;
     showSelected();
@@ -470,6 +588,11 @@ export function createImagePicker() {
         report = data;
         reportImages = new Map(data.images.map((image) => [image.value, image]));
         if (isManage()) {
+          // Après une action : l'image renommée ou gardée reste sélectionnée.
+          if (wantedSelection !== null && reportImages.has(wantedSelection)) {
+            selected = wantedSelection;
+          }
+          wantedSelection = null;
           render();
         } else {
           // Mode choix : la grille reste en place (défilement, sélection), badges ajoutés.
@@ -518,11 +641,30 @@ export function createImagePicker() {
   manageFilter.addEventListener('change', render);
   okButton.addEventListener('click', choose);
   deleteButton.addEventListener('click', () => {
-    if (selected !== null) askDelete(deletable(selected));
+    if (selected !== null) ask({ kind: 'delete', files: deletable(selected) });
   });
-  deleteAllButton.addEventListener('click', () => askDelete(deletable(null)));
-  confirmOk.addEventListener('click', () => void confirmDelete());
-  confirmCancel.addEventListener('click', () => askDelete(null));
+  deleteAllButton.addEventListener('click', () => ask({ kind: 'delete', files: deletable(null) }));
+  keepButton.addEventListener('click', () => {
+    const image = selectedThemeImage();
+    if (!image || !report) return;
+    ask({ kind: 'keep', file: image.value, copies: duplicateCopies(report.images, image.value) });
+  });
+  renameButton.addEventListener('click', () => showRename(true));
+  confirmOk.addEventListener('click', () => confirmPending(true));
+  confirmAlt.addEventListener('click', () => confirmPending(false));
+  confirmCancel.addEventListener('click', () => ask(null));
+  renameForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submitRename();
+  });
+  renameCancel.addEventListener('click', () => showRename(false));
+  renameInput.addEventListener('keydown', (event) => {
+    // Échap : abandonne le renommage sans fermer la fenêtre.
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    showRename(false);
+  });
   importButton.addEventListener('click', () => {
     const current = request;
     afterClose = current && current.mode !== 'manage' ? current.onImport : null;
@@ -542,8 +684,10 @@ export function createImagePicker() {
     request = null;
     report = null;
     reportImages = new Map();
-    askDelete(null);
-    deleteError = '';
+    ask(null);
+    showRename(false);
+    notice = { text: '', isError: false };
+    wantedSelection = null;
     body.replaceChildren();
     itemValues.clear();
     const next = afterClose;

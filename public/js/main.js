@@ -20,6 +20,8 @@ import {
   importButtonImage,
   importFont,
   importIcon,
+  keepThemeImage,
+  renameThemeImage,
   saveTheme,
   saveThemeAs,
   textureImageUrl,
@@ -1656,6 +1658,21 @@ async function submitSaveAs(event) {
 editButtons.save.addEventListener('click', save);
 editButtons.saveAs.addEventListener('click', openSaveAs);
 buttonById('menu-game-copy').addEventListener('click', testInGame);
+/**
+ * Action de la fenêtre Images du thème qui écrit sur le disque : ensuite, même en cas d'échec
+ * en route (skins déjà réécrits), aperçu et versions relus, sinon Enregistrer serait refusé.
+ * @param {() => Promise<string>} action
+ * @returns {Promise<string>}  Message de l'action.
+ */
+async function afterDiskChange(action) {
+  try {
+    return await action();
+  } finally {
+    imageStamp = Date.now();
+    await loadPreview(selectors.current());
+  }
+}
+
 buttonById('menu-theme-images').addEventListener('click', () => {
   if (!preview) return;
   // Vignettes : n'importe quel nom de texture convient, seul le fichier compte (?file=).
@@ -1665,19 +1682,30 @@ buttonById('menu-theme-images').addEventListener('click', () => {
     themeName: theme,
     imageUrl: (file) => imageUrl('image', file),
     loadReport: loadImageReport,
-    // Suppression sur la version enregistrée : pas de modification en attente.
-    deleteState: !preview.isWritable ? 'readOnly' : session.isDirty() ? 'unsaved' : 'ok',
-    async onDelete(files) {
-      try {
+    // Actions sur la version enregistrée : pas de modification en attente.
+    writeState: !preview.isWritable ? 'readOnly' : session.isDirty() ? 'unsaved' : 'ok',
+    onDelete: (files) =>
+      afterDiskChange(async () => {
         const { data } = await deleteThemeImages(theme, files);
-        flashStatus(t('imagePicker.deleted', { n: data.deleted.length }));
-      } finally {
-        // Skins réécrits (même si la suppression a échoué en route) : aperçu et versions
-        // relus, sinon Enregistrer serait refusé.
-        imageStamp = Date.now();
-        await loadPreview(selectors.current());
-      }
-    },
+        return t('imagePicker.deleted', { n: data.deleted.length });
+      }),
+    onRename: (file, name) =>
+      afterDiskChange(async () => {
+        const { data } = await renameThemeImage(theme, file, name);
+        return t('imagePicker.renamed', { name: data.renamed, n: data.updatedTextures.length });
+      }),
+    onKeep: (file, deleteCopies) =>
+      afterDiskChange(async () => {
+        const { data } = await keepThemeImage(theme, file, deleteCopies);
+        const message = t('imagePicker.kept', {
+          n: data.updatedTextures.length,
+          deleted: data.deleted.length,
+        });
+        const spared = data.spared.map(({ file: copy, themes }) =>
+          t('imagePicker.keptSpared', { name: copy, themes }),
+        );
+        return [message, ...spared].join(' ');
+      }),
   });
 });
 byId('save-as-form').addEventListener('submit', (event) =>

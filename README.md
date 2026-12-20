@@ -41,7 +41,8 @@ _The Loading screen of a theme, its “Loading…” text selected (screenshots:
   effect_: used by nothing). Importing a background that is already in the theme reuses it
   instead of making a copy. **Delete** removes an unused image (or all of them at once) from
   a theme of your working folder: a copy goes to the backup folder first, and the skin lines
-  that named it are removed.
+  that named it are removed. **Rename…** renames an image and updates the skins that use it;
+  **Keep this one** points the copies of a duplicate to the chosen image and deletes them.
 - **Editing**, always on: click a text, button, static image or select slide in the preview (or
   pick it in the **Element** list) and change it in the right panel, in three tabs like
   draw.io:

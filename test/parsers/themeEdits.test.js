@@ -7,6 +7,7 @@ import {
   isValidEdits,
   isValidSkinEdits,
   removeTextureFiles,
+  retargetTextureFiles,
 } from '../../src/parsers/themeEdits.js';
 
 const BASE = parseIni(
@@ -318,5 +319,50 @@ describe('removeTextureFiles', () => {
     const text = '[Skin]\nOld = old.png\n[Textures]\nOld = old.png\n';
     const result = removeTextureFiles(text, new Set(['old.png']));
     assert.equal(result.text, '[Skin]\nOld = old.png\n[Textures]\n');
+  });
+});
+
+describe('retargetTextureFiles', () => {
+  it('renomme le fichier et garde le reste du texte', () => {
+    const text =
+      '[Skin]\r\nOld = a.png\r\n[Textures]\r\n; fonds\r\nMainBG = [bg-main]a.jpg\r\nX=b.png\r\n';
+    const result = retargetTextureFiles(text, new Map([['[bg-main]a.jpg', '[bg-main]b.jpg']]));
+    assert.equal(
+      result.text,
+      '[Skin]\r\nOld = a.png\r\n[Textures]\r\n; fonds\r\nMainBG = [bg-main]b.jpg\r\nX=b.png\r\n',
+    );
+    assert.deepEqual(result.changed, ['MainBG']);
+  });
+
+  it('garde le dossier écrit dans la ligne, casse et barres obliques ignorées', () => {
+    const text =
+      '[Textures]\nA = ../NouvelAn/[MAIN]X.PNG\nB = ..\\NouvelAn\\[main]x.png\nC = .\\[main]x.png\n';
+    const keys = ['[main]x.png', '../nouvelan/[main]x.png'];
+    const result = retargetTextureFiles(text, new Map(keys.map((key) => [key, '[main]y.png'])));
+    assert.equal(
+      result.text,
+      '[Textures]\nA = ../NouvelAn/[main]y.png\nB = ..\\NouvelAn\\[main]y.png\nC = .\\[main]y.png\n',
+    );
+    assert.deepEqual(result.changed, ['A', 'B', 'C']);
+  });
+
+  it('plusieurs fichiers vers un seul (doublons)', () => {
+    const text = '[Textures]\nA = a.png\nB = b.png\nC = c.png';
+    const result = retargetTextureFiles(
+      text,
+      new Map([
+        ['b.png', 'a.png'],
+        ['c.png', 'a.png'],
+      ]),
+    );
+    assert.equal(result.text, '[Textures]\nA = a.png\nB = a.png\nC = a.png');
+    assert.deepEqual(result.changed, ['B', 'C']);
+  });
+
+  it('rien à changer : texte identique', () => {
+    const text = '[Textures]\nA = x.png\n';
+    const result = retargetTextureFiles(text, new Map([['z.png', 'y.png']]));
+    assert.strictEqual(result.text, text);
+    assert.deepEqual(result.changed, []);
   });
 });

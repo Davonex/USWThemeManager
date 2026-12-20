@@ -44,7 +44,9 @@ _L'écran Chargement d'un thème, son texte « Chargement… » sélectionné._
   utilisée par un écran ; _sans effet_ : rien ne l'utilise). Importer un fond déjà présent dans
   le thème le réutilise au lieu d'en faire une copie. **Supprimer** retire une image inutilisée
   (ou toutes d'un coup) d'un thème du dossier de travail : une copie part d'abord dans le
-  dossier de sauvegarde, et les lignes du skin qui la nommaient sont retirées.
+  dossier de sauvegarde, et les lignes du skin qui la nommaient sont retirées. **Renommer…**
+  change le nom d'une image et met à jour les skins qui l'utilisent ; **Garder celle-ci** fait
+  pointer les copies d'un doublon vers l'image choisie, puis les supprime.
 - **Édition**, toujours active : on clique un texte, un bouton, une image fixe ou une liste de
   choix dans l'aperçu (ou on le choisit dans la liste **Élément**) et on le règle dans le
   panneau de droite, en trois onglets comme draw.io :

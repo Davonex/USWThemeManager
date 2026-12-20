@@ -1410,14 +1410,35 @@
             <p id="image-picker-hint" class="edit-hint" data-i18n="imagePicker.hint">
               Click an image, then OK. Double-click: choose it right away.
             </p>
-            <!-- Mode gestion : suppression des images inutilisées, confirmée ici même -->
+            <!-- Mode gestion : suppression, « Garder celle-ci », confirmées ici même -->
             <div id="image-picker-confirm" class="image-picker-confirm" role="alert" hidden>
               <span id="image-picker-confirm-text"></span>
               <button id="image-picker-confirm-ok" type="button" class="btn btn-discard"
                 data-i18n="imagePicker.delete">Delete</button>
+              <button id="image-picker-confirm-alt" type="button" class="btn btn-save" hidden
+                data-i18n="imagePicker.keepOnly">Keep only</button>
               <button id="image-picker-confirm-cancel" type="button" class="btn btn-save-as"
                 data-i18n="imagePicker.cancel">Cancel</button>
             </div>
+            <!-- Mode gestion : nouveau nom de l'image sélectionnée (extension gardée) -->
+            <form id="image-picker-rename-form" class="image-picker-confirm" hidden>
+              <label for="image-picker-rename-input" data-i18n="imagePicker.renameLabel">
+                New name
+              </label>
+              <span class="image-picker-rename-field">
+                <input id="image-picker-rename-input" type="text" class="form-control"
+                  autocomplete="off" spellcheck="false" maxlength="90" required />
+                <span id="image-picker-rename-extension"></span>
+              </span>
+              <button type="submit" class="btn btn-save"
+                data-i18n="imagePicker.renameOk">Rename</button>
+              <button id="image-picker-rename-cancel" type="button" class="btn btn-save-as"
+                data-i18n="imagePicker.cancel">Cancel</button>
+            </form>
+            <button id="image-picker-rename" type="button" class="btn btn-save-as" hidden
+              data-i18n="imagePicker.rename">Rename…</button>
+            <button id="image-picker-keep" type="button" class="btn btn-save-as" hidden
+              data-i18n="imagePicker.keep">Keep this one</button>
             <button id="image-picker-delete" type="button" class="btn btn-discard" hidden
               data-i18n="imagePicker.delete">Delete</button>
             <button id="image-picker-delete-all" type="button" class="btn btn-discard"

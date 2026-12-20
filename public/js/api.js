@@ -422,6 +422,31 @@ export const deleteThemeImages = (theme, files) =>
   sendJson('POST', `/themes/${encodeURIComponent(theme)}/images/delete`, { files });
 
 /**
+ * Renomme une image du dossier du thème (version enregistrée) : copie dans le dossier de
+ * sauvegarde, lignes [Textures] des skins qui la nommaient réécrites.
+ * @param {string} theme
+ * @param {string} file  Nom actuel.
+ * @param {string} name  Nouveau nom, extension comprise (inchangée).
+ * @returns {Promise<{ data: { file: string, renamed: string,
+ *   updatedTextures: { skin: string, texture: string }[] } }>}
+ */
+export const renameThemeImage = (theme, file, name) =>
+  sendJson('POST', `/themes/${encodeURIComponent(theme)}/images/rename`, { file, name });
+
+/**
+ * Doublons : les skins nomment cette image à la place de ses copies (même contenu) ; copies
+ * supprimées si demandé, sauf celles qu'un autre thème nomme (`spared`).
+ * @param {string} theme
+ * @param {string} file  Image gardée.
+ * @param {boolean} deleteCopies
+ * @returns {Promise<{ data: { kept: string, copies: string[], deleted: string[],
+ *   spared: { file: string, themes: string }[],
+ *   updatedTextures: { skin: string, texture: string }[] } }>}
+ */
+export const keepThemeImage = (theme, file, deleteCopies) =>
+  sendJson('POST', `/themes/${encodeURIComponent(theme)}/images/keep`, { file, deleteCopies });
+
+/**
  * « Tester dans le jeu » : copie le thème enregistré dans le dossier des thèmes du jeu.
  * @param {string} theme
  * @param {boolean} replace  Remplacer le thème du même nom déjà présent (refus 409 sinon).

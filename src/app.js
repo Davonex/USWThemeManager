@@ -68,6 +68,7 @@ export function createApp(config, deps = {}) {
   const imageActions = createImageActions({
     library,
     themeImages,
+    imageFiles,
     backupDir: config.backupDir,
   });
   const app = express();

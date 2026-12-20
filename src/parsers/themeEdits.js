@@ -309,6 +309,37 @@ function appendSection(lines, section, keys, baseIni) {
 }
 
 /**
+ * Lignes d'un texte, chacune avec sa fin (\r\n, \n ou \r) : recollées telles quelles.
+ * @param {string} text
+ */
+const splitKeepingEol = (text) =>
+  text.match(/[^\r\n]*(?:\r\n|\n|\r|$)/g)?.filter((line) => line !== '') ?? [];
+
+/**
+ * Entrées des sections [Textures] (toutes, nom comparé sans casse) : index de la ligne, nom de
+ * la texture, fichier.
+ * @param {string[]} lines  Lignes avec leur fin (splitKeepingEol).
+ * @returns {{ index: number, texture: string, value: string }[]}
+ */
+function textureEntries(lines) {
+  const blocks = findBlocks(lines).filter((block) => block.name.toLowerCase() === 'textures');
+  return blocks.flatMap((block) => {
+    const entries = [];
+    for (let index = block.header + 1; index < block.end; index++) {
+      const line = lines[index];
+      if (!isEntryLine(line)) continue;
+      const separator = line.indexOf('=');
+      entries.push({
+        index,
+        texture: line.slice(0, separator).trim(),
+        value: line.slice(separator + 1).trim(),
+      });
+    }
+    return entries;
+  });
+}
+
+/**
  * Retire des sections [Textures] d'un skin les lignes qui nomment un des fichiers (image
  * supprimée : sinon elles deviendraient des textures manquantes). Le reste du texte (fins de
  * ligne, commentaires, autres sections) est gardé tel quel.
@@ -318,23 +349,40 @@ function appendSection(lines, section, keys, baseIni) {
  *   l'ordre du fichier.
  */
 export function removeTextureFiles(text, files) {
-  // Chaque ligne garde sa fin (\r\n, \n ou \r) : le texte est recollé tel quel.
-  const lines = text.match(/[^\r\n]*(?:\r\n|\n|\r|$)/g)?.filter((line) => line !== '') ?? [];
-  const blocks = findBlocks(lines).filter((block) => block.name.toLowerCase() === 'textures');
-  /** @type {Set<number>} */
-  const drop = new Set();
+  const lines = splitKeepingEol(text);
+  const dropped = textureEntries(lines).filter(({ value }) => files.has(pathKey(value)));
+  if (dropped.length === 0) return { text, removed: [] };
+  const drop = new Set(dropped.map(({ index }) => index));
+  return {
+    text: lines.filter((_, index) => !drop.has(index)).join(''),
+    removed: dropped.map(({ texture }) => texture),
+  };
+}
+
+/**
+ * Fait pointer les lignes [Textures] d'un skin vers un autre fichier du même dossier (image
+ * renommée, ou doublon remplacé par l'image gardée). Le dossier écrit dans la ligne est gardé
+ * (« ../NouvelAn/[main]a.png » → « ../NouvelAn/[main]b.png ») ; le reste du texte, tel quel.
+ * @param {string} text  Contenu du skin.
+ * @param {ReadonlyMap<string, string>} targets  Fichier actuel, en `pathKey` → nouveau nom
+ *   du fichier (sans dossier).
+ * @returns {{ text: string, changed: string[] }}  changed : noms de texture réécrits, dans
+ *   l'ordre du fichier.
+ */
+export function retargetTextureFiles(text, targets) {
+  const lines = splitKeepingEol(text);
   /** @type {string[]} */
-  const removed = [];
-  for (const block of blocks) {
-    for (let index = block.header + 1; index < block.end; index++) {
-      const line = lines[index];
-      if (!isEntryLine(line)) continue;
-      const separator = line.indexOf('=');
-      if (!files.has(pathKey(line.slice(separator + 1).trim()))) continue;
-      drop.add(index);
-      removed.push(line.slice(0, separator).trim());
-    }
+  const changed = [];
+  for (const { index, texture, value } of textureEntries(lines)) {
+    const name = targets.get(pathKey(value));
+    if (name === undefined) continue;
+    const line = lines[index];
+    const separator = line.indexOf('=');
+    const spaces = /^[ \t]*/.exec(line.slice(separator + 1))?.[0] ?? '';
+    const folder = value.slice(0, Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\')) + 1);
+    const eol = /(?:\r\n|\n|\r)$/.exec(line)?.[0] ?? '';
+    lines[index] = `${line.slice(0, separator + 1)}${spaces}${folder}${name}${eol}`;
+    changed.push(texture);
   }
-  if (drop.size === 0) return { text, removed };
-  return { text: lines.filter((_, index) => !drop.has(index)).join(''), removed };
+  return changed.length === 0 ? { text, changed } : { text: lines.join(''), changed };
 }

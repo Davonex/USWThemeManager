@@ -467,7 +467,7 @@ describe('API « Tester dans le jeu »', () => {
   });
 });
 
-describe('API de suppression des images du thème', () => {
+describe('API des actions sur les images du thème', () => {
   /** @type {Awaited<ReturnType<typeof createThemeDirs>>} */
   let dirs;
   /** @type {Awaited<ReturnType<typeof startApp>>} */
@@ -477,6 +477,8 @@ describe('API de suppression des images du thème', () => {
     dirs = await createThemeDirs();
     await writeFile(path.join(dirs.workDir, 'NouvelAn', '[main]old.png'), 'x');
     await writeFile(path.join(dirs.workDir, 'NouvelAn', '[main]old2.png'), 'y');
+    await writeFile(path.join(dirs.workDir, 'NouvelAn', '[main]avant.png'), 'z');
+    await writeFile(path.join(dirs.workDir, 'NouvelAn', '[main]copie.png'), 'z');
     // Un autre thème du dossier de travail emprunte [main]old2.png.
     const header = (await readFile(path.join(dirs.workDir, 'NouvelAn.ini'), 'utf8')).replace(
       'Name = NouvelAn',
@@ -533,5 +535,41 @@ describe('API de suppression des images du thème', () => {
     assert.equal(result.status, 409);
     assert.equal(result.json.error.code, 'IMAGE_USED_BY_OTHER_THEME');
     assert.deepEqual(result.json.error.params, { themes: 'Autre' });
+  });
+
+  /**
+   * @param {string} action
+   * @param {unknown} body
+   */
+  const post = (action, body) =>
+    request(app.baseUrl, `/api/themes/NouvelAn/images/${action}`, {
+      method: 'POST',
+      headers,
+      body,
+    });
+
+  it('POST images/rename : 200, fichier renommé ; nom invalide : 400', async () => {
+    const result = await post('rename', { file: '[main]avant.png', name: '[main]apres.png' });
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.json.data, {
+      file: '[main]avant.png',
+      renamed: '[main]apres.png',
+      updatedTextures: [],
+    });
+    const files = await readdir(path.join(dirs.workDir, 'NouvelAn'));
+    assert.equal(files.includes('[main]apres.png'), true);
+    assert.equal(files.includes('[main]avant.png'), false);
+    const invalid = await post('rename', { file: '[main]apres.png' });
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.json.error.code, 'INVALID_IMAGE_NAME');
+  });
+
+  it('POST images/keep : 200, copie supprimée', async () => {
+    const result = await post('keep', { file: '[main]apres.png', deleteCopies: true });
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.json.data.deleted, ['[main]copie.png']);
+    const again = await post('keep', { file: '[main]apres.png', deleteCopies: true });
+    assert.equal(again.status, 409);
+    assert.equal(again.json.error.code, 'IMAGE_NO_COPY');
   });
 });
