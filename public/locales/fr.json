@@ -232,7 +232,6 @@
     "ratingSizeHint": "Le jeu dessine toujours l'image de la note carrée, centrée dans sa zone : la taille règle sa largeur et sa hauteur.",
     "ratingImage": "Image",
     "ratingHint": "Image affichée pour la note « {rating} ». Choisissez une autre note dans la liste à gauche pour changer son image.",
-    "themesFolder": "Dossier des thèmes",
     "dialogOf": "Fond de la fenêtre",
     "dialogHint": {
       "question": "Aussi utilisé (avec ce skin) par les fenêtres d'erreur et de nouvel utilisateur. La Recherche et le menu des chansons ont leurs propres images.",
@@ -462,6 +461,24 @@
     "allFound": "Toutes les images sont trouvées.",
     "undeclared": "absente du skin",
     "skin": "Skin {name}"
+  },
+  "imagePicker": {
+    "title": "Images du thème",
+    "choose": "Choisir…",
+    "thisScreen": "Cet écran",
+    "all": "Toutes les images",
+    "search": "Rechercher",
+    "groups": {
+      "theme": "Ce thème ({name})",
+      "base": "{name} (thème de base)",
+      "other": "Autres thèmes (à éviter)"
+    },
+    "import": "Importer…",
+    "ok": "OK",
+    "cancel": "Annuler",
+    "none": "Aucune image",
+    "empty": "Aucune image ne correspond.",
+    "hint": "Cliquez sur une image, puis OK. Double-clic : la choisir tout de suite."
   },
   "gameScreens": {
     "all": "Tous les écrans",

@@ -3,14 +3,19 @@
  * Thèmes : liste, aperçu (palette + fonds) et images des skins.
  * @module controllers/themesController
  */
-
+import path from 'node:path';
 import { colorSignature } from '../parsers/colorSet.js';
 import { listIcons } from '../parsers/iconTextures.js';
 import { parseIni } from '../parsers/iniFile.js';
 import { pinnedEdit } from '../parsers/pinnedEdits.js';
 import { isScreenId } from '../parsers/screenBackground.js';
 import { parseSkin, SKIN_COLOR_NAMES, skinColorIndex, textureFile } from '../parsers/skinFile.js';
-import { applyEdits, isValidEdits, isValidSkinEdits } from '../parsers/themeEdits.js';
+import {
+  applyEdits,
+  isValidEdits,
+  isValidImageFile,
+  isValidSkinEdits,
+} from '../parsers/themeEdits.js';
 import { listTextFonts, planFontChange } from '../parsers/themeTextFonts.js';
 import { DEFAULT_GAME_LANGUAGE } from '../services/languageLibrary.js';
 import { buildPreview } from '../services/previewService.js';
@@ -161,6 +166,15 @@ export function createThemesController(library, languages, fonts, writer, deploy
         ? theme.ini
         : parseIni(applyEdits(theme.text, edits, baseIni));
     return { themeIni, baseIni };
+  }
+
+  /**
+   * Dossier du BaseTheme (celui de ses skins), '' sans BaseTheme ou s'il est introuvable.
+   * @param {import('../services/themeLibrary.js').ThemeEntry} theme
+   */
+  function baseFolderOf(theme) {
+    const base = theme.header.baseTheme ? library.findTheme(theme.header.baseTheme) : null;
+    return base?.skins[0] ? path.basename(base.skins[0].dir) : '';
   }
 
   return {
@@ -353,7 +367,9 @@ export function createThemesController(library, languages, fonts, writer, deploy
       if (!found) return;
       const { kind: asked } = req.query;
       const kind = asked === 'popup' || asked === 'button' || asked === 'icon' ? asked : 'screen';
-      res.json({ data: await library.listBackgrounds(found.skin, kind) });
+      res.json({
+        data: await library.listBackgrounds(found.skin, kind, baseFolderOf(found.theme)),
+      });
     },
 
     /**
@@ -484,9 +500,11 @@ export function createThemesController(library, languages, fonts, writer, deploy
       const found = await findThemeAndSkin(req, res, String(req.params.skin));
       if (!found) return;
       const texture = String(req.params.texture);
-      // ?file= : fond choisi dans l'éditeur, pas encore enregistré (mêmes règles que l'enregistrement).
+      // ?file= : image choisie dans l'éditeur, pas encore enregistrée, ou vignette de la fenêtre
+      // Images du thème. Seul le fichier est vérifié (mêmes règles que l'enregistrement) : la
+      // texture de l'élément peut être partagée (« Button »), elle ne sert pas à le trouver.
       const proposed = req.query.file;
-      if (proposed !== undefined && !isValidSkinEdits({ Textures: { [texture]: proposed } })) {
+      if (proposed !== undefined && !isValidImageFile(proposed)) {
         sendError(res, 400, 'INVALID_REQUEST', 'Invalid background file');
         return;
       }

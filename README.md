@@ -41,7 +41,9 @@ _The Loading screen of a theme, its “Loading…” text selected (screenshots:
   pick it in the **Element** list) and change it in the right panel, in three tabs like
   draw.io:
   - **Style**: image, display type, colors, selection effect, reflection (for a button: spacing
-    when selected and when not), opacity, background of the screen or of the popup window;
+    when selected and when not), opacity, background of the screen or of the popup window.
+    **Choose…** opens the **Theme images** window: thumbnails of the theme's images and of its
+    base theme (the current screen's first), click one then OK;
   - **Text**: font, style, size, color, alignment, show or hide a button's text;
   - **Arrange**: visible or hidden, position, size, enlarged size, keep proportions, button
     group (Main menu).

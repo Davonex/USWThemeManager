@@ -151,6 +151,18 @@ const BACKGROUND_VALUE =
 const MAX_SKIN_EDITS = 60;
 
 /**
+ * Fichier d'image acceptable dans [Textures] : dossier du skin, dossier de thème voisin ou
+ * racine des thèmes, jamais plus haut.
+ * @param {unknown} value
+ * @returns {value is string}
+ */
+export function isValidImageFile(value) {
+  return (
+    typeof value === 'string' && BACKGROUND_VALUE.test(value) && !value.split('/').includes('..', 1)
+  );
+}
+
+/**
  * Vérifie des modifications de skin : seulement des images dans [Textures] (fonds, images
  * de bouton, notes du Score et icônes).
  * @param {unknown} edits
@@ -170,10 +182,7 @@ export function isValidSkinEdits(edits) {
       ([key, value]) =>
         [BACKGROUND_TEXTURE, BUTTON_TEXTURE, RATING_TEXTURE, ICON_TEXTURE].some((rule) =>
           rule.test(key),
-        ) &&
-        typeof value === 'string' &&
-        BACKGROUND_VALUE.test(value) &&
-        !value.split('/').includes('..', 1),
+        ) && isValidImageFile(value),
     )
   );
 }

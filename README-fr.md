@@ -43,7 +43,9 @@ _L'écran Chargement d'un thème, son texte « Chargement… » sélectionné._
   choix dans l'aperçu (ou on le choisit dans la liste **Élément**) et on le règle dans le
   panneau de droite, en trois onglets comme draw.io :
   - **Style** : image, affichage, couleurs, effet de sélection, reflet (pour un bouton : écart
-    sélectionné et non sélectionné), opacité, fond de l'écran ou de la fenêtre ;
+    sélectionné et non sélectionné), opacité, fond de l'écran ou de la fenêtre. **Choisir…**
+    ouvre la fenêtre **Images du thème** : vignettes des images du thème et de son thème de
+    base (celles de l'écran affiché d'abord), clic sur une image puis OK ;
   - **Texte** : police, style, taille, couleur, alignement, afficher ou masquer le texte d'un
     bouton ;
   - **Organiser** : visible ou masqué, position, taille, taille agrandie, conserver les

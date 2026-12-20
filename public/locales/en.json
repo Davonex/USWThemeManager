@@ -232,7 +232,6 @@
     "ratingSizeHint": "The game always draws the rating image square, centred in its area: the size sets its width and height.",
     "ratingImage": "Image",
     "ratingHint": "Image shown for the rating “{rating}”. Pick another rating in the list on the left to change its image.",
-    "themesFolder": "Themes folder",
     "dialogOf": "Window background",
     "dialogHint": {
       "question": "Also used (with this skin) by the error and new-user windows. Search and the song menu have their own images.",
@@ -462,6 +461,24 @@
     "allFound": "All images were found.",
     "undeclared": "not in the skin",
     "skin": "Skin {name}"
+  },
+  "imagePicker": {
+    "title": "Theme images",
+    "choose": "Choose…",
+    "thisScreen": "This screen",
+    "all": "All images",
+    "search": "Search",
+    "groups": {
+      "theme": "This theme ({name})",
+      "base": "{name} (base theme)",
+      "other": "Other themes (avoid)"
+    },
+    "import": "Import…",
+    "ok": "OK",
+    "cancel": "Cancel",
+    "none": "No image",
+    "empty": "No image matches.",
+    "hint": "Click an image, then OK. Double-click: choose it right away."
   },
   "gameScreens": {
     "all": "All screens",

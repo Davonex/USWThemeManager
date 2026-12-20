@@ -745,7 +745,12 @@
                   <span data-i18n="edit.backgroundOf">Image of this screen</span>
                   <span id="edit-background-texture" class="edit-texture-name"></span>
                 </label>
-                <select id="edit-background" class="form-select form-select-sm"></select>
+                <div class="image-field">
+                  <img class="image-field-thumb" alt="" hidden />
+                  <span class="image-field-file"></span>
+                  <button id="edit-background" type="button" class="btn btn-sm btn-outline-secondary"
+                    data-i18n="imagePicker.choose">Choose…</button>
+                </div>
                 <button id="edit-background-import" type="button"
                   class="btn btn-sm btn-outline-secondary mt-2"
                   data-i18n="backgroundImport.open">Import an image…</button>
@@ -759,7 +764,12 @@
                   <span data-i18n="edit.dialogOf">Window background</span>
                   <span id="edit-dialog-texture" class="edit-texture-name"></span>
                 </label>
-                <select id="edit-dialog" class="form-select form-select-sm"></select>
+                <div class="image-field">
+                  <img class="image-field-thumb" alt="" hidden />
+                  <span class="image-field-file"></span>
+                  <button id="edit-dialog" type="button" class="btn btn-sm btn-outline-secondary"
+                    data-i18n="imagePicker.choose">Choose…</button>
+                </div>
                 <p id="edit-dialog-hint" class="edit-hint"></p>
               </div>
             </div>
@@ -773,7 +783,12 @@
                 <span data-i18n="edit.ratingImage">Image</span>
                 <span id="edit-rating-texture" class="edit-texture-name"></span>
               </label>
-              <select id="edit-rating" class="form-select form-select-sm"></select>
+              <div class="image-field">
+                <img class="image-field-thumb" alt="" hidden />
+                <span class="image-field-file"></span>
+                <button id="edit-rating" type="button" class="btn btn-sm btn-outline-secondary"
+                  data-i18n="imagePicker.choose">Choose…</button>
+              </div>
               <button id="edit-rating-import" type="button"
                 class="btn btn-sm btn-outline-secondary mt-2"
                 data-i18n="backgroundImport.open">Import an image…</button>
@@ -787,8 +802,12 @@
           <details class="prop-group" open data-for="button static selectSlide avatar">
             <summary data-i18n="edit.buttonImage">Image</summary>
             <div class="prop-body" data-for="button static selectSlide">
-              <select id="edit-button-image" class="form-select form-select-sm"
-                data-i18n-aria-label="edit.buttonImage" aria-label="Image"></select>
+              <div class="image-field">
+                <img class="image-field-thumb" alt="" hidden />
+                <span class="image-field-file"></span>
+                <button id="edit-button-image" type="button" class="btn btn-sm btn-outline-secondary"
+                  data-i18n="imagePicker.choose">Choose…</button>
+              </div>
               <button id="edit-button-image-import" type="button"
                 class="btn btn-sm btn-outline-secondary mt-2"
                 data-i18n="backgroundImport.open">Import an image…</button>
@@ -1328,6 +1347,60 @@
               data-i18n="edit.create">Create</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Images du thème : choix d'une image en vignettes (rempli par imagePicker.js) -->
+    <div
+      id="image-picker-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="image-picker-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 id="image-picker-title" class="modal-title fs-5">
+              <span data-i18n="imagePicker.title">Theme images</span>
+              <span id="image-picker-texture" class="edit-texture-name"></span>
+            </h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+              data-i18n-aria-label="about.close"></button>
+          </div>
+          <div class="image-picker-bar">
+            <fieldset id="image-picker-filter" class="btn-group btn-group-sm">
+              <input id="image-picker-screen" type="radio" class="btn-check"
+                name="image-picker-filter" value="screen" />
+              <label class="btn btn-outline-secondary" for="image-picker-screen"
+                data-i18n="imagePicker.thisScreen">This screen</label>
+              <input id="image-picker-all" type="radio" class="btn-check"
+                name="image-picker-filter" value="all" />
+              <label class="btn btn-outline-secondary" for="image-picker-all"
+                data-i18n="imagePicker.all">All images</label>
+            </fieldset>
+            <input id="image-picker-search" type="search" class="form-control form-control-sm"
+              data-i18n-placeholder="imagePicker.search" placeholder="Search"
+              data-i18n-aria-label="imagePicker.search" aria-label="Search" />
+            <button id="image-picker-import" type="button" class="btn btn-sm btn-save-as"
+              data-i18n="imagePicker.import">Import…</button>
+          </div>
+          <div class="modal-body">
+            <!-- Rempli par imagePicker.js -->
+            <div id="image-picker-body"></div>
+          </div>
+          <div class="modal-footer image-picker-footer">
+            <p id="image-picker-selected" class="image-picker-selected" role="status"></p>
+            <p class="edit-hint" data-i18n="imagePicker.hint">
+              Click an image, then OK. Double-click: choose it right away.
+            </p>
+            <button type="button" class="btn btn-sm btn-save-as" data-bs-dismiss="modal"
+              data-i18n="imagePicker.cancel">Cancel</button>
+            <button id="image-picker-ok" type="button" class="btn btn-sm btn-save"
+              data-i18n="imagePicker.ok">OK</button>
+          </div>
+        </div>
       </div>
     </div>
 

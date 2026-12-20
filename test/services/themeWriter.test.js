@@ -1,6 +1,6 @@
 // @ts-check
 import assert from 'node:assert/strict';
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, beforeEach, describe, it } from 'node:test';
 import { MAX_BACKGROUND_BYTES } from '../../src/parsers/imageFile.js';
@@ -166,28 +166,36 @@ describe('themeWriter', () => {
     }
   });
 
-  it('listBackgrounds : fonds [bg…] du skin, des autres thèmes et de la racine', async () => {
+  it('listBackgrounds : fonds [bg…] du skin puis du BaseTheme, pas des autres thèmes', async () => {
     await writeFile(path.join(dirs.workDir, '[bg-main]fete.png'), 'x');
+    await mkdir(path.join(dirs.workDir, 'Autre'), { recursive: true });
+    await writeFile(path.join(dirs.workDir, 'Autre', '[bg-main]autre.jpg'), 'x');
     await writeFile(path.join(dirs.workDir, 'NouvelAn', 'photo.jpg'), 'x');
     const skin = library.findSkin(theme('NouvelAn'), '2026');
     assert.ok(skin);
-    assert.deepEqual(await library.listBackgrounds(skin), [
-      { value: '[bg-main]2026.jpg', folder: 'NouvelAn' },
-      { value: '../[bg-main]fete.png', folder: '' },
-      { value: '../Modern/[bg-load]blue.jpg', folder: 'Modern' },
-      { value: '../Modern/[bg-main]blue.jpg', folder: 'Modern' },
+    assert.deepEqual(await library.listBackgrounds(skin, 'screen', 'Modern'), [
+      { value: '[bg-main]2026.jpg', folder: 'NouvelAn', group: 'theme' },
+      { value: '../Modern/[bg-load]blue.jpg', folder: 'Modern', group: 'base' },
+      { value: '../Modern/[bg-main]blue.jpg', folder: 'Modern', group: 'base' },
     ]);
+    assert.deepEqual(
+      (await library.listBackgrounds(skin)).map((b) => b.value),
+      ['[bg-main]2026.jpg'],
+      'sans BaseTheme : le dossier du skin seulement',
+    );
   });
 
   it('listBackgrounds popup : fonds de fenêtre [popup…] et [interface]dialog_background', async () => {
     await writeFile(path.join(dirs.workDir, 'NouvelAn', '[popup]quitter.png'), 'x');
     const skin = library.findSkin(theme('NouvelAn'), '2026');
     assert.ok(skin);
-    const values = (await library.listBackgrounds(skin, 'popup')).map((b) => b.value);
+    const values = (await library.listBackgrounds(skin, 'popup', 'Modern')).map((b) => b.value);
     assert.ok(values.includes('[popup]quitter.png'));
     assert.ok(values.includes('[bg-main]2026.jpg'), 'les fonds restent proposés');
     assert.equal(
-      (await library.listBackgrounds(skin)).some((b) => b.value.includes('[popup]')),
+      (await library.listBackgrounds(skin, 'screen', 'Modern')).some((b) =>
+        b.value.includes('[popup]'),
+      ),
       false,
       'pas dans la liste des fonds d’écran',
     );
@@ -197,7 +205,7 @@ describe('themeWriter', () => {
     await writeFile(path.join(dirs.workDir, 'NouvelAn', '[icon]fete.jpg'), 'x');
     const skin = library.findSkin(theme('NouvelAn'), '2026');
     assert.ok(skin);
-    const values = (await library.listBackgrounds(skin, 'icon')).map((b) => b.value);
+    const values = (await library.listBackgrounds(skin, 'icon', 'Modern')).map((b) => b.value);
     assert.ok(values.includes('[icon]fete.jpg'));
     assert.ok(values.includes('../Modern/[icon]main.png'));
     assert.equal(values.includes('[bg-main]2026.jpg'), false);

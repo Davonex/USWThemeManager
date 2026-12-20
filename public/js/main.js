@@ -20,6 +20,7 @@ import {
   importIcon,
   saveTheme,
   saveThemeAs,
+  textureImageUrl,
 } from './api.js';
 import { initAboutDialog, initLanguageItems, initTextSizeItems } from './appMenu.js';
 import {
@@ -48,6 +49,7 @@ import { initI18n, onLanguageChange, t } from './i18n.js';
 import { createIconPanel } from './iconPanel.js';
 import { openImageCheck } from './imageCheck.js';
 import { describeUses } from './imageCheckText.js';
+import { createImagePicker } from './imagePicker.js';
 import { clearImageCache, drawPreview, USDX_HEIGHT, USDX_WIDTH } from './previewCanvas.js';
 import { renderPalette, renderWarningCount, renderWarnings } from './previewInfo.js';
 import { initScreenTabs } from './screenTabs.js';
@@ -128,14 +130,27 @@ const iconPanel = createIconPanel(byId('icon-panel'), {
           edits: session.edits(),
           skinEdits: session.skinEdits(),
           isWritable: preview.isWritable ?? false,
-          images: backgrounds.icon,
         }
       : null,
-  choose(texture, file) {
-    session.setBackground(texture, file);
-    updateEditButtons();
-    schedulePreview();
-    iconPanel.refresh();
+  pick(texture, file) {
+    if (!preview) return;
+    imagePicker.open({
+      texture,
+      current: file,
+      choices: backgrounds.icon,
+      prefix: '',
+      themeName: preview.theme,
+      canImport: false,
+      imageUrl: (value) => imageUrl(texture, value),
+      onChoose(chosen) {
+        session.setBackground(texture, chosen);
+        updateEditButtons();
+        schedulePreview();
+        iconPanel.refresh();
+      },
+      // Import d'une icône : bouton « Importer une image… » du panneau (nom imposé).
+      onImport: null,
+    });
   },
   revert(sections, texture) {
     // `Tex = <icône>` dans la section : même image que par héritage, et elle suit de
@@ -303,7 +318,7 @@ function renderScreen() {
   );
   // Le panneau connaît aussi les éléments masqués : liste Élément, case « Visible ».
   if (preview) {
-    panel.update(preview, visiblePart(fullScreen, true)?.elements ?? [], screen, backgrounds);
+    panel.update(preview, visiblePart(fullScreen, true)?.elements ?? [], screen);
   }
   updateBackgroundImport(fullScreen);
   updateButtonImageImport();
@@ -407,6 +422,79 @@ async function loadPreview({ theme, skin, color, lang }) {
   byId('current-theme').textContent = preview ? `${preview.theme} · ${preview.skin}` : '';
   renderScreen();
   updateEditButtons();
+}
+
+// ---------- Fenêtre « Images du thème » (mode choix) ----------
+
+const imagePicker = createImagePicker();
+/** Change quand l'aperçu oublie ses images (image remplacée) : les vignettes suivent. */
+let imageStamp = 0;
+
+/** Images oubliées par l'aperçu et par les vignettes (fichier remplacé sous le même nom). */
+function forgetImages() {
+  clearImageCache();
+  imageStamp += 1;
+}
+
+/**
+ * Vignette d'une image du skin affiché, pas forcément enregistrée.
+ * @param {string} texture
+ * @param {string} file
+ */
+function imageUrl(texture, file) {
+  return preview ? textureImageUrl(preview.theme, preview.skin, texture, file, imageStamp) : '';
+}
+
+/**
+ * « Choisir… » d'un champ image du panneau : liste, filtre de l'écran, import et affectation
+ * selon le champ.
+ * @param {import('./editPanel.js').ImageFieldRequest} field
+ */
+function pickImage(field) {
+  if (!preview) return;
+  const { target, texture, file, section } = field;
+  const screen = activeScreen();
+  /** @type {Record<typeof target, { choices: import('./api.js').BackgroundChoice[],
+   *   prefix: string, onImport: (() => void) | null }>} */
+  const settings = {
+    background: {
+      choices: backgrounds.screen,
+      prefix: backgroundPrefix(screen),
+      onImport: () => openImageImport(''),
+    },
+    dialog: { choices: backgrounds.popup, prefix: '', onImport: null },
+    button: {
+      choices: backgrounds.button,
+      prefix: buttonImagePrefix(screen),
+      onImport: () => openImageImport(section),
+    },
+    rating: {
+      choices: backgrounds.button,
+      prefix: 'score',
+      onImport: () => openImageImport(section),
+    },
+  };
+  const { choices, prefix, onImport } = settings[target];
+  imagePicker.open({
+    texture,
+    current: file,
+    choices,
+    prefix,
+    themeName: preview.theme,
+    canImport: preview.isWritable ?? false,
+    imageUrl: (value) => imageUrl(texture, value),
+    onChoose(chosen) {
+      if (target === 'button') {
+        setButtonImage(section, panel.imageKind(section) ?? 'button', chosen);
+        return;
+      }
+      // Fond, fond de la fenêtre, image de la note : texture du skin, changée comme un fond.
+      session.setBackground(texture, chosen);
+      updateEditButtons();
+      schedulePreview();
+    },
+    onImport,
+  });
 }
 
 /** Liste des fonds du skin affiché (relue quand le thème ou le skin change). */
@@ -752,7 +840,7 @@ async function submitButtonImage(section, name, data) {
   backgroundsKey = '';
   await loadBackgrounds();
   // Fichier remplacé : même nom, nouveau contenu ; l'aperçu ne doit pas garder l'ancienne image.
-  if (result.replaced) clearImageCache();
+  if (result.replaced) forgetImages();
   await setButtonImage(section, panel.imageKind(section) ?? 'button', result.value);
   buttonImportNoteKey = `${preview.theme}|${preview.skin}|${section}`;
   const message = result.replaced
@@ -791,7 +879,7 @@ async function importIconFile(texture, file) {
   backgroundsKey = '';
   await loadBackgrounds();
   // Fichier remplacé : même nom, nouveau contenu ; l'aperçu ne doit pas garder l'ancienne image.
-  if (result.replaced) clearImageCache();
+  if (result.replaced) forgetImages();
   session.setBackground(texture, result.value);
   updateEditButtons();
   schedulePreview();
@@ -811,7 +899,7 @@ async function loadThemes() {
       getThemes(),
       getGameLanguages(),
     ]);
-    clearImageCache();
+    forgetImages();
     selectors.setThemes(data, gameLanguages);
     byId('no-themes').hidden = data.length > 0;
   } catch (error) {
@@ -1358,7 +1446,7 @@ async function save() {
     byId('font-apply-result').textContent = '';
     // Les images gardées en mémoire portent les mêmes adresses qu'avant l'enregistrement :
     // on les oublie pour afficher les fonds enregistrés.
-    clearImageCache();
+    forgetImages();
     await loadPreview(selectors.current());
     flashStatus(t('edit.saved'));
     return true;
@@ -1634,15 +1722,15 @@ const panel = createEditPanel(
   {
     panel: byId('edit-panel'),
     body: byId('edit-panel-body'),
-    background: selectById('edit-background'),
+    background: buttonById('edit-background'),
     backgroundTexture: byId('edit-background-texture'),
-    rating: selectById('edit-rating'),
+    rating: buttonById('edit-rating'),
     ratingTexture: byId('edit-rating-texture'),
     ratingHint: byId('edit-rating-hint'),
     screenBackgroundField: byId('edit-screen-bg-field'),
     songBackgroundHint: byId('edit-song-bg-hint'),
     dialogField: byId('edit-dialog-field'),
-    dialog: selectById('edit-dialog'),
+    dialog: buttonById('edit-dialog'),
     dialogHint: byId('edit-dialog-hint'),
     dialogTexture: byId('edit-dialog-texture'),
     element: selectById('edit-element'),
@@ -1666,7 +1754,7 @@ const panel = createEditPanel(
     style: selectById('edit-style'),
     buttonX: /** @type {HTMLInputElement} */ (byId('edit-button-x')),
     buttonY: /** @type {HTMLInputElement} */ (byId('edit-button-y')),
-    buttonImage: selectById('edit-button-image'),
+    buttonImage: buttonById('edit-button-image'),
     buttonType: selectById('edit-button-type'),
     buttonColor: selectById('edit-button-color'),
     buttonDColor: selectById('edit-button-dcolor'),
@@ -1712,13 +1800,9 @@ const panel = createEditPanel(
       updateEditButtons();
       schedulePreview();
     },
-    onBackgroundChange(texture, file) {
-      session.setBackground(texture, file);
-      updateEditButtons();
-      schedulePreview();
-    },
+    onPickImage: pickImage,
+    imageUrl,
     onFontApply: applyFontToTheme,
-    onButtonImage: setButtonImage,
     onButtonChange: setButtonValue,
     onGroupChange: setButtonGroup,
     onButtonTexts: setButtonTexts,

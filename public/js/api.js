@@ -231,7 +231,9 @@ export const getHealth = () => getJson('/health');
  * Image de fond proposée dans l'éditeur.
  * @typedef {object} BackgroundChoice
  * @property {string} value  Chemin à écrire dans le skin (« [bg-main]2026.jpg », « ../Modern/… »).
- * @property {string} folder  Dossier de thème qui le contient ('' : racine des thèmes).
+ * @property {string} folder  Dossier de thème qui le contient.
+ * @property {'theme' | 'base'} group  Dossier du thème lui-même, ou de son BaseTheme (les
+ *   autres thèmes ne sont pas proposés).
  */
 
 /** @returns {Promise<{ data: ThemeSummary[] }>} */

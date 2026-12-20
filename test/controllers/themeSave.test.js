@@ -155,6 +155,18 @@ describe('API d’enregistrement des thèmes', () => {
       '/api/themes/NouvelAn/skins/2026/textures/MainBG?file=..%2F..%2Fsecret.txt',
     );
     assert.equal(evil.status, 400);
+    // Vignette de la fenêtre Images du thème : l'élément peut utiliser une texture partagée
+    // (« Button » de Modern) ; seul le fichier proposé compte.
+    const shared = await request(
+      app.baseUrl,
+      '/api/themes/NouvelAn/skins/2026/textures/Button?file=..%2FModern%2F%5Bbg-main%5Dblue.jpg',
+    );
+    assert.equal(shared.status, 200);
+    const sharedEvil = await request(
+      app.baseUrl,
+      '/api/themes/NouvelAn/skins/2026/textures/Button?file=..%2F..%2Fsecret.txt',
+    );
+    assert.equal(sharedEvil.status, 400);
     const badEdits = await request(app.baseUrl, '/api/themes/NouvelAn/preview', {
       method: 'POST',
       headers,

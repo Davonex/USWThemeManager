@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 444 avec À propos, Statistiques et Jukebox ; 448 avec le reflet des boutons) ; voir aussi § 8 bis à
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 444 avec À propos, Statistiques et Jukebox ; 448 avec le reflet des boutons ; 456 avec la fenêtre Images du thème) ; voir aussi § 8 bis à
 8 decies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
@@ -184,8 +184,9 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   datée dans BACKUP_DIR ; écriture atomique ; refus (409) si le fichier a changé ailleurs ;
   encodage, fins de ligne, commentaires et ordre conservés ; une section héritée du thème de
   base est recopiée dans le thème avant d'être modifiée (Modern n'est jamais touché).
-- **Fond** de l'écran affiché : liste des images `[bg…]*.jpg/.png` du dossier du skin, des
-  autres dossiers de thèmes (`../Modern/…`) et de la racine (`../…`). Le choix est écrit dans
+- **Fond** de l'écran affiché : « Choisir… » ouvre la fenêtre « Images du thème » (§ 8 undecies)
+  sur les images `[bg…]*.jpg/.png` du dossier du skin et de son BaseTheme (`../Modern/…`) ;
+  les autres thèmes et la racine des thèmes ne sont plus proposés. Le choix est écrit dans
   le **skin** ([Textures], ex. `MainBG`) ; le skin ne peut pas changer tant que ce n'est pas
   enregistré. Aperçu de l'image pas encore enregistrée : `…/textures/MainBG?file=…` (même
   contrôle que l'enregistrement).
@@ -214,7 +215,7 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   « Casserole » à « Ultrastar » ; score d'exemple, barres, texte et image suivent (choix
   d'aperçu, jamais écrit ; note 5 par défaut ; paramètre `rating` de l'aperçu).
   **Image de la note** : clic sur l'image (prioritaire sur un cadre dessiné par-dessus) →
-  bloc « Image de la note », onglet Style : liste des images PNG et « Importer une image… »
+  bloc « Image de la note », onglet Style : « Choisir… » (images PNG) et « Importer une image… »
   (`[score]`) ; le choix est écrit dans `Rating_<n>` du skin pour la note affichée (même
   circuit que les fonds). Onglet Organiser : X, Y et une seule **Taille** (écrit `W` et `H` :
   le jeu dessine l'image carrée, de côté `W`, centrée dans sa zone) ; glisser la déplace.
@@ -319,7 +320,7 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   dans le thème, alors que la suite de leur chaîne `Inherits`, ou la même section du
   BaseTheme, donnerait l'icône). Les icônes qu'aucun écran du thème n'affiche (ex.
   `LyricIcon_P1`, dessinées par le code du jeu) sont repliées en bas.
-- Choix d'une image (PNG ou JPEG, liste `kind=icon`) : écrit dans `[Textures]` du skin,
+- Choix d'une image (« Choisir… », PNG ou JPEG, `kind=icon`) : écrit dans `[Textures]` du skin,
   comme les fonds (modifications en attente, Enregistrer / Enregistrer sous).
   **Importer une image…** (dossier de travail seulement) : PNG copié sous
   `[icon]<texture>.png` (nom du skin ajouté si le thème en a plusieurs ; `POST …/icon-images`),
@@ -366,8 +367,8 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   X et Y sont écrits au relâchement (boutons et images : même règle « ce seul élément » ;
   textes : comme les champs X / Y, relatifs au bouton pour un texte de bouton).
 - Image : texture propre au bouton `<Section>Img` dans le thème (`Tex`) et son fichier dans
-  `[Textures]` du skin (images PNG du dossier du skin ou des thèmes voisins).
-  **Importer une image…** (sous la liste, thème du dossier de travail seulement) : PNG
+  `[Textures]` du skin (« Choisir… » : images PNG du dossier du skin ou de son BaseTheme).
+  **Importer une image…** (sous le champ, thème du dossier de travail seulement) : PNG
   uniquement (transparence), copié dans le dossier du skin sous `[<écran>]<nom>.png`, un
   préfixe par écran et par popup comme dans USDX (`[main]`, `[options]`, `[popup-question]`,
   `[popup-search]`…) (`POST /api/themes/:theme/skins/:skin/button-images`), puis choisi pour
@@ -680,6 +681,33 @@ Conception : `docs/superpowers/specs/2026-12-19-ecrans-apropos-stats-jukebox-des
   - Pochette et zone de la barre d'avancement : type **zone** (onglet Organiser seul).
   - Pas montrés : menu de la chanson, options, bloc « chanson en cours » (liste fermée).
   - Images importées : fonds `[bg-jukebox]`, éléments `[jukebox]`.
+
+## 8 undecies. Gestionnaire d'images (étape 1 faite)
+
+Conception : `docs/superpowers/specs/2026-12-20-gestionnaire-images-design.md`.
+
+Une seule fenêtre « Images du thème », en vignettes, à deux modes : **choix** (ouverte depuis
+un champ image : clic sur une vignette, puis OK, l'image est affectée, en attente comme
+aujourd'hui) et **gestion** (menu Thème). Groupes « Ce thème » puis « Modern (thème de base) »,
+replié, en lecture seule ; les autres thèmes ne sont pas proposés (thème autonome). Actions sur
+le disque : dossier de travail seulement, sans modification en attente, sauvegarde dans
+`BACKUP_DIR`, refus si un autre thème utilise le fichier.
+
+Étape 1 (`public/js/imagePicker.js`, rangement dans `imagePickerModel.js`) : chaque champ image
+montre la vignette et le nom du fichier, avec « Choisir… ». La fenêtre s'ouvre sur les images
+de l'écran affiché (préfixe `[bg-load]`, `[main]`, `[score]`…), sinon sur toutes ; recherche
+par nom ; image actuelle présélectionnée et toujours visible (dans le groupe de son dossier,
+« Autres thèmes (à éviter) » si elle vient d'ailleurs). Clic puis OK, ou double-clic.
+« Importer… » ferme la fenêtre et ouvre l'import habituel (fond de l'écran, bouton, note) ;
+pas d'import pour le fond de fenêtre, ni pour les icônes (bouton du panneau, nom imposé).
+
+| #   | Étape                                                                                                                           | Résultat vérifiable                                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| 1   | ✓ Fenêtre en vignettes, mode choix, pour les 5 champs image (fond, fenêtre, bouton / image fixe, note, icônes) ; import intégré | fond choisi par clic + OK                          |
+| 2   | Mode gestion : utilisées / inutilisées, manquantes (remplace « Vérifier les images »), doublons ; l'import signale un doublon   | images inutilisées et doublons de Champagne listés |
+| 3   | Supprimer une image inutilisée (lignes `[Textures]` orphelines retirées)                                                        | fichier dans `BACKUP_DIR`, aucun avertissement     |
+| 4   | Renommer (skins mis à jour) ; « garder celle-ci » pour les doublons                                                             | l'écran garde son image après renommage            |
+| 5   | Images prises dans un autre thème que Modern : signalées, « copier dans ce thème »                                              | plus aucun `../<autre thème>/` dans le skin        |
 
 ## 9. Limites connues
 
