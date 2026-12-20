@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Textes de « Vérifier les images » : où une texture est utilisée. Fonction pure (testée sous
+ * Textes des images manquantes (Images du thème) : où une texture est utilisée. Fonction pure (testée sous
  * Node), la traduction est passée en paramètre.
  * @module imageCheckText
  */

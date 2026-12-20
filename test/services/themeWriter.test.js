@@ -278,6 +278,29 @@ describe('themeWriter', () => {
     const folder = () => path.join(dirs.workDir, 'NouvelAn');
     const skinOf = (/** @type {string} */ name) => theme(name).skins[0];
 
+    it('fond déjà présent sous un autre nom : réutilisé, aucun fichier créé', async () => {
+      const skin = skinOf('NouvelAn');
+      const bytes = new Uint8Array(await readFile(path.join(folder(), '[bg-main]2026.jpg')));
+      const before = await readdir(folder());
+      const result = await writer.importBackground(skin, 'loading', 'Copie', bytes);
+      assert.equal(result.value, '[bg-main]2026.jpg');
+      assert.equal(result.reused, true);
+      assert.equal(result.duplicateOf, '[bg-main]2026.jpg');
+      assert.deepEqual(await readdir(folder()), before);
+    });
+
+    it('fond identique à une image d’élément : copie propre, doublon signalé', async () => {
+      // L'image d'élément est remplacée sur place quand on la réimporte : le fond ne doit
+      // pas la partager.
+      const skin = skinOf('NouvelAn');
+      const bytes = png(1024, 768);
+      await writeFile(path.join(folder(), '[main]ButtonSoloImg.png'), bytes);
+      const result = await writer.importBackground(skin, 'main', 'Solo', bytes);
+      assert.equal(result.value, '[bg-main]Solo.png');
+      assert.equal(result.reused, false);
+      assert.equal(result.duplicateOf, '[main]ButtonSoloImg.png');
+    });
+
     it('copie l’image dans le dossier du skin sans toucher au fichier du skin', async () => {
       const skin = skinOf('NouvelAn');
       const skinBefore = await readFile(skin.file, 'utf8');
@@ -289,6 +312,7 @@ describe('themeWriter', () => {
         height: 768,
         reused: false,
         replaced: false,
+        duplicateOf: null,
         warnings: [],
       });
       assert.deepEqual(
@@ -390,6 +414,7 @@ describe('themeWriter', () => {
         height: 50,
         reused: false,
         replaced: false,
+        duplicateOf: null,
       });
       assert.deepEqual(
         new Uint8Array(await readFile(path.join(folder(), '[popup-search]Dore.png'))),
@@ -406,6 +431,8 @@ describe('themeWriter', () => {
       assert.equal(quit.value, '[popup-question]Ombre.png');
       assert.equal(search.value, '[popup-search]Ombre.png');
       assert.equal(search.reused, false);
+      // Copie propre à l'élément (elle peut être remplacée seule), signalée comme identique.
+      assert.equal(search.duplicateOf, '[popup-question]Ombre.png');
     });
 
     it('réutilise un fichier de même nom au contenu identique, sans le réécrire', async () => {
@@ -421,6 +448,7 @@ describe('themeWriter', () => {
         height: 40,
         reused: true,
         replaced: false,
+        duplicateOf: null,
       });
       assert.equal((await stat(file)).mtimeMs, before);
       // Rien n'est remplacé : aucune sauvegarde.
@@ -441,6 +469,7 @@ describe('themeWriter', () => {
         height: 60,
         reused: false,
         replaced: true,
+        duplicateOf: null,
       });
       assert.deepEqual(
         new Uint8Array(await readFile(path.join(folder(), '[options]ButtonGameImg.png'))),

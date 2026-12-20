@@ -34,9 +34,12 @@ _The Loading screen of a theme, its “Loading…” text selected (screenshots:
   **game's real fonts** (`fonts.ini`, TTF/OTF and their metrics).
 - **Choices**: theme, skin, **tint** (the game's 9 colors) and language of the game texts.
 - **Theme checker**: a missing image, inherited section or unknown color gives a **warning**
-  (status bar); a broken theme never crashes the tool. **Check images…** lists, skin by skin,
-  the missing images with their severity (_to fix_: used by a screen; _no effect_: used by
-  nothing).
+  (status bar); a broken theme never crashes the tool.
+- **Theme images…** (Theme menu): every image of the theme and of its base theme as
+  thumbnails, with where it is used, **unused** images and **duplicates** (same content under
+  another name), plus the missing images skin by skin (_to fix_: used by a screen; _no
+  effect_: used by nothing). Importing a background that is already in the theme reuses it
+  instead of making a copy.
 - **Editing**, always on: click a text, button, static image or select slide in the preview (or
   pick it in the **Element** list) and change it in the right panel, in three tabs like
   draw.io:
@@ -124,10 +127,10 @@ game folder.
 
 - **Menus**: _File_ (New…, Open a theme…, Save, Save as…, Test in the game…, Reload themes,
   Import a font…), _Theme_ (Colors, Icons, Game fonts, Font for the whole theme — side panel,
-  the preview follows; Check images…), _Settings_ (interface language, Text size, Grid…,
+  the preview follows; Theme images…), _Settings_ (interface language, Text size, Grid…,
   About).
 
-  ![Theme menu: Colors, Icons, Game fonts, Font for the whole theme, Check images](img/menu-theme.png)
+  ![Theme menu: Colors, Icons, Game fonts, Font for the whole theme, Theme images](img/menu-theme.png)
 
 - Thin bar under the menus: **tint** and **language of the game texts** (changed without
   losing pending edits).

@@ -174,7 +174,7 @@
     "fonts": "Game fonts…",
     "fontApply": "Font for the whole theme…",
     "grid": "Grid…",
-    "imageCheck": "Check images…"
+    "themeImages": "Theme images…"
   },
   "about": {
     "description": "Preview of UltraStar Deluxe themes.",
@@ -331,7 +331,8 @@
     "warnings": {
       "NOT_4_3": "The image is {width}×{height}: not 4:3, it will be stretched.",
       "TOO_SMALL": "The image is {width}×{height}: smaller than 800×600, it may look blurry."
-    }
+    },
+    "duplicate": "This image is already in the theme: {file}. It is used as is, without a new copy."
   },
   "buttonImageImport": {
     "title": "Import a button image",
@@ -339,7 +340,8 @@
     "help": "The PNG image is copied into the skin folder, then used by this element only. Transparency is kept. An image with the same name is replaced; the old one is backed up.",
     "done": "Image “{file}” imported for {section}. Click Save to write the change.",
     "reused": "Image “{file}” was already in the skin folder: it is reused for {section}. Click Save to write the change.",
-    "replaced": "Image “{file}” replaced for {section} (old version backed up). Click Save to write the change."
+    "replaced": "Image “{file}” replaced for {section} (old version backed up). Click Save to write the change.",
+    "identical": "Same image as {file} (duplicate)."
   },
   "fonts": {
     "importOpen": "Import a font…",
@@ -454,8 +456,6 @@
     "harmless": "no effect"
   },
   "imageCheck": {
-    "title": "Theme images",
-    "hint": "Saved version of the theme.",
     "fix": "To fix ({n}): the game will not show these images",
     "harmless": "No effect ({n}): nothing uses them",
     "allFound": "All images were found.",
@@ -478,7 +478,22 @@
     "cancel": "Cancel",
     "none": "No image",
     "empty": "No image matches.",
-    "hint": "Click an image, then OK. Double-click: choose it right away."
+    "hint": "Click an image, then OK. Double-click: choose it right away.",
+    "close": "Close",
+    "loading": "Reading the theme images…",
+    "missing": "Missing images",
+    "manageHint": "Click an image to see where it is used.",
+    "usedBy": "Used by: {where}",
+    "declaredOnly": "Named by {textures} in the skin, but nothing displays it",
+    "filters": {
+      "all": "All",
+      "unused": "Unused",
+      "duplicates": "Duplicates"
+    },
+    "badges": {
+      "unused": "Unused",
+      "duplicate": "Copy of {name}"
+    }
   },
   "gameScreens": {
     "all": "All screens",

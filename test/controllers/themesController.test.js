@@ -225,19 +225,38 @@ describe('API des thèmes', () => {
     }
   });
 
-  it('GET /image-check : verdicts par skin, sans chemin du disque', async () => {
-    const res = await request(app.baseUrl, '/api/themes/NouvelAn/image-check');
+  it('POST /skins/:skin/images : images, usages et manquantes, sans chemin du disque', async () => {
+    /** @param {unknown} body */
+    const images = (body) =>
+      request(app.baseUrl, '/api/themes/NouvelAn/skins/2026/images', {
+        method: 'POST',
+        headers: { 'x-uswtm-request': '1' },
+        body,
+      });
+    const res = await images({});
     assert.equal(res.status, 200);
-    const [report] = res.json.data.skins;
+    const own = res.json.data.images.find(
+      (/** @type {any} */ image) => image.value === '[bg-main]2026.jpg',
+    );
+    assert.equal(own.uses[0].texture, 'MainBG');
+    const [report] = res.json.data.missing;
     assert.equal(report.skin, '2026');
-    const optionsBg = report.images.find((/** @type {any} */ i) => i.texture === 'OptionsBG');
-    assert.equal(optionsBg.verdict, 'fix');
+    assert.ok(report.images.some((/** @type {any} */ i) => i.texture === 'OptionsBG'));
     assert.equal(res.text.includes(dirs.workDir), false);
+
+    const bad = await images({ skinEdits: { Textures: { Button: 'x.png' } } });
+    assert.equal(bad.status, 400);
   });
 
-  it('GET /image-check : thème inconnu → 404', async () => {
-    const res = await request(app.baseUrl, '/api/themes/Inconnu/image-check');
+  it('POST /skins/:skin/images : thème inconnu → 404 ; ancienne route image-check retirée', async () => {
+    const res = await request(app.baseUrl, '/api/themes/Inconnu/skins/2026/images', {
+      method: 'POST',
+      headers: { 'x-uswtm-request': '1' },
+      body: {},
+    });
     assert.equal(res.status, 404);
     assert.equal(res.json.error.code, 'THEME_NOT_FOUND');
+    const old = await request(app.baseUrl, '/api/themes/NouvelAn/image-check');
+    assert.equal(old.status, 404);
   });
 });

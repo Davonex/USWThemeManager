@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 444 avec À propos, Statistiques et Jukebox ; 448 avec le reflet des boutons ; 456 avec la fenêtre Images du thème) ; voir aussi § 8 bis à
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 444 avec À propos, Statistiques et Jukebox ; 448 avec le reflet des boutons ; 456 avec la fenêtre Images du thème ; 478 avec son mode gestion) ; voir aussi § 8 bis à
 8 decies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
@@ -327,7 +327,7 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   même remplacement après sauvegarde que les images d'élément.
 - **Revenir à l'icône commune** : écrit `Tex = <icône>` dans chaque section remplacée (même
   image que par héritage, et elle suit de nouveau l'icône). La texture propre reste déclarée
-  dans le skin (« Sans effet » dans Vérifier les images).
+  dans le skin (« Sans effet » dans les images manquantes de Thème → Images du thème).
 
 ### Polices du jeu (FONTS_DIR)
 
@@ -578,7 +578,7 @@ sauf Actualiser les scores et Joker (mode Fête, noms des équipes).
   - Images `../Modern/…` des skins absentes à côté du thème copié : ajoutées au même endroit
     relatif (USDX les cherche par rapport au dossier du skin) ; introuvables ou hors du
     dossier des thèmes : listées dans le compte rendu, chacune avec sa gravité (voir
-    « Vérifier les images » ci-dessous).
+    « Images manquantes » ci-dessous).
   - Le jeu lit la liste des thèmes au démarrage : le relancer.
 - **Paramètres → Taille du texte** : Petite (10 px, d'origine), Moyenne, Grande, Très grande ;
   change `--ui-scale` (toute l'interface est en rem), mémorisée dans le navigateur.
@@ -587,9 +587,10 @@ sauf Actualiser les scores et Joker (mode Fête, noms des équipes).
   (`themeKey` dans `editState.js`), X / Y / H de la liste.
   Onglet Texte : taille des textes (`TextSize`) et couleur du choix affiché (`STColor`). Pas
   de police : TSelectSlide écrit toujours en police 0, style normal (`SetFontFamily(0)`).
-- **Thème → Vérifier les images…** (`GET /api/themes/:theme/image-check`,
-  `services/imageCheck.js`, `parsers/textureUsage.js`) : pour chaque skin, les images
-  manquantes avec leur gravité. Porte sur la **version enregistrée**.
+- **Images manquantes** (en tête de Thème → Images du thème…, § 8 undecies ;
+  `services/themeImages.js`, `parsers/textureUsage.js`) : pour chaque skin, les images
+  manquantes avec leur gravité, modifications en attente comprises (avant : « Vérifier les
+  images… », sur la version enregistrée).
   - **À corriger** : utilisée par une section du thème ou de son BaseTheme (clés `Tex`,
     `TexSBG`, `FadeTex`, `DTex`, `…Texture`, en suivant `Inherits` ; une section `Default…`
     ne compte qu'à travers celles qui en héritent) ou chargée par le code du jeu (`Cursor`,
@@ -682,7 +683,7 @@ Conception : `docs/superpowers/specs/2026-12-19-ecrans-apropos-stats-jukebox-des
   - Pas montrés : menu de la chanson, options, bloc « chanson en cours » (liste fermée).
   - Images importées : fonds `[bg-jukebox]`, éléments `[jukebox]`.
 
-## 8 undecies. Gestionnaire d'images (étape 1 faite)
+## 8 undecies. Gestionnaire d'images (étapes 1 et 2 faites)
 
 Conception : `docs/superpowers/specs/2026-12-20-gestionnaire-images-design.md`.
 
@@ -701,10 +702,29 @@ par nom ; image actuelle présélectionnée et toujours visible (dans le groupe 
 « Importer… » ferme la fenêtre et ouvre l'import habituel (fond de l'écran, bouton, note) ;
 pas d'import pour le fond de fenêtre, ni pour les icônes (bouton du panneau, nom imposé).
 
+Étape 2 (`services/imageFiles.js` : taille, dimensions, SHA-256 en cache ;
+`parsers/imageUsage.js` ; `services/themeImages.js` ; `POST /api/themes/:theme/skins/:skin/
+images { edits, skinEdits }`) : **Thème → Images du thème…** ouvre la fenêtre en mode gestion
+(remplace « Vérifier les images… ») : images manquantes en tête, puis toutes les images avec
+leurs badges, filtres Toutes / Inutilisées / Doublons ; clic = nom, dimensions, poids et
+« Utilisée par : <écrans et sections> » (skin nommé si le thème en a plusieurs). Badges aussi
+en mode choix, sous chaque vignette, dès que le rapport arrive.
+
+- **Utilisée** : un skin du thème la nomme sous une texture que le thème ou le jeu demande ;
+  nommée seulement par une texture que rien ne demande : « inutilisée » (« nommée par … mais
+  rien ne l'affiche »). Les images de Modern ne sont jamais « inutilisées ». Modifications en
+  attente comprises (un fond changé passe tout de suite « Inutilisée »).
+- **Doublons** : même contenu (SHA-256) dans le dossier du thème ; référence = la première
+  copie utilisée, sinon la première par ordre alphabétique ; une image du thème identique à
+  une image de Modern est « Copie de ../Modern/… ».
+- **Import** : un **fond** identique à une image du dossier est réutilisé, sans nouvelle copie
+  (message). Une image de bouton ou une icône garde sa copie propre (l'import la remplace sur
+  place, elle ne doit pas changer un autre élément) ; l'image identique est signalée.
+
 | #   | Étape                                                                                                                           | Résultat vérifiable                                |
 | --- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | 1   | ✓ Fenêtre en vignettes, mode choix, pour les 5 champs image (fond, fenêtre, bouton / image fixe, note, icônes) ; import intégré | fond choisi par clic + OK                          |
-| 2   | Mode gestion : utilisées / inutilisées, manquantes (remplace « Vérifier les images »), doublons ; l'import signale un doublon   | images inutilisées et doublons de Champagne listés |
+| 2   | ✓ Mode gestion : utilisées / inutilisées, manquantes (remplace « Vérifier les images »), doublons ; l'import signale un doublon | images inutilisées et doublons de Champagne listés |
 | 3   | Supprimer une image inutilisée (lignes `[Textures]` orphelines retirées)                                                        | fichier dans `BACKUP_DIR`, aucun avertissement     |
 | 4   | Renommer (skins mis à jour) ; « garder celle-ci » pour les doublons                                                             | l'écran garde son image après renommage            |
 | 5   | Images prises dans un autre thème que Modern : signalées, « copier dans ce thème »                                              | plus aucun `../<autre thème>/` dans le skin        |

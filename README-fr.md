@@ -37,8 +37,12 @@ _L'écran Chargement d'un thème, son texte « Chargement… » sélectionné._
 - **Choix** : thème, skin, **teinte** (les 9 couleurs du jeu) et langue des textes du jeu.
 - **Vérificateur de thème** : une image introuvable, une section héritée absente ou une couleur
   inconnue donne un **avertissement** (barre d'état) ; un thème abîmé ne fait jamais planter
-  l'outil. **Vérifier les images…** liste, skin par skin, les images manquantes avec leur
-  gravité (_à corriger_ : utilisée par un écran ; _sans effet_ : rien ne l'utilise).
+  l'outil.
+- **Images du thème…** (menu Thème) : toutes les images du thème et de son thème de base en
+  vignettes, avec l'endroit où elles servent, les images **inutilisées** et les **doublons**
+  (même contenu sous un autre nom), et les images manquantes skin par skin (_à corriger_ :
+  utilisée par un écran ; _sans effet_ : rien ne l'utilise). Importer un fond déjà présent dans
+  le thème le réutilise au lieu d'en faire une copie.
 - **Édition**, toujours active : on clique un texte, un bouton, une image fixe ou une liste de
   choix dans l'aperçu (ou on le choisit dans la liste **Élément**) et on le règle dans le
   panneau de droite, en trois onglets comme draw.io :
@@ -129,10 +133,10 @@ possible que si `FONTS_DIR` est en dehors du dossier du jeu.
 
 - **Menus** : _Fichier_ (Nouveau…, Ouvrir un thème…, Enregistrer, Enregistrer sous…, Tester
   dans le jeu…, Relire les thèmes, Importer une police…), _Thème_ (Couleurs, Icônes, Polices du
-  jeu, Police de tout le thème — panneau latéral, l'aperçu suit les réglages ; Vérifier les
-  images…), _Paramètres_ (langue de l'interface, Taille du texte, Grille…, À propos).
+  jeu, Police de tout le thème — panneau latéral, l'aperçu suit les réglages ; Images du
+  thème…), _Paramètres_ (langue de l'interface, Taille du texte, Grille…, À propos).
 
-  ![Menu Thème : Couleurs, Icônes, Polices du jeu, Police de tout le thème, Vérifier les images](img/menu-theme.png)
+  ![Menu Thème : Couleurs, Icônes, Polices du jeu, Police de tout le thème, Images du thème](img/menu-theme.png)
 
 - Barre fine sous les menus : **teinte** et **langue des textes du jeu** (changées sans perdre
   les modifications en attente).

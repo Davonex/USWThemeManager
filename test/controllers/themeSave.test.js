@@ -381,6 +381,7 @@ describe('API d’import d’une image de bouton', () => {
       height: 50,
       reused: false,
       replaced: false,
+      duplicateOf: null,
     });
     assert.equal(result.text.includes(dirs.workDir), false, 'aucun chemin du disque');
 

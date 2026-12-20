@@ -66,6 +66,8 @@ const INI_EXTENSION = '.ini';
  *   Promise<BackgroundChoice[]>} listBackgrounds  Images utilisables par le skin : son dossier,
  *   puis celui du BaseTheme (`baseFolder`, '' : aucun). Les autres thèmes ne sont pas
  *   proposés : un thème ne doit pas dépendre d'un thème qui peut changer ou manquer.
+ * @property {(folder: string) => Promise<string[]>} themeFolders  Dossiers de thème de ce nom
+ *   (casse ignorée) : dossier de travail d'abord, puis le jeu.
  */
 
 /**
@@ -283,6 +285,23 @@ export function createThemeLibrary({ themeDirs, writableDir = null, logger = con
     checkThemes();
   }
 
+  /**
+   * Dossiers de thème d'un nom donné (casse ignorée) : dossier de travail d'abord, puis le jeu.
+   * @param {string} folder
+   * @returns {Promise<string[]>}
+   */
+  async function themeFolders(folder) {
+    /** @type {string[]} */
+    const dirs = [];
+    for (const root of themeDirs) {
+      const entry = (await listDir(root, logger)).find(
+        (item) => item.isDirectory() && item.name.toLowerCase() === folder.toLowerCase(),
+      );
+      if (entry) dirs.push(path.join(root, entry.name));
+    }
+    return dirs;
+  }
+
   return {
     load,
     ensureLoaded() {
@@ -333,18 +352,16 @@ export function createThemeLibrary({ themeDirs, writableDir = null, logger = con
       for (const file of images(await listDir(skin.dir, logger))) add(file, ownFolder, 'theme');
       if (baseFolder && baseFolder.toLowerCase() !== ownFolder.toLowerCase()) {
         // Dossier de travail d'abord, puis le jeu : le premier fichier trouvé gagne.
-        for (const root of themeDirs) {
-          const entries = await listDir(root, logger);
-          const folder = entries.find(
-            (entry) => entry.isDirectory() && entry.name.toLowerCase() === baseFolder.toLowerCase(),
-          );
-          if (!folder) continue;
-          for (const file of images(await listDir(path.join(root, folder.name), logger))) {
-            add(`../${folder.name}/${file}`, folder.name, 'base');
+        for (const dir of await themeFolders(baseFolder)) {
+          const name = path.basename(dir);
+          for (const file of images(await listDir(dir, logger))) {
+            add(`../${name}/${file}`, name, 'base');
           }
         }
       }
       return [...found.values()];
     },
+
+    themeFolders,
   };
 }

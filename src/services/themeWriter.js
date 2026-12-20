@@ -14,9 +14,13 @@ import { backgroundWarnings, MAX_BACKGROUND_BYTES, readImageInfo } from '../pars
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
 import { backgroundFileName, buttonImageFileName } from '../parsers/screenBackground.js';
 import { decodeText, EncodingError, encodeText } from '../parsers/textEncoding.js';
-import { applyEdits } from '../parsers/themeEdits.js';
+import { applyEdits, isValidImageFile } from '../parsers/themeEdits.js';
 import { backupStamp, isSafeFileName, writeAtomic } from '../utils/fileWrite.js';
 import { resolveInside } from '../utils/safePath.js';
+import { createImageFiles } from './imageFiles.js';
+
+/** Fond importé (« [bg-main]… ») : seule image qu'un import peut réutiliser. */
+const REUSABLE_BACKGROUND = /^\[bg-[^\]]+\]/i;
 
 const PARENT_PREFIX = /^\.\.[\\/]/;
 
@@ -80,15 +84,17 @@ function encodeOrFail(text, encoding) {
  * @property {(skin: import('./themeLibrary.js').SkinEntry,
  *   screen: import('../parsers/screenBackground.js').ScreenId, name: string,
  *   bytes: Uint8Array) => Promise<{ value: string, width: number, height: number,
- *   reused: boolean, replaced: boolean, warnings: string[] }>} importBackground
+ *   reused: boolean, replaced: boolean, duplicateOf: string | null, warnings: string[] }>}
+ *   importBackground  Image identique déjà dans le dossier : réutilisée (`duplicateOf`).
  * @property {(skin: import('./themeLibrary.js').SkinEntry,
  *   screen: import('../parsers/screenBackground.js').ScreenId, name: string,
  *   bytes: Uint8Array) => Promise<{ value: string, width: number, height: number,
- *   reused: boolean, replaced: boolean }>} importButtonImage
- *   Un fichier de même nom au contenu différent est remplacé, après sauvegarde datée.
+ *   reused: boolean, replaced: boolean, duplicateOf: string | null }>} importButtonImage
+ *   Un fichier de même nom au contenu différent est remplacé, après sauvegarde datée ; une
+ *   image identique sous un autre nom est seulement signalée (`duplicateOf`).
  * @property {(skin: import('./themeLibrary.js').SkinEntry, name: string,
  *   bytes: Uint8Array) => Promise<{ value: string, width: number, height: number,
- *   reused: boolean, replaced: boolean }>} importIcon  Icône `[icon]<nom>.png`, mêmes règles.
+ *   reused: boolean, replaced: boolean, duplicateOf: string | null }>} importIcon  Icône `[icon]<nom>.png`, mêmes règles.
  */
 
 /**
@@ -97,9 +103,16 @@ function encodeOrFail(text, encoding) {
  * @param {string | null} options.themesDir  Dossier de travail (THEMES_DIR).
  * @param {string} options.backupDir
  * @param {() => Date} [options.now]
+ * @param {import('./imageFiles.js').ImageFiles} [options.imageFiles]  Empreintes des images.
  * @returns {ThemeWriter}
  */
-export function createThemeWriter({ library, themesDir, backupDir, now = () => new Date() }) {
+export function createThemeWriter({
+  library,
+  themesDir,
+  backupDir,
+  now = () => new Date(),
+  imageFiles = createImageFiles(),
+}) {
   /** @param {import('./themeLibrary.js').ThemeEntry} theme */
   const baseIniOf = (theme) =>
     (theme.header.baseTheme && library.findTheme(theme.header.baseTheme)?.ini) || null;
@@ -184,12 +197,15 @@ export function createThemeWriter({ library, themesDir, backupDir, now = () => n
 
     async importBackground(skin, screen, name, bytes) {
       // Fond : un nom déjà pris est refusé (le nom vient du fichier choisi, pas de l'élément).
-      const { value, info, reused, replaced } = await importImage(
+      // Une image identique déjà dans le dossier est réutilisée : un fond n'est jamais
+      // remplacé sur place, le partager ne gêne personne.
+      const { value, info, reused, replaced, duplicateOf } = await importImage(
         skin,
         name,
         bytes,
         (format) => backgroundFileName(screen, name, format),
         'refuse',
+        'reuse',
       );
       return {
         value,
@@ -197,6 +213,7 @@ export function createThemeWriter({ library, themesDir, backupDir, now = () => n
         height: info.height,
         reused,
         replaced,
+        duplicateOf,
         warnings: backgroundWarnings(info),
       };
     },
@@ -222,7 +239,9 @@ export function createThemeWriter({ library, themesDir, backupDir, now = () => n
    * @param {string} fileName
    */
   async function importPng(skin, name, bytes, fileName) {
-    const { value, info, reused, replaced } = await importImage(
+    // Image d'élément : sa propre copie, même identique à une autre (elle peut être remplacée
+    // sur place sans changer l'autre élément) ; l'image identique est seulement signalée.
+    const { value, info, reused, replaced, duplicateOf } = await importImage(
       skin,
       name,
       bytes,
@@ -234,54 +253,73 @@ export function createThemeWriter({ library, themesDir, backupDir, now = () => n
         return fileName;
       },
       (target) => backup(target, path.basename(skin.dir)),
+      'report',
     );
-    return { value, width: info.width, height: info.height, reused, replaced };
+    return { value, width: info.width, height: info.height, reused, replaced, duplicateOf };
   }
-}
 
-/**
- * Copie une image importée dans le dossier du skin.
- * Ordre des contrôles : droits, taille, contenu, nom, puis existence du fichier.
- * Un fichier de même nom et de contenu identique est réutilisé (`reused`) : réimporter la même
- * image n'est pas une erreur. Contenu différent : refusé (`'refuse'`), ou remplacé après
- * l'appel de `onExisting` (sauvegarde), `replaced` vaut alors true.
- * @param {import('./themeLibrary.js').SkinEntry} skin
- * @param {string} name  Nom choisi, sans préfixe ni extension.
- * @param {Uint8Array} bytes
- * @param {(format: 'png' | 'jpeg') => string} fileNameOf  Nom du fichier créé (peut refuser
- *   le format en levant une ThemeWriteError).
- * @param {'refuse' | ((target: string) => Promise<void>)} onExisting  Fichier de même nom au
- *   contenu différent : refus, ou fonction appelée avant de le remplacer (sauvegarde).
- * @returns {Promise<{ value: string, info: import('../parsers/imageFile.js').ImageInfo,
- *   reused: boolean, replaced: boolean }>}
- */
-async function importImage(skin, name, bytes, fileNameOf, onExisting) {
-  if (!skin.isWritable) {
-    throw new ThemeWriteError('THEME_READ_ONLY', 403, 'Skin is outside THEMES_DIR');
-  }
-  if (bytes.byteLength > MAX_BACKGROUND_BYTES) {
-    throw new ThemeWriteError('IMAGE_TOO_LARGE', 413, 'Image is too large');
-  }
-  const info = readImageInfo(bytes);
-  if (!info) throw new ThemeWriteError('INVALID_IMAGE', 400, 'Not a PNG or JPEG image');
-  if (!isSafeFileName(name)) {
-    throw new ThemeWriteError('INVALID_FILE_NAME', 400, 'Invalid file name');
-  }
-  const value = fileNameOf(info.format);
-  const target = resolveInside(skin.dir, value);
-  if (!target) throw new ThemeWriteError('INVALID_FILE_NAME', 400, 'Invalid file name');
-  const isPresent = await exists(target);
-  if (isPresent) {
-    if (Buffer.compare(await readFile(target), bytes) === 0) {
-      return { value, info, reused: true, replaced: false };
+  /**
+   * Copie une image importée dans le dossier du skin.
+   * Ordre des contrôles : droits, taille, contenu, nom, image identique, existence du fichier.
+   * Un fichier de même nom et de contenu identique est réutilisé (`reused`) : réimporter la même
+   * image n'est pas une erreur. Contenu différent : refusé (`'refuse'`), ou remplacé après
+   * l'appel de `onExisting` (sauvegarde), `replaced` vaut alors true.
+   * Image identique sous un autre nom dans le dossier : `duplicateOf` la nomme ; avec
+   * `'reuse'`, elle est prise à la place et rien n'est écrit.
+   * @param {import('./themeLibrary.js').SkinEntry} skin
+   * @param {string} name  Nom choisi, sans préfixe ni extension.
+   * @param {Uint8Array} bytes
+   * @param {(format: 'png' | 'jpeg') => string} fileNameOf  Nom du fichier créé (peut refuser
+   *   le format en levant une ThemeWriteError).
+   * @param {'refuse' | ((target: string) => Promise<void>)} onExisting  Fichier de même nom au
+   *   contenu différent : refus, ou fonction appelée avant de le remplacer (sauvegarde).
+   * @param {'reuse' | 'report'} onDuplicate
+   * @returns {Promise<{ value: string, info: import('../parsers/imageFile.js').ImageInfo,
+   *   reused: boolean, replaced: boolean, duplicateOf: string | null }>}
+   */
+  async function importImage(skin, name, bytes, fileNameOf, onExisting, onDuplicate) {
+    if (!skin.isWritable) {
+      throw new ThemeWriteError('THEME_READ_ONLY', 403, 'Skin is outside THEMES_DIR');
     }
-    if (onExisting === 'refuse') {
-      throw new ThemeWriteError('BACKGROUND_EXISTS', 409, 'A file with this name exists');
+    if (bytes.byteLength > MAX_BACKGROUND_BYTES) {
+      throw new ThemeWriteError('IMAGE_TOO_LARGE', 413, 'Image is too large');
     }
-    await onExisting(target);
+    const info = readImageInfo(bytes);
+    if (!info) throw new ThemeWriteError('INVALID_IMAGE', 400, 'Not a PNG or JPEG image');
+    if (!isSafeFileName(name)) {
+      throw new ThemeWriteError('INVALID_FILE_NAME', 400, 'Invalid file name');
+    }
+    const value = fileNameOf(info.format);
+    const target = resolveInside(skin.dir, value);
+    if (!target) throw new ThemeWriteError('INVALID_FILE_NAME', 400, 'Invalid file name');
+    const hash = imageFiles.hashOf(bytes);
+    const duplicateOf =
+      (await imageFiles.list(skin.dir)).find(
+        (file) => file.hash === hash && file.name.toLowerCase() !== value.toLowerCase(),
+      )?.name ?? null;
+    // Réutilisée seulement si c'est un fond (jamais remplacé sur place) : une image
+    // d'élément ou une icône l'est à son prochain import, le fond changerait avec elle.
+    if (
+      duplicateOf !== null &&
+      onDuplicate === 'reuse' &&
+      REUSABLE_BACKGROUND.test(duplicateOf) &&
+      isValidImageFile(duplicateOf)
+    ) {
+      return { value: duplicateOf, info, reused: true, replaced: false, duplicateOf };
+    }
+    const isPresent = await exists(target);
+    if (isPresent) {
+      if (Buffer.compare(await readFile(target), bytes) === 0) {
+        return { value, info, reused: true, replaced: false, duplicateOf: null };
+      }
+      if (onExisting === 'refuse') {
+        throw new ThemeWriteError('BACKGROUND_EXISTS', 409, 'A file with this name exists');
+      }
+      await onExisting(target);
+    }
+    await writeAtomic(target, bytes);
+    return { value, info, reused: false, replaced: isPresent, duplicateOf };
   }
-  await writeAtomic(target, bytes);
-  return { value, info, reused: false, replaced: isPresent };
 }
 
 /**

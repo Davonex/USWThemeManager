@@ -1,7 +1,14 @@
 // @ts-check
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { baseGroupOpen, fileName, pickerSections } from '../../public/js/imagePickerModel.js';
+import {
+  baseGroupOpen,
+  fileName,
+  formatBytes,
+  imageBadges,
+  manageSections,
+  pickerSections,
+} from '../../public/js/imagePickerModel.js';
 
 /** @type {import('../../public/js/api.js').BackgroundChoice[]} */
 const choices = [
@@ -140,5 +147,86 @@ describe('imagePickerModel', () => {
   it('fileName : dernier segment du chemin', () => {
     assert.equal(fileName('../Modern/[icon]main.png'), '[icon]main.png');
     assert.equal(fileName('button.jpg'), 'button.jpg');
+  });
+});
+
+describe('mode gestion', () => {
+  /**
+   * @param {string} value
+   * @param {Partial<import('../../public/js/api.js').ThemeImage>} [extra]
+   * @returns {import('../../public/js/api.js').ThemeImage}
+   */
+  const image = (value, extra = {}) => ({
+    value,
+    group: value.startsWith('../') ? 'base' : 'theme',
+    folder: value.startsWith('../') ? 'Modern' : 'Champagne',
+    size: 10,
+    width: 4,
+    height: 3,
+    uses: [],
+    unusedTextures: [],
+    duplicateOf: null,
+    ...extra,
+  });
+  /** @param {string} screen @param {string | null} section */
+  const use = (screen, section) => ({ screen, section });
+  const used = (/** @type {string[]} */ ...screens) => [
+    { skin: '2026', texture: 'T', uses: screens.map((screen) => use(screen, 'S')) },
+  ];
+
+  it('badges : doublon puis écrans, sans répétition', () => {
+    assert.deepEqual(
+      imageBadges(image('a.png', { duplicateOf: 'b.png', uses: used('main', 'score', 'main') })),
+      [
+        { kind: 'duplicate', of: 'b.png' },
+        { kind: 'used', screens: ['main', 'score'] },
+      ],
+    );
+    assert.deepEqual(imageBadges(image('c.png')), [{ kind: 'unused' }]);
+  });
+
+  it('image de la base jamais inutilisée', () => {
+    assert.deepEqual(imageBadges(image('../Modern/x.png')), []);
+  });
+
+  const images = [
+    image('a.png', { uses: used('main') }),
+    image('b.png'),
+    image('c.png', { duplicateOf: 'a.png' }),
+    image('../Modern/x.png'),
+  ];
+  /** @param {import('../../public/js/imagePickerModel.js').PickerSection[]} sections */
+  const values = (sections) => sections.map((section) => section.items.map((item) => item.value));
+
+  it('filtre Toutes : thème puis base, recherche par nom', () => {
+    assert.deepEqual(values(manageSections({ images, filter: 'all', query: '', themeName: 'C' })), [
+      ['a.png', 'b.png', 'c.png'],
+      ['../Modern/x.png'],
+    ]);
+    assert.deepEqual(
+      values(manageSections({ images, filter: 'all', query: 'X', themeName: 'C' })),
+      [['../Modern/x.png']],
+    );
+  });
+
+  it('filtre Inutilisées : seulement le thème', () => {
+    assert.deepEqual(
+      values(manageSections({ images, filter: 'unused', query: '', themeName: 'C' })),
+      [['b.png', 'c.png']],
+    );
+  });
+
+  it('filtre Doublons : copies et référence', () => {
+    assert.deepEqual(
+      values(manageSections({ images, filter: 'duplicates', query: '', themeName: 'C' })),
+      [['a.png', 'c.png']],
+    );
+  });
+
+  it('formatBytes : octets, ko, Mo à une décimale', () => {
+    assert.match(formatBytes(512, 'fr'), /^512\so$/u);
+    assert.match(formatBytes(412 * 1024, 'fr'), /^412\sko$/u);
+    assert.match(formatBytes(1.24 * 1024 * 1024, 'fr'), /^1,2\sMo$/u);
+    assert.match(formatBytes(412 * 1024, 'en'), /^412\skB$/u);
   });
 });

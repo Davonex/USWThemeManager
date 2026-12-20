@@ -356,7 +356,7 @@ export const saveThemeAs = (theme, name, edits, skinChange) =>
  */
 
 /**
- * Image signalée par « Vérifier les images » (file null : demandée mais absente du skin).
+ * Image manquante (Images du thème ; file null : demandée mais absente du skin).
  * @typedef {object} ImageCheckItem
  * @property {string} texture
  * @property {string | null} file
@@ -370,11 +370,45 @@ export const saveThemeAs = (theme, name, edits, skinChange) =>
  */
 
 /**
- * « Vérifier les images » : images manquantes de chaque skin (version enregistrée).
- * @param {string} theme
- * @returns {Promise<{ data: { skins: Array<{ skin: string, images: ImageCheckItem[] }> } }>}
+ * Image du dossier du thème ou de son BaseTheme, et son usage (parsers/imageUsage.js).
+ * @typedef {object} ThemeImage
+ * @property {string} value  Chemin comme dans un skin : « x.png » ou « ../Modern/x.png ».
+ * @property {'theme' | 'base'} group
+ * @property {string} folder
+ * @property {number} size  Octets.
+ * @property {number} width  0 si l'image est illisible.
+ * @property {number} height
+ * @property {{ skin: string, texture: string, uses: TextureUse[] }[]} uses  Textures demandées
+ *   qui nomment cette image.
+ * @property {{ skin: string, texture: string }[]} unusedTextures  Textures qui la nomment sans
+ *   que rien ne les demande.
+ * @property {string | null} duplicateOf  Image de référence au même contenu.
  */
-export const getImageCheck = (theme) => getJson(`/themes/${encodeURIComponent(theme)}/image-check`);
+
+/**
+ * @typedef {object} ImageReport
+ * @property {ThemeImage[]} images  Celles du thème, puis celles du BaseTheme.
+ * @property {{ skin: string, images: ImageCheckItem[] }[]} missing  Images manquantes, par skin.
+ */
+
+/**
+ * « Images du thème » : images, usages, doublons et manquantes, modifications en attente
+ * comprises.
+ * @param {string} theme
+ * @param {string} skin
+ * @param {ThemeEdits} edits
+ * @param {ThemeEdits} skinEdits
+ * @returns {Promise<{ data: ImageReport }>}
+ */
+export const getThemeImages = (theme, skin, edits, skinEdits) =>
+  sendJson(
+    'POST',
+    `/themes/${encodeURIComponent(theme)}/skins/${encodeURIComponent(skin)}/images`,
+    {
+      edits,
+      skinEdits,
+    },
+  );
 
 /**
  * « Tester dans le jeu » : copie le thème enregistré dans le dossier des thèmes du jeu.
@@ -441,7 +475,7 @@ export const importFont = (name, regular, bold) =>
  * @param {string} name  Nom choisi, sans préfixe ni extension.
  * @param {string} data  Fichier image en base64.
  * @returns {Promise<{ data: { value: string, width: number, height: number, reused: boolean,
- *   warnings: ('NOT_4_3' | 'TOO_SMALL')[] } }>}
+ *   duplicateOf: string | null, warnings: ('NOT_4_3' | 'TOO_SMALL')[] } }>}
  */
 export const importBackground = (theme, skin, screen, name, data) =>
   sendJson(
@@ -461,7 +495,7 @@ export const importBackground = (theme, skin, screen, name, data) =>
  * @param {string} name  Nom choisi, sans préfixe ni extension.
  * @param {string} data  Fichier PNG en base64.
  * @returns {Promise<{ data: { value: string, width: number, height: number,
- *   reused: boolean, replaced: boolean } }>}
+ *   reused: boolean, replaced: boolean, duplicateOf: string | null } }>}
  */
 export const importButtonImage = (theme, skin, screen, name, data) =>
   sendJson(
@@ -536,7 +570,7 @@ export const getIcons = (theme, skin, edits, skinEdits) =>
  * @param {string} name  Nom choisi, sans préfixe ni extension.
  * @param {string} data  Fichier PNG en base64.
  * @returns {Promise<{ data: { value: string, width: number, height: number,
- *   reused: boolean, replaced: boolean } }>}
+ *   reused: boolean, replaced: boolean, duplicateOf: string | null } }>}
  */
 export const importIcon = (theme, skin, name, data) =>
   sendJson(

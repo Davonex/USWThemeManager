@@ -174,7 +174,7 @@
     "fonts": "Polices du jeu…",
     "fontApply": "Police de tout le thème…",
     "grid": "Grille…",
-    "imageCheck": "Vérifier les images…"
+    "themeImages": "Images du thème…"
   },
   "about": {
     "description": "Aperçu des thèmes d’UltraStar Deluxe.",
@@ -331,7 +331,8 @@
     "warnings": {
       "NOT_4_3": "L'image fait {width}×{height} : pas en 4:3, elle sera déformée.",
       "TOO_SMALL": "L'image fait {width}×{height} : plus petite que 800×600, elle peut paraître floue."
-    }
+    },
+    "duplicate": "Cette image est déjà dans le thème : {file}. Elle est utilisée telle quelle, sans nouvelle copie."
   },
   "buttonImageImport": {
     "title": "Importer une image de bouton",
@@ -339,7 +340,8 @@
     "help": "L'image PNG est copiée dans le dossier du skin, puis utilisée par cet élément seulement. La transparence est conservée. Une image du même nom est remplacée ; l'ancienne est sauvegardée.",
     "done": "Image « {file} » importée pour {section}. Clique sur Enregistrer pour écrire la modification.",
     "reused": "Image « {file} » déjà présente dans le dossier du skin : elle est réutilisée pour {section}. Clique sur Enregistrer pour écrire la modification.",
-    "replaced": "Image « {file} » remplacée pour {section} (ancienne version sauvegardée). Clique sur Enregistrer pour écrire la modification."
+    "replaced": "Image « {file} » remplacée pour {section} (ancienne version sauvegardée). Clique sur Enregistrer pour écrire la modification.",
+    "identical": "Image identique à {file} (doublon)."
   },
   "fonts": {
     "importOpen": "Importer une police…",
@@ -454,8 +456,6 @@
     "harmless": "sans effet"
   },
   "imageCheck": {
-    "title": "Images du thème",
-    "hint": "Version enregistrée du thème.",
     "fix": "À corriger ({n}) : le jeu n'affichera pas ces images",
     "harmless": "Sans effet ({n}) : rien ne les utilise",
     "allFound": "Toutes les images sont trouvées.",
@@ -478,7 +478,22 @@
     "cancel": "Annuler",
     "none": "Aucune image",
     "empty": "Aucune image ne correspond.",
-    "hint": "Cliquez sur une image, puis OK. Double-clic : la choisir tout de suite."
+    "hint": "Cliquez sur une image, puis OK. Double-clic : la choisir tout de suite.",
+    "close": "Fermer",
+    "loading": "Lecture des images du thème…",
+    "missing": "Images manquantes",
+    "manageHint": "Cliquez sur une image pour voir où elle est utilisée.",
+    "usedBy": "Utilisée par : {where}",
+    "declaredOnly": "Nommée par {textures} dans le skin, mais rien ne l’affiche",
+    "filters": {
+      "all": "Toutes",
+      "unused": "Inutilisées",
+      "duplicates": "Doublons"
+    },
+    "badges": {
+      "unused": "Inutilisée",
+      "duplicate": "Copie de {name}"
+    }
   },
   "gameScreens": {
     "all": "Tous les écrans",

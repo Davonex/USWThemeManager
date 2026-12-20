@@ -52,8 +52,8 @@
           <li><button id="menu-font-apply" type="button" class="dropdown-item"
             data-i18n="menu.fontApply">Font for the whole theme…</button></li>
           <li><hr class="dropdown-divider" /></li>
-          <li><button id="menu-image-check" type="button" class="dropdown-item" disabled
-            data-i18n="menu.imageCheck">Check images…</button></li>
+          <li><button id="menu-theme-images" type="button" class="dropdown-item" disabled
+            data-i18n="menu.themeImages">Theme images…</button></li>
         </ul>
       </div>
       <div class="dropdown">
@@ -1360,9 +1360,9 @@
       aria-hidden="true"
     >
       <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
-        <div class="modal-content">
+        <div class="modal-content image-picker">
           <div class="modal-header">
-            <h2 id="image-picker-title" class="modal-title fs-5">
+            <h2 id="image-picker-title" class="modal-title fs-4">
               <span data-i18n="imagePicker.title">Theme images</span>
               <span id="image-picker-texture" class="edit-texture-name"></span>
             </h2>
@@ -1370,7 +1370,7 @@
               data-i18n-aria-label="about.close"></button>
           </div>
           <div class="image-picker-bar">
-            <fieldset id="image-picker-filter" class="btn-group btn-group-sm">
+            <fieldset id="image-picker-filter" class="btn-group">
               <input id="image-picker-screen" type="radio" class="btn-check"
                 name="image-picker-filter" value="screen" />
               <label class="btn btn-outline-secondary" for="image-picker-screen"
@@ -1380,10 +1380,24 @@
               <label class="btn btn-outline-secondary" for="image-picker-all"
                 data-i18n="imagePicker.all">All images</label>
             </fieldset>
-            <input id="image-picker-search" type="search" class="form-control form-control-sm"
+            <fieldset id="image-picker-manage-filter" class="btn-group" hidden>
+              <input id="image-picker-manage-all" type="radio" class="btn-check"
+                name="image-picker-manage-filter" value="all" checked />
+              <label class="btn btn-outline-secondary" for="image-picker-manage-all"
+                data-i18n="imagePicker.filters.all">All</label>
+              <input id="image-picker-manage-unused" type="radio" class="btn-check"
+                name="image-picker-manage-filter" value="unused" />
+              <label class="btn btn-outline-secondary" for="image-picker-manage-unused"
+                data-i18n="imagePicker.filters.unused">Unused</label>
+              <input id="image-picker-manage-duplicates" type="radio" class="btn-check"
+                name="image-picker-manage-filter" value="duplicates" />
+              <label class="btn btn-outline-secondary" for="image-picker-manage-duplicates"
+                data-i18n="imagePicker.filters.duplicates">Duplicates</label>
+            </fieldset>
+            <input id="image-picker-search" type="search" class="form-control"
               data-i18n-placeholder="imagePicker.search" placeholder="Search"
               data-i18n-aria-label="imagePicker.search" aria-label="Search" />
-            <button id="image-picker-import" type="button" class="btn btn-sm btn-save-as"
+            <button id="image-picker-import" type="button" class="btn btn-save-as"
               data-i18n="imagePicker.import">Import…</button>
           </div>
           <div class="modal-body">
@@ -1392,44 +1406,14 @@
           </div>
           <div class="modal-footer image-picker-footer">
             <p id="image-picker-selected" class="image-picker-selected" role="status"></p>
-            <p class="edit-hint" data-i18n="imagePicker.hint">
+            <p id="image-picker-details" class="image-picker-details"></p>
+            <p id="image-picker-hint" class="edit-hint" data-i18n="imagePicker.hint">
               Click an image, then OK. Double-click: choose it right away.
             </p>
-            <button type="button" class="btn btn-sm btn-save-as" data-bs-dismiss="modal"
-              data-i18n="imagePicker.cancel">Cancel</button>
-            <button id="image-picker-ok" type="button" class="btn btn-sm btn-save"
+            <button id="image-picker-cancel" type="button" class="btn btn-save-as"
+              data-bs-dismiss="modal" data-i18n="imagePicker.cancel">Cancel</button>
+            <button id="image-picker-ok" type="button" class="btn btn-save"
               data-i18n="imagePicker.ok">OK</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Vérifier les images : images manquantes des skins et leur gravité -->
-    <div
-      id="image-check-dialog"
-      class="modal fade"
-      role="dialog"
-      tabindex="-1"
-      aria-labelledby="image-check-title"
-      aria-hidden="true"
-    >
-      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h2 id="image-check-title" class="modal-title fs-5" data-i18n="imageCheck.title">
-              Theme images
-            </h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
-              data-i18n-aria-label="about.close"></button>
-          </div>
-          <div class="modal-body">
-            <p class="edit-hint mb-2" data-i18n="imageCheck.hint">Saved version of the theme.</p>
-            <!-- Rempli par imageCheck.js -->
-            <div id="image-check-body"></div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-sm btn-save" data-bs-dismiss="modal"
-              data-i18n="gameCopy.ok">OK</button>
           </div>
         </div>
       </div>

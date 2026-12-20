@@ -101,9 +101,9 @@ const identity = (/** @type {string} */ id) => id;
  * @param {import('../services/gameFonts.js').GameFonts} fonts
  * @param {import('../services/themeWriter.js').ThemeWriter} writer
  * @param {import('../services/gameDeploy.js').GameDeploy} deployer
- * @param {import('../services/imageCheck.js').ImageCheck} imageChecker
+ * @param {import('../services/themeImages.js').ThemeImages} themeImages
  */
-export function createThemesController(library, languages, fonts, writer, deployer, imageChecker) {
+export function createThemesController(library, languages, fonts, writer, deployer, themeImages) {
   /**
    * Exécute un enregistrement ; les refus prévus deviennent des réponses d'erreur.
    * @param {import('express').Response} res
@@ -476,19 +476,33 @@ export function createThemesController(library, languages, fonts, writer, deploy
     },
 
     /**
-     * GET /api/themes/:theme/image-check — images manquantes de chaque skin, avec leur
-     * gravité (version enregistrée du thème).
+     * POST /api/themes/:theme/skins/:skin/images { edits, skinEdits } — images du thème et de
+     * son BaseTheme avec leur usage, doublons, et images manquantes de chaque skin.
+     * Modifications en attente comprises (le skin affiché et le thème).
      * @param {import('express').Request} req
      * @param {import('express').Response} res
      */
-    async imageCheck(req, res) {
-      await library.ensureLoaded();
-      const theme = library.findTheme(String(req.params.theme));
-      if (!theme) {
-        sendError(res, 404, 'THEME_NOT_FOUND', 'Theme not found');
+    async images(req, res) {
+      const { edits = {}, skinEdits = {} } = req.body ?? {};
+      if (!isValidEdits(edits) || !isValidSkinEdits(skinEdits)) {
+        sendError(res, 400, 'INVALID_EDITS', 'Invalid edits');
         return;
       }
-      res.json({ data: { skins: await imageChecker.check(theme) } });
+      const found = await findThemeAndSkin(req, res, String(req.params.skin));
+      if (!found) return;
+      const files = await editedFiles(req, res, edits);
+      if (!files) return;
+      const skin =
+        Object.keys(skinEdits).length === 0
+          ? found.skin.skin
+          : parseSkin(parseIni(applyEdits(found.skin.text, skinEdits, null)));
+      res.json({
+        data: await themeImages.report(found.theme, found.skin, {
+          ...files,
+          skin,
+          baseFolder: baseFolderOf(found.theme),
+        }),
+      });
     },
 
     /**

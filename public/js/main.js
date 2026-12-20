@@ -13,6 +13,7 @@ import {
   getGameLanguages,
   getPinnedEdit,
   getPreview,
+  getThemeImages,
   getThemes,
   importBackground,
   importButtonImage,
@@ -47,7 +48,6 @@ import { setGameFonts } from './fontRegistry.js';
 import { snapDrag } from './grid.js';
 import { initI18n, onLanguageChange, t } from './i18n.js';
 import { createIconPanel } from './iconPanel.js';
-import { openImageCheck } from './imageCheck.js';
 import { describeUses } from './imageCheckText.js';
 import { createImagePicker } from './imagePicker.js';
 import { clearImageCache, drawPreview, USDX_HEIGHT, USDX_WIDTH } from './previewCanvas.js';
@@ -142,6 +142,7 @@ const iconPanel = createIconPanel(byId('icon-panel'), {
       themeName: preview.theme,
       canImport: false,
       imageUrl: (value) => imageUrl(texture, value),
+      loadReport: loadImageReport,
       onChoose(chosen) {
         session.setBackground(texture, chosen);
         updateEditButtons();
@@ -446,6 +447,22 @@ function imageUrl(texture, file) {
 }
 
 /**
+ * Images du thème affiché avec leur usage, leurs doublons et les images manquantes,
+ * modifications en attente comprises (badges et mode gestion de la fenêtre).
+ * @returns {Promise<import('./api.js').ImageReport>}
+ */
+async function loadImageReport() {
+  if (!preview) throw new ApiError('THEME_NOT_FOUND', 'No theme shown', 404);
+  const { data } = await getThemeImages(
+    preview.theme,
+    preview.skin,
+    session.edits(),
+    session.skinEdits(),
+  );
+  return data;
+}
+
+/**
  * « Choisir… » d'un champ image du panneau : liste, filtre de l'écran, import et affectation
  * selon le champ.
  * @param {import('./editPanel.js').ImageFieldRequest} field
@@ -482,6 +499,7 @@ function pickImage(field) {
     prefix,
     themeName: preview.theme,
     canImport: preview.isWritable ?? false,
+    loadReport: loadImageReport,
     imageUrl: (value) => imageUrl(texture, value),
     onChoose(chosen) {
       if (target === 'button') {
@@ -814,8 +832,14 @@ async function submitScreenBackground(texture, name, data) {
     t(`backgroundImport.warnings.${code}`, { width: result.width, height: result.height }),
   );
   importNoteKey = `${preview.theme}|${preview.skin}|${activeScreen()}`;
+  // Image déjà dans le thème sous un autre nom : réutilisée, pas de doublon.
+  const message = result.duplicateOf
+    ? 'backgroundImport.duplicate'
+    : result.reused
+      ? 'backgroundImport.reused'
+      : 'backgroundImport.done';
   byId('edit-background-import-note').textContent = [
-    t(result.reused ? 'backgroundImport.reused' : 'backgroundImport.done', { file: result.value }),
+    t(message, { file: result.value }),
     ...warnings,
   ].join(' ');
 }
@@ -848,10 +872,10 @@ async function submitButtonImage(section, name, data) {
     : result.reused
       ? 'buttonImageImport.reused'
       : 'buttonImageImport.done';
-  byId(buttonImportNoteId(section)).textContent = t(message, {
-    file: result.value,
-    section,
-  });
+  byId(buttonImportNoteId(section)).textContent = [
+    t(message, { file: result.value, section }),
+    ...identicalNote(result.duplicateOf),
+  ].join(' ');
 }
 
 /**
@@ -888,7 +912,17 @@ async function importIconFile(texture, file) {
     : result.reused
       ? 'icons.reused'
       : 'icons.imported';
-  return t(message, { file: result.value });
+  return [t(message, { file: result.value }), ...identicalNote(result.duplicateOf)].join(' ');
+}
+
+/**
+ * Image d'élément ou icône identique à une autre image du thème : gardée en copie propre
+ * (remplaçable seule), mais signalée.
+ * @param {string | null} duplicateOf
+ * @returns {string[]}
+ */
+function identicalNote(duplicateOf) {
+  return duplicateOf ? [t('buttonImageImport.identical', { file: duplicateOf })] : [];
 }
 
 /** (Re)lit la liste des thèmes sur le serveur. */
@@ -1158,8 +1192,8 @@ function updateEditButtons() {
   const gameCopy = buttonById('menu-game-copy');
   gameCopy.disabled = isSaving || !canWrite;
   gameCopy.title = preview && !canWrite ? t('gameCopy.readOnly') : '';
-  // Vérifier les images : tout thème affiché (porte sur sa version enregistrée).
-  buttonById('menu-image-check').disabled = !preview;
+  // Images du thème : tout thème affiché (modifications en attente comprises).
+  buttonById('menu-theme-images').disabled = !preview;
   if (isDirty) {
     clearTimeout(statusTimer);
     setStatus(t('edit.unsaved'), true);
@@ -1621,8 +1655,15 @@ async function submitSaveAs(event) {
 editButtons.save.addEventListener('click', save);
 editButtons.saveAs.addEventListener('click', openSaveAs);
 buttonById('menu-game-copy').addEventListener('click', testInGame);
-buttonById('menu-image-check').addEventListener('click', () => {
-  if (preview) openImageCheck(preview.theme).catch(showError);
+buttonById('menu-theme-images').addEventListener('click', () => {
+  if (!preview) return;
+  // Vignettes : n'importe quel nom de texture convient, seul le fichier compte (?file=).
+  imagePicker.open({
+    mode: 'manage',
+    themeName: preview.theme,
+    imageUrl: (file) => imageUrl('image', file),
+    loadReport: loadImageReport,
+  });
 });
 byId('save-as-form').addEventListener('submit', (event) =>
   submitSaveAs(/** @type {SubmitEvent} */ (event)),

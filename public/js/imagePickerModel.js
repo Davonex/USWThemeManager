@@ -99,3 +99,71 @@ export function baseGroupOpen({ toggled, query, items, current }) {
   if (toggled !== null) return toggled;
   return query.trim() !== '' || items.some((item) => item.value === current);
 }
+
+/**
+ * Badge sous une vignette : copie d'une autre image, écrans qui l'utilisent, ou inutilisée.
+ * @typedef {{ kind: 'duplicate', of: string } | { kind: 'used', screens: string[] } |
+ *   { kind: 'unused' }} ImageBadge
+ */
+
+/**
+ * Badges d'une image : doublon d'abord, puis écrans (sans répétition, dans l'ordre) ou
+ * « inutilisée ». Une image du thème de base n'est jamais « inutilisée » : elle n'est pas à
+ * ce thème.
+ * @param {import('./api.js').ThemeImage} image
+ * @returns {ImageBadge[]}
+ */
+export function imageBadges(image) {
+  /** @type {ImageBadge[]} */
+  const badges = [];
+  if (image.duplicateOf) badges.push({ kind: 'duplicate', of: image.duplicateOf });
+  const screens = [
+    ...new Set(image.uses.flatMap((use) => use.uses.map((textureUse) => textureUse.screen))),
+  ];
+  if (screens.length > 0) badges.push({ kind: 'used', screens });
+  else if (image.group === 'theme') badges.push({ kind: 'unused' });
+  return badges;
+}
+
+/**
+ * Groupes du mode gestion. « Inutilisées » : images du thème que rien n'utilise ; « Doublons » :
+ * les copies et l'image dont elles sont la copie.
+ * @param {{ images: import('./api.js').ThemeImage[], filter: 'all' | 'unused' | 'duplicates',
+ *   query: string, themeName: string }} options
+ * @returns {PickerSection[]}
+ */
+export function manageSections({ images, filter, query, themeName }) {
+  const originals = new Set(images.map((image) => image.duplicateOf).filter(Boolean));
+  const shown = images.filter((image) => {
+    if (filter === 'unused') return image.group === 'theme' && image.uses.length === 0;
+    if (filter === 'duplicates') return image.duplicateOf !== null || originals.has(image.value);
+    return true;
+  });
+  return pickerSections({
+    choices: shown.map(({ value, folder, group }) => ({ value, folder, group })),
+    current: null,
+    prefix: '',
+    showAll: true,
+    query,
+    themeName,
+  }).sections;
+}
+
+/**
+ * Poids d'un fichier lisible : octets, ko, ou Mo à une décimale (unités de la langue).
+ * @param {number} bytes
+ * @param {string} locale
+ */
+export function formatBytes(bytes, locale) {
+  const [value, unit, digits] =
+    bytes < 1024
+      ? [bytes, 'byte', 0]
+      : bytes < 1024 * 1024
+        ? [bytes / 1024, 'kilobyte', 0]
+        : [bytes / (1024 * 1024), 'megabyte', 1];
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
