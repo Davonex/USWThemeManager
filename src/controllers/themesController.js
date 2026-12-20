@@ -5,14 +5,19 @@
  */
 
 import { colorSignature } from '../parsers/colorSet.js';
+import { listIcons } from '../parsers/iconTextures.js';
 import { parseIni } from '../parsers/iniFile.js';
 import { pinnedEdit } from '../parsers/pinnedEdits.js';
 import { isScreenId } from '../parsers/screenBackground.js';
-import { SKIN_COLOR_NAMES, skinColorIndex, textureFile } from '../parsers/skinFile.js';
+import { parseSkin, SKIN_COLOR_NAMES, skinColorIndex, textureFile } from '../parsers/skinFile.js';
 import { applyEdits, isValidEdits, isValidSkinEdits } from '../parsers/themeEdits.js';
 import { listTextFonts, planFontChange } from '../parsers/themeTextFonts.js';
 import { DEFAULT_GAME_LANGUAGE } from '../services/languageLibrary.js';
 import { buildPreview } from '../services/previewService.js';
+
+/** Aide F1 montrée par le popup Aide : celle du menu principal (UScreenMain). */
+const HELP_MAIN_MENU = 'ID_001';
+
 import { ThemeWriteError } from '../services/themeWriter.js';
 import { decodeBase64 } from '../utils/base64.js';
 
@@ -67,6 +72,18 @@ const PINNED_KEYS = new Set([
   'Reflection',
   'ReflectionSpacing',
   'Alpha',
+  // Liste de choix : fond de la zone des choix.
+  'TexSBG',
+  'TypeSBG',
+  'SBGColor',
+  'SBGDColor',
+  'SBGW',
+  'TextSize',
+  'STColor',
+  // Menu principal : groupe de boutons (« Outils »).
+  'Parent',
+  // Bouton caché (Visible = 0) ; ceux qui en héritaient restent visibles.
+  'Visible',
 ]);
 
 /** Textes affichés tels quels quand aucun fichier de langue n'est disponible. */
@@ -77,8 +94,10 @@ const identity = (/** @type {string} */ id) => id;
  * @param {import('../services/languageLibrary.js').LanguageLibrary} languages
  * @param {import('../services/gameFonts.js').GameFonts} fonts
  * @param {import('../services/themeWriter.js').ThemeWriter} writer
+ * @param {import('../services/gameDeploy.js').GameDeploy} deployer
+ * @param {import('../services/imageCheck.js').ImageCheck} imageChecker
  */
-export function createThemesController(library, languages, fonts, writer) {
+export function createThemesController(library, languages, fonts, writer, deployer, imageChecker) {
   /**
    * Exécute un enregistrement ; les refus prévus deviennent des réponses d'erreur.
    * @param {import('express').Response} res
@@ -219,6 +238,17 @@ export function createThemesController(library, languages, fonts, writer) {
         translate ?? identity,
         edits,
         skinEdits,
+        // Écran Score : note et nombre de joueurs ; valeur invalide ou absente = valeur par
+        // défaut (ratingIndex, playerCount). Menu principal : groupe montré ouvert (openGroup)
+        // ou bouton sélectionné (selectedButton, prioritaire) ; aucun si invalide. Popup Aide :
+        // aide du menu principal (ID_001).
+        {
+          rating: params.rating,
+          players: params.players,
+          group: params.group,
+          button: params.button,
+          help: await languages.help(lang ?? DEFAULT_GAME_LANGUAGE, HELP_MAIN_MENU),
+        },
       );
       res.json({ data: { ...preview, fontNames: await fonts.names() } });
     },
@@ -269,8 +299,50 @@ export function createThemesController(library, languages, fonts, writer) {
     },
 
     /**
-     * GET /api/themes/:theme/skins/:skin/backgrounds?kind=screen|popup — images de fond
-     * proposées dans l'éditeur (écrans ou fenêtres).
+     * POST /api/themes/:theme/skins/:skin/icons { edits, skinEdits } — icônes du skin
+     * (Thème → Icônes), avec les modifications en attente : fichier, écrans qui les
+     * affichent, sections qui ont leur propre image à la place.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async icons(req, res) {
+      const { edits = {}, skinEdits = {} } = req.body ?? {};
+      if (!isValidEdits(edits) || !isValidSkinEdits(skinEdits)) {
+        sendError(res, 400, 'INVALID_EDITS', 'Invalid edits');
+        return;
+      }
+      const found = await findThemeAndSkin(req, res, String(req.params.skin));
+      if (!found) return;
+      const files = await editedFiles(req, res, edits);
+      if (!files) return;
+      const skin =
+        Object.keys(skinEdits).length === 0
+          ? found.skin.skin
+          : parseSkin(parseIni(applyEdits(found.skin.text, skinEdits, null)));
+      res.json({ data: listIcons(files.themeIni, files.baseIni, skin) });
+    },
+
+    /**
+     * POST /api/themes/:theme/skins/:skin/icon-images { name, data } — copie une image PNG
+     * (base64) dans le dossier du skin sous `[icon]<nom>.png`.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async importIcon(req, res) {
+      const { name, data } = req.body ?? {};
+      const bytes = decodeBase64(data, MAX_BACKGROUND_BODY_BYTES);
+      if (typeof name !== 'string' || !bytes) {
+        sendError(res, 400, 'INVALID_REQUEST', 'Invalid icon import request');
+        return;
+      }
+      const found = await findThemeAndSkin(req, res, String(req.params.skin));
+      if (!found) return;
+      await runWrite(res, () => writer.importIcon(found.skin, name, bytes));
+    },
+
+    /**
+     * GET /api/themes/:theme/skins/:skin/backgrounds?kind=screen|popup|button|icon — images
+     * proposées dans l'éditeur (fonds d'écran ou de fenêtre, images de bouton, icônes).
      * @param {import('express').Request} req
      * @param {import('express').Response} res
      */
@@ -278,7 +350,7 @@ export function createThemesController(library, languages, fonts, writer) {
       const found = await findThemeAndSkin(req, res, String(req.params.skin));
       if (!found) return;
       const { kind: asked } = req.query;
-      const kind = asked === 'popup' || asked === 'button' ? asked : 'screen';
+      const kind = asked === 'popup' || asked === 'button' || asked === 'icon' ? asked : 'screen';
       res.json({ data: await library.listBackgrounds(found.skin, kind) });
     },
 
@@ -366,6 +438,39 @@ export function createThemesController(library, languages, fonts, writer) {
         ? { skin: found.skin, edits: skinEdits }
         : null;
       await runWrite(res, () => writer.saveAs(found.theme, edits, name.trim(), skinChange));
+    },
+
+    /**
+     * POST /api/themes/:theme/game-copy { replace } — « Tester dans le jeu » : copie le thème
+     * enregistré dans le dossier des thèmes du jeu (replace : remplacer celui déjà présent).
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async gameCopy(req, res) {
+      const { replace = false } = req.body ?? {};
+      if (typeof replace !== 'boolean') {
+        sendError(res, 400, 'INVALID_REQUEST', 'Invalid replace flag');
+        return;
+      }
+      const found = await findThemeAndSkin(req, res, undefined);
+      if (!found) return;
+      await runWrite(res, () => deployer.deploy(found.theme, replace));
+    },
+
+    /**
+     * GET /api/themes/:theme/image-check — images manquantes de chaque skin, avec leur
+     * gravité (version enregistrée du thème).
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async imageCheck(req, res) {
+      await library.ensureLoaded();
+      const theme = library.findTheme(String(req.params.theme));
+      if (!theme) {
+        sendError(res, 404, 'THEME_NOT_FOUND', 'Theme not found');
+        return;
+      }
+      res.json({ data: { skins: await imageChecker.check(theme) } });
     },
 
     /**

@@ -147,7 +147,7 @@ describe('API d’enregistrement des thèmes', () => {
     });
     const main = preview.json.data.screens.main;
     assert.equal(main.file, '../Modern/[bg-main]blue.jpg');
-    assert.match(main.url, /\?file=\.\.%2FModern%2F%5Bbg-main%5Dblue\.jpg$/);
+    assert.match(main.url, /\?file=\.\.%2FModern%2F%5Bbg-main%5Dblue\.jpg&t=\d+$/);
     const image = await request(app.baseUrl, main.url);
     assert.equal(image.status, 200);
     const evil = await request(
@@ -340,6 +340,22 @@ describe('API d’import d’une image de bouton', () => {
       body,
     });
 
+  it('POST /icon-images : icône copiée sous [icon]<nom>.png', async () => {
+    const result = await request(app.baseUrl, '/api/themes/NouvelAn/skins/2026/icon-images', {
+      method: 'POST',
+      headers,
+      body: { name: 'PartyIcon', data: pngBase64() },
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.json.data.value, '[icon]PartyIcon.png');
+    const missing = await request(app.baseUrl, '/api/themes/NouvelAn/skins/2026/icon-images', {
+      method: 'POST',
+      headers,
+      body: { name: 'PartyIcon' },
+    });
+    assert.equal(missing.status, 400);
+  });
+
   it('importe un PNG (corps > 100 ko), qui apparaît ensuite dans la liste des images de bouton', async () => {
     const result = await post('NouvelAn', '2026', {
       screen: 'quit',
@@ -352,6 +368,7 @@ describe('API d’import d’une image de bouton', () => {
       width: 200,
       height: 50,
       reused: false,
+      replaced: false,
     });
     assert.equal(result.text.includes(dirs.workDir), false, 'aucun chemin du disque');
 
@@ -384,5 +401,55 @@ describe('API d’import d’une image de bouton', () => {
       assert.equal(result.status, 400);
       assert.equal(result.json.error.code, 'INVALID_REQUEST');
     }
+  });
+});
+
+describe('API « Tester dans le jeu »', () => {
+  /** @type {Awaited<ReturnType<typeof createThemeDirs>>} */
+  let dirs;
+  /** @type {Awaited<ReturnType<typeof startApp>>} */
+  let app;
+  let gameDir = '';
+
+  before(async () => {
+    dirs = await createThemeDirs();
+    gameDir = path.join(dirs.workDir, '..', 'jeu-themes');
+    app = await startApp({
+      USDX_DIR: dirs.usdxDir,
+      THEMES_DIR: dirs.workDir,
+      BACKUP_DIR: path.join(dirs.workDir, '..', 'backups'),
+      GAME_THEMES_DIR: gameDir,
+    });
+  });
+  after(async () => {
+    await app.close();
+    await dirs.cleanup();
+  });
+
+  /** @param {unknown} body */
+  const copy = (body) =>
+    request(app.baseUrl, '/api/themes/NouvelAn/game-copy', { method: 'POST', headers, body });
+
+  it('copie, puis 409 tant que « replace » n’est pas demandé ; requête invalide refusée', async () => {
+    const first = await copy({});
+    assert.equal(first.status, 200);
+    assert.equal(first.json.data.theme, 'NouvelAn');
+    assert.equal(first.json.data.replaced, false);
+    assert.equal(first.text.includes(gameDir), false, 'aucun chemin du disque');
+    assert.ok((await readdir(gameDir)).includes('NouvelAn.ini'));
+
+    const again = await copy({ replace: false });
+    assert.equal(again.status, 409);
+    assert.equal(again.json.error.code, 'GAME_THEME_EXISTS');
+    const replaced = await copy({ replace: true });
+    assert.equal(replaced.json.data.replaced, true);
+
+    assert.equal((await copy({ replace: 'oui' })).status, 400);
+    const base = await request(app.baseUrl, '/api/themes/Modern/game-copy', {
+      method: 'POST',
+      headers,
+      body: {},
+    });
+    assert.equal(base.status, 403);
   });
 });

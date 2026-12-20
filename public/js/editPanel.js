@@ -9,13 +9,19 @@
  */
 import {
   availableTabs,
+  buttonTextEdits,
   chooseTab,
+  groupSetting,
+  HIDDEN_GROUP_X,
   hexToIniColor,
   keepRatio,
   kindOfSelection,
   PROPERTY_TABS,
   rgbToHex,
   SCREEN_SELECTION,
+  showsButtonText,
+  themeKey,
+  visibilityKey,
 } from './editState.js';
 import { t } from './i18n.js';
 import { initTabs } from './tabs.js';
@@ -31,6 +37,15 @@ const MAX_REFLECTION_SPACING = 2000;
 const MIN_ALPHA = 0;
 const MAX_ALPHA = 1;
 /** Opacité : flottant 0 à 1, deux décimales au plus (même règle que `src/parsers/themeEdits.js`). */
+/** Préfixe des boutons, images et listes dans la liste « Élément ». */
+const PICK_LABELS = Object.freeze({
+  button: 'edit.pickButton',
+  static: 'edit.pickImage',
+  selectSlide: 'edit.pickList',
+  rating: 'edit.pickRating',
+  avatar: 'edit.pickAvatar',
+  volumeBar: 'edit.pickList',
+});
 const ALPHA_PATTERN = /^\d+(\.\d{1,2})?$/;
 
 /** @typedef {import('./api.js').ScenePrimitive & { kind: 'text' }} TextPrimitive */
@@ -48,6 +63,9 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLElement} panel
  * @property {HTMLSelectElement} background  Image de fond de l'écran affiché.
  * @property {HTMLElement} backgroundTexture  Nom de la texture (« MainBG »).
+ * @property {HTMLSelectElement} rating  Image de la note montrée (écran Score).
+ * @property {HTMLElement} ratingTexture  Nom de la texture (« Rating_5 »).
+ * @property {HTMLElement} ratingHint
  * @property {HTMLElement} screenBackgroundField  Fond de l'écran (masqué sur « Quitter » :
  *   c'est celui du menu principal, à changer dans son onglet).
  * @property {HTMLElement} dialogField  Fond de la fenêtre (écran « Quitter » seulement).
@@ -78,6 +96,8 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLSelectElement} buttonType
  * @property {HTMLSelectElement} buttonColor
  * @property {HTMLSelectElement} buttonDColor
+ * @property {HTMLInputElement} slideSize  Liste de choix : taille des textes (TextSize).
+ * @property {HTMLSelectElement} slideColor  Liste de choix : couleur du choix (STColor).
  * @property {HTMLInputElement} buttonW
  * @property {HTMLInputElement} buttonH
  * @property {HTMLInputElement} buttonSelectW
@@ -91,6 +111,14 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLElement} buttonTextHint  « Texte d'origine inconnu ».
  * @property {HTMLElement} buttonTexts  Liens vers les textes du bouton.
  * @property {HTMLInputElement} keepRatio  « Conserver les proportions ».
+ * @property {HTMLElement} groupBlock  Bloc « Groupe de boutons » (menu principal).
+ * @property {HTMLElement} groupField  Choix du groupe d'un bouton.
+ * @property {HTMLSelectElement} buttonGroup
+ * @property {HTMLElement} visibleBlock  Bloc « Affichage » (masquer / afficher).
+ * @property {HTMLInputElement} visible
+ * @property {HTMLElement} visibleHint
+ * @property {HTMLElement} groupHideField  « Masquer ce groupe » (groupe sélectionné).
+ * @property {HTMLInputElement} groupHide
  * @property {HTMLElement} colors  Conteneur des couleurs du thème.
  * @property {HTMLElement} noColors  Message « aucune couleur propre ».
  */
@@ -101,13 +129,18 @@ const BUTTON_TYPES = Object.freeze([
  * @property {(section: string, key: string, value: string) => void} onTextChange
  * @property {(name: string, value: string) => void} onColorChange  value : « R G B ».
  * @property {(texture: string, file: string) => void} onBackgroundChange
- * @property {(section: string, file: string) => void} onButtonImage  Nouvelle image d'un bouton.
+ * @property {(section: string, kind: import('./editState.js').ImageKind, file: string) => void}
+ *   onButtonImage  Nouvelle image d'un bouton, d'une image fixe ou d'une liste de choix.
  * @property {(section: string, key: string, value: string) => void} onButtonChange  Réglage
  *   d'un bouton (pour ce bouton seulement, pas ceux qui en héritent).
- * @property {(texts: { section: string, value: string }[]) => void} onButtonTexts  Textes
- *   d'un bouton masqués (valeur vide) ou réaffichés.
+ * @property {(section: string, parent: number) => void} onGroupChange  Groupe d'un bouton du
+ *   menu principal (`Parent`, 0 = aucun).
+ * @property {(edits: { section: string, key: 'Text' | 'Enabled', value: string }[]) => void}
+ *   onButtonTexts  Textes d'un bouton masqués ou réaffichés (buttonTextEdits).
  * @property {(font: number, from: number | null) => void} onFontApply  Changer la police de
  *   tous les textes du thème (from : seulement ceux de cette police, null : tous).
+ * @property {(section: string, key: 'Visible' | 'Enabled', visible: boolean) => void}
+ *   onVisibleChange  Masquer ou réafficher un élément (jamais supprimé).
  */
 
 /**
@@ -252,6 +285,12 @@ export function createEditPanel(el, callbacks) {
   /** Boutons et images fixes de l'écran affiché, par section. */
   /** @type {Map<string, EditablePreview>} */
   const buttonMap = new Map();
+  /** Sections des éléments masqués de l'écran affiché. */
+  /** @type {Set<string>} */
+  const hiddenSections = new Set();
+  /** Groupes de boutons de l'écran affiché (menu principal ; vide ailleurs). */
+  /** @type {import('./api.js').GroupPreview[]} */
+  let shownGroups = [];
   /** Texte de bouton → section de son bouton (lien « Relatif au coin du bouton : … »). */
   /** @type {Map<string, string>} */
   const parentOf = new Map();
@@ -286,9 +325,21 @@ export function createEditPanel(el, callbacks) {
     if (el.keepRatio.checked && shownButton) takeRatioBase(shownButton);
   });
 
+  /**
+   * Réglage de l'élément affiché, sous la clé du thème qui lui correspond (liste de choix :
+   * TypeSBG, SBGColor…).
+   * @param {string} key  Clé d'un bouton.
+   * @param {string} value
+   */
+  function changeButton(key, value) {
+    if (shownButton) {
+      callbacks.onButtonChange(shownButton.section, themeKey(shownButton.kind, key), value);
+    }
+  }
+
   el.buttonImage.addEventListener('change', () => {
     if (shownButton && el.buttonImage.value) {
-      callbacks.onButtonImage(shownButton.section, el.buttonImage.value);
+      callbacks.onButtonImage(shownButton.section, shownButton.kind, el.buttonImage.value);
     }
   });
   for (const [control, key] of /** @type {const} */ ([
@@ -297,8 +348,9 @@ export function createEditPanel(el, callbacks) {
     [el.buttonDColor, 'DColor'],
   ])) {
     control.addEventListener('change', () => {
+      if (shownButton && control === el.buttonType) showButtonHint(shownButton, control.value);
       if (shownButton && control.value !== '') {
-        callbacks.onButtonChange(shownButton.section, key, control.value);
+        changeButton(key, control.value);
       }
     });
   }
@@ -311,7 +363,7 @@ export function createEditPanel(el, callbacks) {
       const isValid =
         control.value !== '' && Number.isInteger(value) && Math.abs(value) <= MAX_POSITION;
       control.classList.toggle('is-invalid', !isValid);
-      if (isValid && shownButton) callbacks.onButtonChange(shownButton.section, key, String(value));
+      if (isValid && shownButton) changeButton(key, String(value));
     });
   }
   // Tailles : [champ, clé, champ associé, clé associée, clés de référence (ce côté, l'autre)].
@@ -327,7 +379,13 @@ export function createEditPanel(el, callbacks) {
         control.value !== '' && Number.isInteger(value) && value >= 0 && value <= MAX_POSITION;
       control.classList.toggle('is-invalid', !isValid);
       if (!isValid || !shownButton) return;
-      callbacks.onButtonChange(shownButton.section, key, String(value));
+      changeButton(key, String(value));
+      // Image de la note : toujours carrée dans le jeu (côté W) ; H = W garde l'image centrée
+      // dans sa zone. Un seul champ (le champ H est masqué).
+      if (shownButton.kind === 'rating') {
+        if (key === 'W') changeButton('H', String(value));
+        return;
+      }
       if (!el.keepRatio.checked || ratioBase?.section !== shownButton.section) return;
       // Conserver les proportions : l'autre dimension suit (dans la limite des champs).
       const linked = Math.min(
@@ -336,13 +394,24 @@ export function createEditPanel(el, callbacks) {
       );
       other.value = String(linked);
       other.classList.remove('is-invalid');
-      callbacks.onButtonChange(shownButton.section, otherKey, String(linked));
+      changeButton(otherKey, String(linked));
     });
   }
   el.buttonFade.addEventListener('change', () => {
     if (shownButton) {
-      callbacks.onButtonChange(shownButton.section, 'Fade', el.buttonFade.checked ? '1' : '0');
+      changeButton('Fade', el.buttonFade.checked ? '1' : '0');
     }
+  });
+  el.buttonGroup.addEventListener('change', () => {
+    if (shownButton) callbacks.onGroupChange(shownButton.section, Number(el.buttonGroup.value));
+  });
+  // Masquer un groupe : le sortir de l'écran ; le réafficher : X du thème (ou de sa base).
+  el.groupHide.addEventListener('change', () => {
+    const setting = shownButton
+      ? groupSetting(shownGroups, shownButton.section, shownButton.kind, 0)
+      : null;
+    if (setting?.kind !== 'group') return;
+    changeButton('X', String(el.groupHide.checked ? HIDDEN_GROUP_X : setting.group.restoreX));
   });
   el.buttonReflection.addEventListener('change', () => {
     if (shownButton) {
@@ -362,7 +431,7 @@ export function createEditPanel(el, callbacks) {
       value <= MAX_REFLECTION_SPACING;
     el.buttonReflectionSpacing.classList.toggle('is-invalid', !isValid);
     if (isValid && shownButton) {
-      callbacks.onButtonChange(shownButton.section, 'ReflectionSpacing', String(value));
+      changeButton('ReflectionSpacing', String(value));
     }
   });
   el.buttonAlpha.addEventListener('input', () => {
@@ -370,15 +439,25 @@ export function createEditPanel(el, callbacks) {
     const isValid =
       ALPHA_PATTERN.test(el.buttonAlpha.value) && value >= MIN_ALPHA && value <= MAX_ALPHA;
     el.buttonAlpha.classList.toggle('is-invalid', !isValid);
-    if (isValid && shownButton)
-      callbacks.onButtonChange(shownButton.section, 'Alpha', String(value));
+    if (isValid && shownButton) changeButton('Alpha', String(value));
+  });
+  // Liste de choix : taille des textes et couleur du choix affiché.
+  el.slideSize.addEventListener('input', () => {
+    const value = Number(el.slideSize.value);
+    const isValid =
+      el.slideSize.value !== '' &&
+      Number.isInteger(value) &&
+      value >= MIN_SIZE &&
+      value <= MAX_SIZE;
+    el.slideSize.classList.toggle('is-invalid', !isValid);
+    if (isValid) changeButton('TextSize', String(value));
+  });
+  el.slideColor.addEventListener('change', () => {
+    if (el.slideColor.value !== '') changeButton('STColor', el.slideColor.value);
   });
   el.buttonShowText.addEventListener('change', () => {
     if (!shownButton) return;
-    const show = el.buttonShowText.checked;
-    callbacks.onButtonTexts(
-      shownButton.texts.map((text) => ({ section: text.section, value: show ? text.restore : '' })),
-    );
+    callbacks.onButtonTexts(buttonTextEdits(shownButton.texts, el.buttonShowText.checked));
   });
 
   el.fontApply.addEventListener('submit', (event) => {
@@ -388,6 +467,30 @@ export function createEditPanel(el, callbacks) {
     callbacks.onFontApply(Number(el.fontApplyFont.value), from === '' ? null : Number(from));
   });
   el.element.addEventListener('change', () => callbacks.onSelect(el.element.value || null));
+  el.visible.addEventListener('change', () => {
+    const key = visibleKey();
+    if (selected && key) callbacks.onVisibleChange(selected, key, el.visible.checked);
+  });
+
+  /** Clé qui masque l'élément sélectionné (null : il ne peut pas l'être). */
+  function visibleKey() {
+    if (!selected) return null;
+    return visibilityKey(selected, kindOf(selected), parentOf.has(selected));
+  }
+
+  /**
+   * Bloc « Affichage » de l'élément sélectionné. Un bouton d'un groupe ne se masque pas : le
+   * jeu montre tous les boutons du groupe quand il est ouvert.
+   */
+  function fillVisible() {
+    const key = visibleKey();
+    el.visibleBlock.hidden = key === null;
+    if (!selected || key === null) return;
+    const inGroup = key === 'Visible' && (buttonMap.get(selected)?.parent ?? 0) !== 0;
+    el.visible.checked = !hiddenSections.has(selected);
+    el.visible.disabled = inGroup;
+    el.visibleHint.textContent = t(inGroup ? 'edit.visibleGroupHint' : `edit.visibleHint${key}`);
+  }
   el.parentButton.addEventListener('click', () => {
     if (el.parentButton.value) callbacks.onSelect(el.parentButton.value);
   });
@@ -395,7 +498,8 @@ export function createEditPanel(el, callbacks) {
     const link = /** @type {HTMLElement} */ (event.target).closest('button[value]');
     if (link) callbacks.onSelect(/** @type {HTMLButtonElement} */ (link).value);
   });
-  for (const select of [el.background, el.dialog]) {
+  // Fond, fond des fenêtres, image d'une note : texture du skin, changée comme un fond.
+  for (const select of [el.background, el.dialog, el.rating]) {
     select.addEventListener('change', () => {
       const texture = textureOf.get(select);
       if (texture && select.value) callbacks.onBackgroundChange(texture, select.value);
@@ -449,15 +553,14 @@ export function createEditPanel(el, callbacks) {
    */
   function fillElementList(texts, buttons) {
     const sections = new Map();
+    const hiddenSuffix = (/** @type {string} */ section) =>
+      hiddenSections.has(section) ? ` ${t('edit.hiddenSuffix')}` : '';
     /** Boutons et images : type d'abord (« (bouton) OptionsButtonGame »), le nom reste lisible. */
     const kinds = new Map();
     for (const button of buttons) {
       if (!sections.has(button.section)) {
         sections.set(button.section, '');
-        kinds.set(
-          button.section,
-          t(button.kind === 'button' ? 'edit.pickButton' : 'edit.pickImage'),
-        );
+        kinds.set(button.section, t(PICK_LABELS[button.kind]));
       }
     }
     for (const text of texts) {
@@ -468,11 +571,12 @@ export function createEditPanel(el, callbacks) {
       { value: SCREEN_SELECTION, label: t('edit.screenElement') },
       ...[...sections].map(([section, text]) => ({
         value: section,
-        label: kinds.has(section)
-          ? `${kinds.get(section)} ${section}`
-          : text
-            ? `${section} — ${text}`
-            : section,
+        label:
+          (kinds.has(section)
+            ? `${kinds.get(section)} ${section}`
+            : text
+              ? `${section} — ${text}`
+              : section) + hiddenSuffix(section),
       })),
     ]);
     el.element.value =
@@ -530,6 +634,22 @@ export function createEditPanel(el, callbacks) {
   }
 
   /**
+   * Note sous le groupe Image : effet du mode d'affichage choisi (le jeu traite l'image
+   * différemment selon le mode), rôle des deux couleurs pour un bouton, image du skin.
+   * @param {{ kind: string, texture: string }} element
+   * @param {string} type  Valeur de `Type` (Plain, Transparent, Colorized).
+   */
+  function showButtonHint(element, type) {
+    const key = BUTTON_TYPES.find(([value]) => value === type)?.[1] ?? 'plain';
+    el.buttonHint.textContent = [
+      t(`edit.buttonTypeHints.${key}`),
+      ...(element.kind === 'static' ? [] : [t('edit.buttonColorsHint')]),
+      ...(element.kind === 'selectSlide' ? [t('edit.selectSlideHint')] : []),
+      t('edit.buttonHint', { texture: element.texture }),
+    ].join(' ');
+  }
+
+  /**
    * Réglages du bouton ou de l'image fixe sélectionné (Style : image, affichage, couleurs ;
    * Texte : textes du bouton ; Organiser : position, tailles).
    * @param {EditablePreview | null} button
@@ -564,13 +684,20 @@ export function createEditPanel(el, callbacks) {
     el.buttonReflection.checked = button.reflection;
     setValue(el.buttonReflectionSpacing, String(button.reflectionSpacing));
     setValue(el.buttonAlpha, String(button.alpha));
-    const isShown = button.texts.some((text) => text.textId !== '');
-    const canRestore = button.texts.length > 0 && button.texts.every((text) => text.restore);
+    if (button.optionText) {
+      setValue(el.slideSize, String(button.optionText.size));
+      fillColorSelect(el.slideColor, button.optionText.colorName, preview);
+    }
+    const isShown = showsButtonText(button.texts);
+    // Réaffichable : chaque texte retrouve une valeur (la sienne, ou en réactivant sa section).
+    const canRestore =
+      button.texts.length > 0 && button.texts.every((text) => text.restore || !text.enabled);
     el.buttonShowText.checked = isShown;
     el.buttonShowText.disabled = button.texts.length === 0 || (!isShown && !canRestore);
-    el.buttonHint.textContent = t('edit.buttonHint', { texture: button.texture });
+    showButtonHint(button, el.buttonType.value);
     el.buttonTextHint.hidden = !isButton || isShown || canRestore;
     el.buttonTextHint.textContent = t('edit.buttonNoRestore');
+    fillGroup(button);
     // Liens vers les textes du bouton ; un texte masqué (non dessiné) ne peut pas être sélectionné.
     el.buttonTexts.replaceChildren(
       ...button.texts.map(({ section }) => {
@@ -586,6 +713,28 @@ export function createEditPanel(el, callbacks) {
         return item;
       }),
     );
+  }
+
+  /**
+   * Bloc « Groupe de boutons » (menu principal seulement) : groupe du bouton, ou case
+   * « Masquer ce groupe » quand le groupe lui-même est sélectionné.
+   * @param {EditablePreview} button
+   */
+  function fillGroup(button) {
+    const setting = groupSetting(shownGroups, button.section, button.kind, button.parent ?? 0);
+    el.groupBlock.hidden = setting.kind === 'none';
+    el.groupField.hidden = setting.kind !== 'member';
+    el.groupHideField.hidden = setting.kind !== 'group';
+    if (setting.kind === 'group') el.groupHide.checked = setting.group.hidden;
+    if (setting.kind !== 'member') return;
+    setOptions(el.buttonGroup, [
+      { value: '0', label: t('edit.buttonGroupNone') },
+      ...shownGroups.map((group) => ({
+        value: String(group.index),
+        label: `${group.label} (${group.index})`,
+      })),
+    ]);
+    el.buttonGroup.value = String(setting.parent);
   }
 
   /**
@@ -698,6 +847,25 @@ export function createEditPanel(el, callbacks) {
   }
 
   /**
+   * Image de la note montrée (écran Score) : fichier de `Rating_<n>` dans le skin.
+   * @param {import('./api.js').EditablePreview | null} rating  null : autre sélection.
+   * @param {import('./api.js').ThemePreview} preview
+   * @param {import('./api.js').BackgroundChoice[]} images  Images PNG du skin.
+   */
+  function fillRating(rating, preview, images) {
+    fillImageSelect(
+      el.rating,
+      el.ratingTexture,
+      rating ? { texture: rating.texture, file: rating.file } : null,
+      images,
+    );
+    const index = Number(rating?.texture.replace('Rating_', ''));
+    el.ratingHint.textContent = rating
+      ? t('edit.ratingHint', { rating: preview.scoreRatings[index] ?? rating.texture })
+      : '';
+  }
+
+  /**
    * Polices du jeu (fonts.ini), dans l'ordre : le numéro est la valeur de « Font = ».
    * @param {string[]} names
    */
@@ -759,6 +927,14 @@ export function createEditPanel(el, callbacks) {
      * @returns {{ kind: 'image' | 'text', x: number, y: number, baseX: number, baseY: number }
      *   | null}
      */
+    /**
+     * Type de l'image modifiable de cette section (bouton, image fixe, liste), null sinon.
+     * @param {string} section
+     * @returns {import('./editState.js').ImageKind | null}
+     */
+    imageKind(section) {
+      return buttonMap.get(section)?.kind ?? null;
+    },
     position(section) {
       const image = buttonMap.get(section);
       if (image) return { kind: 'image', x: image.x, y: image.y, baseX: 0, baseY: 0 };
@@ -779,6 +955,22 @@ export function createEditPanel(el, callbacks) {
       selected = section;
     },
     /**
+     * Élément masqué dans le jeu (dessiné seulement avec « Montrer les éléments masqués »).
+     * @param {string} section
+     */
+    isHidden: (section) => hiddenSections.has(section),
+    /**
+     * Touche Suppr : masque l'élément sélectionné s'il peut l'être (comme décocher Visible).
+     * @returns {boolean} true : masqué.
+     */
+    hideSelected() {
+      const key = visibleKey();
+      if (!selected || !key || el.visible.disabled || hiddenSections.has(selected)) return false;
+      el.visible.checked = false;
+      callbacks.onVisibleChange(selected, key, false);
+      return true;
+    },
+    /**
      * Met le panneau à jour avec l'aperçu courant.
      * @param {import('./api.js').ThemePreview} preview
      * @param {import('./api.js').ScenePrimitive[]} elements  Éléments de l'écran affiché.
@@ -789,6 +981,7 @@ export function createEditPanel(el, callbacks) {
      */
     update(preview, elements, screen, backgrounds) {
       lastPreview = preview;
+      shownGroups = screen?.groups ?? [];
       fillImageSelect(
         el.background,
         el.backgroundTexture,
@@ -803,6 +996,16 @@ export function createEditPanel(el, callbacks) {
         elements.filter((element) => element.kind === 'text' && element.section)
       );
       shownTexts = texts;
+      hiddenSections.clear();
+      for (const element of elements) {
+        const section =
+          element.kind === 'image'
+            ? element.editable?.section
+            : element.kind === 'text'
+              ? element.section
+              : null;
+        if (element.hidden && section) hiddenSections.add(section);
+      }
       buttonMap.clear();
       for (const element of elements) {
         if (element.kind === 'image' && element.editable) {
@@ -836,8 +1039,13 @@ export function createEditPanel(el, callbacks) {
       currentTab = chooseTab(currentTab, kind);
       tabs.select(currentTab);
       fillElementList(texts, buttons);
+      fillVisible();
       fillFields(texts.find((text) => text.section === selected) ?? null, preview);
-      fillButton(selected ? (buttonMap.get(selected) ?? null) : null, preview, backgrounds.button);
+      const shown = selected ? (buttonMap.get(selected) ?? null) : null;
+      const rating = shown?.kind === 'rating' ? shown : null;
+      // Image de la note : X, Y et taille passent par les champs du bloc « Taille / Position ».
+      fillButton(shown, preview, backgrounds.button);
+      fillRating(rating, preview, backgrounds.button);
       fillColors(preview.editableColors, Object.keys(preview.themeColors));
       fillFonts(preview.fontNames);
       showFullTexts();
@@ -845,7 +1053,7 @@ export function createEditPanel(el, callbacks) {
     /** Après un changement de langue : les listes seront retraduites au prochain `update`. */
     reset() {
       colorNames = '';
-      for (const select of [el.color, el.buttonColor, el.buttonDColor]) {
+      for (const select of [el.color, el.buttonColor, el.buttonDColor, el.slideColor]) {
         delete select.dataset.expanded;
       }
       el.colors.replaceChildren();

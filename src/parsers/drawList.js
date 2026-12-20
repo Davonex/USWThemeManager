@@ -7,6 +7,8 @@
  * @module parsers/drawList
  */
 
+import { themeWarning } from './themeWarning.js';
+
 /** Haut de la zone de dessin du dégradé d'un bouton fondu : USDX coupe 10 % (« hack »). */
 const FADE_TEXTURE_CUT = 0.9;
 
@@ -27,13 +29,23 @@ const FADE_TEXTURE_CUT = 0.9;
  * @property {{ spacing: number } | null} reflection
  * @property {EditableImage} [editable]  Image d'un bouton ou image fixe : réglages
  *   modifiables dans l'éditeur.
+ * @property {boolean} [nativeSize]  Dessinée à la taille de son fichier (1 pixel = 1 point
+ *   USDX) : `w` et `h` valent 0 et sont ignorés.
+ * @property {string} [strayFadeOf]  Image du dégradé d'un bouton sans effet de sélection
+ *   (section du bouton), que le jeu dessine quand même en haut à gauche : voir
+ *   `strayFadePrimitive`.
  */
 
 /**
- * Bouton ou image fixe tel qu'écrit dans le thème (éditeur : groupe « Image »). Pour une image
- * fixe, les réglages propres aux boutons valent 0 / vide.
+ * Bouton, image fixe ou liste de choix tel qu'écrit dans le thème (éditeur : groupe « Image »).
+ * Pour une image fixe, les réglages propres aux boutons valent 0 / vide. Pour une liste de
+ * choix (`selectSlide`), l'image est le fond de la zone des choix : texture `TexSBG`, type
+ * `TypeSBG`, couleurs `SBGColor` / `SBGDColor`, largeur `SBGW` ; X et Y sont ceux de la liste.
  * @typedef {object} EditableImage
- * @property {'button' | 'static'} kind
+ * @property {'button' | 'static' | 'selectSlide' | 'rating' | 'avatar' | 'volumeBar'} kind  « rating » : image
+ *   de la note (écran Score) : son image Rating_<n> du skin, X, Y et sa taille ; « avatar » :
+ *   avatar du joueur (écran Score), image fournie par le jeu : X, Y, W, H et Alpha seulement ;
+ *   « volumeBar » : barre de volume du popup Aide, X, Y, W, H seulement.
  * @property {string} section
  * @property {number} x
  * @property {number} y
@@ -49,7 +61,12 @@ const FADE_TEXTURE_CUT = 0.9;
  * @property {boolean} reflection
  * @property {number} reflectionSpacing
  * @property {number} alpha
- * @property {{ section: string, textId: string }[]} texts  Textes du bouton (sections).
+ * @property {{ section: string, textId: string, enabled: boolean }[]} texts  Textes du bouton
+ *   (sections) ; `enabled` false : section désactivée (`Enabled = 0`), non dessinée.
+ * @property {{ size: number, colorName: string } | null} optionText  Liste de choix : taille
+ *   des textes (`TextSize`) et couleur du choix affiché (`STColor`). La police n'est pas
+ *   réglable : le jeu écrit toujours en police 0, style normal (TSelectSlide). null ailleurs.
+ * @property {number} [parent]  Bouton : groupe de boutons (`Parent`, 0 = aucun).
  */
 
 /**
@@ -72,6 +89,8 @@ const FADE_TEXTURE_CUT = 0.9;
  * @property {Rgb01} color
  * @property {number} alpha
  * @property {{ spacing: number } | null} reflection
+ * @property {Record<string, Record<string, string>>} [create]  Texte ajouté par le jeu (pas
+ *   encore dans le thème) : modifications qui l'y écrivent (voir ThemeText.create).
  */
 
 /**
@@ -102,9 +121,20 @@ const FADE_TEXTURE_CUT = 0.9;
  */
 
 /**
+ * Tableau du popup Aide (TScreenPopupHelp) : mis en page par le navigateur, qui mesure les
+ * textes pour les retours à la ligne.
+ * @typedef {object} HelpPrimitive
+ * @property {'help'} kind
+ * @property {string} title  « Aide: Main Menu » (MSG_HELP_TITLE traduit, titre de l'aide).
+ * @property {import('./helpFile.js').HelpEntry} entry
+ */
+
+/**
  * Élément dessiné. `under` : élément de l'écran situé sous une fenêtre (menu principal sous
  * « Quitter ») ; l'interface peut le masquer.
- * @typedef {(ImagePrimitive | TextPrimitive | RectPrimitive | LyricPrimitive) & { under?: boolean }} Primitive
+ * `hidden` : élément masqué (`Enabled = 0`, `Visible = 0`), dessiné seulement si l'éditeur
+ * montre les éléments masqués (parsers/hiddenElements.js).
+ * @typedef {(ImagePrimitive | TextPrimitive | RectPrimitive | LyricPrimitive | HelpPrimitive) & { under?: boolean, hidden?: boolean }} Primitive
  */
 
 /**
@@ -157,6 +187,7 @@ export function staticPrimitives(element, overrides = {}) {
               reflectionSpacing: element.reflectionSpacing,
               alpha: element.alpha,
               texts: [],
+              optionText: null,
             },
           }
         : {}),
@@ -192,6 +223,37 @@ export function textPrimitives(element, offset = {}) {
       color: element.color,
       alpha: 1,
       reflection: element.reflection ? { spacing: element.reflectionSpacing } : null,
+      ...(element.create ? { create: element.create } : {}),
+    },
+  ];
+}
+
+/**
+ * Zone cliquable d'un élément modifiable sans image (bouton sans `Tex`, liste sans `TexSBG`) :
+ * rien n'est dessiné (texture vide), mais l'éditeur peut le sélectionner et le déplacer.
+ * @param {number} x
+ * @param {number} y
+ * @param {number} w
+ * @param {number} h
+ * @param {EditableImage} editable
+ * @returns {ImagePrimitive[]}
+ */
+function hitZone(x, y, w, h, editable) {
+  if (w <= 0 || h <= 0) return [];
+  return [
+    {
+      kind: 'image',
+      texture: '',
+      type: 'plain',
+      x,
+      y,
+      w,
+      h,
+      color: [1, 1, 1],
+      alpha: 0,
+      crop: [0, 0, 1, 1],
+      reflection: null,
+      editable,
     },
   ];
 }
@@ -214,6 +276,56 @@ function fadeLayout(button, progress) {
     3: { main: [x, y], fade: [x + extraW, y, extraW, h], crop: [1 - FADE_TEXTURE_CUT, 0, 1, 1] },
   };
   return layouts[button.fadeTexturePosition] ?? layouts[0];
+}
+
+/**
+ * Image du dégradé d'un bouton **sans** effet de sélection (`Fade = 0`) mais dont la chaîne
+ * `Inherits` donne un `FadeTex` (ex. un groupe qui hérite de MainButtonSolo, lui-même de
+ * DefaultFadeButton). UMenu.AddButton charge cette image dès que FadeTex est donné, et
+ * TButton.Draw la dessine toujours ; mais seule la partie « bouton fondu » de TButton.Draw lui
+ * donne une position et une taille. Elle reste donc à celles de son chargement : (0, 0), à la
+ * taille du fichier, sans couleur (blanc) — ou colorisée de `Color` pour le type Colorized
+ * (texture colorisée au chargement).
+ * @param {import('./menuElements.js').ThemeButton} button
+ * @returns {ImagePrimitive | null}
+ */
+function strayFadePrimitive(button) {
+  if (button.fade || button.fadeTexture === '') return null;
+  return {
+    kind: 'image',
+    texture: button.fadeTexture,
+    type: button.type,
+    x: 0,
+    y: 0,
+    w: 0,
+    h: 0,
+    nativeSize: true,
+    color: button.type === 'colorized' ? button.color : [1, 1, 1],
+    alpha: 1,
+    crop: [0, 0, 1, 1],
+    reflection: null,
+    strayFadeOf: button.section,
+  };
+}
+
+/**
+ * Avertissements pour les images de dégradé que le jeu dessine en haut à gauche (voir
+ * `strayFadePrimitive`), un par bouton.
+ * @param {Primitive[]} primitives
+ * @returns {import('./themeWarning.js').ThemeWarning[]}
+ */
+export function strayFadeWarnings(primitives) {
+  return primitives.flatMap((primitive) =>
+    primitive.kind === 'image' && primitive.strayFadeOf
+      ? [
+          themeWarning(
+            'STRAY_FADE_TEXTURE',
+            `[${primitive.strayFadeOf}] Fade = 0 but FadeTex = ${primitive.texture}: drawn at 0, 0`,
+            { section: primitive.strayFadeOf, texture: primitive.texture },
+          ),
+        ]
+      : [],
+  );
 }
 
 /**
@@ -240,9 +352,14 @@ function buttonInfo(button) {
     reflection: false,
     reflectionSpacing: 0,
     alpha: 1,
-    texts: button.texts.flatMap((text) =>
-      text.section ? [{ section: text.section, textId: text.textId ?? '' }] : [],
-    ),
+    texts: [
+      ...button.texts.flatMap((text) =>
+        text.section ? [{ section: text.section, textId: text.textId ?? '', enabled: true }] : [],
+      ),
+      ...(button.hiddenTexts ?? []).map((section) => ({ section, textId: '', enabled: false })),
+    ],
+    optionText: null,
+    parent: button.parent,
   };
 }
 
@@ -251,10 +368,13 @@ function buttonInfo(button) {
  * (`parent` ≠ 0), ne dessine rien — comme au lancement de l'écran.
  * @param {import('./menuElements.js').ThemeButton} button
  * @param {boolean} isSelected
+ * @param {boolean} [isGroupOpen]  Le groupe du bouton (`parent`) est ouvert : le jeu rend
+ *   visibles tous ses boutons, même ceux qui ont `Visible = 0` (TButtonCollection.SetSelect).
  * @returns {Primitive[]}
  */
-export function buttonPrimitives(button, isSelected) {
-  if (!button.visible || button.parent !== 0) return [];
+export function buttonPrimitives(button, isSelected, isGroupOpen = false) {
+  const isShown = button.parent === 0 ? button.visible : isGroupOpen;
+  if (!isShown) return [];
   const progress = isSelected ? 1 : 0;
   const color = isSelected
     ? scaleColor(button.color, button.int)
@@ -312,11 +432,16 @@ export function buttonPrimitives(button, isSelected) {
       reflection: button.reflection ? { spacing } : null,
       ...(button.section ? { editable: buttonInfo(button) } : {}),
     });
+  } else if (button.section && !fadeImage) {
+    primitives.push(...hitZone(mainX, mainY, mainW, mainH, buttonInfo(button)));
   }
   // Le dégradé fait partie du bouton : un clic dessus sélectionne aussi le bouton.
   if (fadeImage) {
     primitives.push(button.section ? { ...fadeImage, editable: buttonInfo(button) } : fadeImage);
   }
+  // Dégradé d'un bouton sans effet de sélection : dessiné au même moment, mais en (0, 0).
+  const strayFade = strayFadePrimitive(button);
+  if (strayFade) primitives.push(strayFade);
 
   // Textes : relatifs au bouton, décalés vers le bas/la droite quand il grandit (FadeText).
   const move = button.fadeText
@@ -325,5 +450,146 @@ export function buttonPrimitives(button, isSelected) {
   for (const text of button.texts) {
     primitives.push(...textPrimitives(text, { dx: button.x + move.dx, dy: button.y + move.dy }));
   }
+  return primitives;
+}
+
+/** Taille des flèches d'une liste de choix quand le thème ne la donne pas (image d'USDX). */
+const DEFAULT_ARROW = Object.freeze({ w: 20, h: 40 });
+
+/**
+ * Liste de choix (TSelectSlide.Draw) avec un seul choix affiché (cas des popups) : image de
+ * gauche, fond de la zone des choix, flèches, libellé, puis le choix centré dans la zone.
+ * Positions de SetX / SetY / GenLines ; le choix affiché prend STColor (DoSelection), les
+ * autres parties Color ou DColor selon que la liste est sélectionnée.
+ * @param {import('./menuElements.js').ThemeSelectSlide} slide
+ * @param {{ isSelected: boolean, option: string, hasPrevious: boolean, hasNext: boolean }} state
+ * @returns {Primitive[]}
+ */
+export function selectSlidePrimitives(slide, { isSelected, option, hasPrevious, hasNext }) {
+  /** @param {import('./menuElements.js').ColorPair} pair @returns {Rgb01} */
+  const colorOf = (pair) =>
+    isSelected ? scaleColor(pair.color, pair.int) : scaleColor(pair.dColor, pair.dInt);
+  const zoneX = slide.x + slide.w + slide.skipX;
+  /**
+   * @param {string} texture
+   * @param {import('./menuElements.js').TextureType} type
+   * @param {number} x
+   * @param {number} w
+   * @param {Rgb01} color
+   * @returns {ImagePrimitive[]}
+   */
+  const image = (texture, type, x, w, color) =>
+    texture !== '' && w > 0 && slide.h > 0
+      ? [
+          {
+            kind: 'image',
+            texture,
+            type,
+            x,
+            y: slide.y,
+            w,
+            h: slide.h,
+            color,
+            alpha: 1,
+            crop: [0, 0, 1, 1],
+            reflection: null,
+          },
+        ]
+      : [];
+  // La zone des choix (et ses flèches) sélectionne la liste dans l'éditeur.
+  /** @type {EditableImage} */
+  const editable = {
+    kind: 'selectSlide',
+    section: slide.section,
+    x: slide.x,
+    y: slide.y,
+    texture: slide.textureSBG,
+    type: slide.typeSBG,
+    colorName: slide.sbgColorName,
+    dColorName: slide.sbgDColorName,
+    w: slide.sbgW,
+    h: slide.h,
+    selectW: 0,
+    selectH: 0,
+    fade: false,
+    reflection: false,
+    reflectionSpacing: 0,
+    alpha: 1,
+    texts: [],
+    optionText: { size: slide.textSize, colorName: slide.stColorName },
+  };
+  /** @type {Primitive[]} */
+  const primitives = [
+    ...image(slide.texture, slide.type, slide.x, slide.w, colorOf(slide.colors.main)),
+    ...(slide.textureSBG === ''
+      ? hitZone(zoneX, slide.y, slide.sbgW, slide.h, editable)
+      : image(slide.textureSBG, slide.typeSBG, zoneX, slide.sbgW, colorOf(slide.colors.sbg)).map(
+          (primitive) => ({ ...primitive, editable }),
+        )),
+  ];
+  const isEditable = primitives.some(
+    (primitive) => primitive.kind === 'image' && primitive.editable,
+  );
+  if (slide.showArrows) {
+    const w = slide.arrowW || DEFAULT_ARROW.w;
+    const h = slide.arrowH || DEFAULT_ARROW.h;
+    // Flèche transparente (alpha 0) quand il n'y a pas de choix de ce côté.
+    for (const [texture, x, isShown] of /** @type {const} */ ([
+      ['Select_ArrowLeft', zoneX, hasPrevious],
+      ['Select_ArrowRight', zoneX + slide.sbgW - w, hasNext],
+    ])) {
+      if (!isShown) continue;
+      primitives.push({
+        kind: 'image',
+        texture,
+        type: 'transparent',
+        x,
+        y: slide.y + (slide.h - h) / 2,
+        w,
+        h,
+        color: [1, 1, 1],
+        alpha: 1,
+        crop: [0, 0, 1, 1],
+        reflection: null,
+        ...(isEditable ? { editable } : {}),
+      });
+    }
+  }
+  /**
+   * @param {string} text
+   * @param {number} x
+   * @param {number} align
+   * @param {Rgb01} color
+   * @returns {TextPrimitive[]}
+   */
+  const text = (text, x, align, color) =>
+    text === ''
+      ? []
+      : [
+          {
+            kind: 'text',
+            section: null,
+            colorName: '',
+            text,
+            x,
+            y: slide.y + (slide.h - slide.textSize) / 2,
+            size: slide.textSize,
+            font: 0,
+            style: 0,
+            align,
+            color,
+            alpha: 1,
+            reflection: null,
+          },
+        ];
+  primitives.push(
+    ...text(slide.caption, slide.x + 20, 0, colorOf(slide.colors.caption)),
+    ...text(
+      option,
+      zoneX + slide.sbgW / 2,
+      1,
+      scaleColor(slide.colors.option.color, slide.colors.option.int),
+    ),
+  );
   return primitives;
 }

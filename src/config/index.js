@@ -38,6 +38,9 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
  * @property {string | null} fontsDir  Dossier du fonts.ini utilisé, comme le jeu : FONTS_DIR,
  *   sinon %APPDATA%\ultrastardx\fonts s'il contient un fonts.ini, sinon USDX_DIR\fonts.
  * @property {boolean} fontsWritable  Import de polices possible : dossier hors du jeu.
+ * @property {string | null} gameThemesDir  Dossier des thèmes lu par le jeu installé, où
+ *   « Tester dans le jeu » copie un thème : GAME_THEMES_DIR, sinon
+ *   %APPDATA%\ultrastardx\themes. null : jamais dans USDX_DIR ni THEMES_DIR.
  * @property {string | null} languagesDir  USDX_DIR\languages
  * @property {readonly string[]} allowedHosts  Noms d'hôte supplémentaires autorisés (en-tête Host).
  */
@@ -86,6 +89,28 @@ const isInside = (dir, parent) => {
   const relative = path.relative(parent.toLowerCase(), dir.toLowerCase());
   return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
 };
+
+/**
+ * Dossier des thèmes du jeu installé (UPlatformWindows.GetModifiableAssetPaths : APPDATA
+ * d'abord). Interdit dans le jeu (lecture seule) et dans le dossier de travail ou autour
+ * (ce serait copier un thème sur lui-même) : erreur si GAME_THEMES_DIR l'impose, sinon null.
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string | null} usdxDir
+ * @param {string | null} themesDir
+ * @returns {string | null}
+ */
+function findGameThemesDir(env, usdxDir, themesDir) {
+  const explicit = optionalDir(env.GAME_THEMES_DIR);
+  const appData = optionalDir(env.APPDATA);
+  const dir = explicit ?? (appData ? path.join(appData, 'ultrastardx', 'themes') : null);
+  if (!dir) return null;
+  const conflict =
+    (usdxDir && isInside(dir, usdxDir) && 'USDX_DIR') ||
+    (themesDir && (isInside(dir, themesDir) || isInside(themesDir, dir)) && 'THEMES_DIR');
+  if (!conflict) return dir;
+  if (explicit) throw new Error(`GAME_THEMES_DIR must not be inside or around ${conflict}: ${dir}`);
+  return null;
+}
 
 /**
  * Dossiers de thèmes dans l'ordre de recherche, sans doublon (Windows : casse ignorée).
@@ -148,6 +173,7 @@ export function loadConfig(env = process.env) {
     fontsDir,
     // Le dossier du jeu reste en lecture seule : import seulement ailleurs (%APPDATA%…).
     fontsWritable: fontsDir !== null && !(usdxDir && isInside(fontsDir, usdxDir)),
+    gameThemesDir: findGameThemesDir(env, usdxDir, themesDir),
     languagesDir: inUsdx('languages'),
     allowedHosts: Object.freeze(
       (env.ALLOWED_HOSTS ?? '')

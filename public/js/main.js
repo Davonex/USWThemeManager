@@ -5,6 +5,7 @@
  */
 import {
   ApiError,
+  copyThemeToGame,
   getBackgrounds,
   getEditedPreview,
   getFontChange,
@@ -16,22 +17,37 @@ import {
   importBackground,
   importButtonImage,
   importFont,
+  importIcon,
   saveTheme,
   saveThemeAs,
 } from './api.js';
-import { initAboutDialog, initLanguageItems } from './appMenu.js';
+import { initAboutDialog, initLanguageItems, initTextSizeItems } from './appMenu.js';
 import {
   backgroundPrefix,
   buttonImagePrefix,
   MAX_BACKGROUND_BYTES,
   suggestBackgroundName,
+  suggestElementImageName,
 } from './backgroundName.js';
 import { createColorPanel } from './colorPanel.js';
 import { createEditPanel } from './editPanel.js';
-import { createEditSession, hitAt, SCREEN_SELECTION, sectionBox } from './editState.js';
+import {
+  arrowStep,
+  createEditSession,
+  hitAt,
+  mainButtonEntries,
+  ownTexture,
+  raiseHits,
+  SCREEN_SELECTION,
+  sectionBox,
+  themeKey,
+} from './editState.js';
 import { setGameFonts } from './fontRegistry.js';
 import { snapDrag } from './grid.js';
 import { initI18n, onLanguageChange, t } from './i18n.js';
+import { createIconPanel } from './iconPanel.js';
+import { openImageCheck } from './imageCheck.js';
+import { describeUses } from './imageCheckText.js';
 import { clearImageCache, drawPreview, USDX_HEIGHT, USDX_WIDTH } from './previewCanvas.js';
 import { renderPalette, renderWarningCount, renderWarnings } from './previewInfo.js';
 import { initScreenTabs } from './screenTabs.js';
@@ -39,7 +55,10 @@ import {
   browserStorage,
   normalizeGridSettings,
   readGridSettings,
+  readTextSize,
+  TEXT_SIZES,
   writeGridSettings,
+  writeTextSize,
 } from './settings.js';
 import { createThemePanel } from './themePanel.js';
 import { createThemeSelectors } from './themeSelectors.js';
@@ -70,6 +89,7 @@ const editButtons = {
 const { Modal } = /** @type {any} */ (window).bootstrap;
 const saveAsDialog = Modal.getOrCreateInstance(byId('save-as-dialog'));
 const unsavedDialog = Modal.getOrCreateInstance(byId('unsaved-dialog'));
+const gameCopyDialog = Modal.getOrCreateInstance(byId('game-copy-dialog'));
 const saveAsName = /** @type {HTMLInputElement} */ (byId('save-as-name'));
 
 /** @type {import('./api.js').ThemePreview | null} */
@@ -98,14 +118,58 @@ const colorPanel = createColorPanel({
   onNameError: (input, errorBox, error) => showNameError(input, errorBox, error),
   onMessage: (text) => flashStatus(text),
 });
+// Panneau Thème → Icônes : icônes partagées du skin (une ligne du skin pour tous les écrans).
+const iconPanel = createIconPanel(byId('icon-panel'), {
+  context: () =>
+    preview
+      ? {
+          theme: preview.theme,
+          skin: preview.skin,
+          edits: session.edits(),
+          skinEdits: session.skinEdits(),
+          isWritable: preview.isWritable ?? false,
+          images: backgrounds.icon,
+        }
+      : null,
+  choose(texture, file) {
+    session.setBackground(texture, file);
+    updateEditButtons();
+    schedulePreview();
+    iconPanel.refresh();
+  },
+  revert(sections, texture) {
+    // `Tex = <icône>` dans la section : même image que par héritage, et elle suit de
+    // nouveau les changements de l'icône.
+    for (const section of sections) session.set(section, 'Tex', texture);
+    updateEditButtons();
+    schedulePreview();
+    iconPanel.refresh();
+  },
+  importFile: (texture, file) => importIconFile(texture, file),
+  showError: (error) => showError(error),
+});
 /** Réglages de la grille (Paramètres → Grille), mémorisés dans le navigateur. */
 const storage = browserStorage();
 let gridSettings = readGridSettings(storage);
 /** Fonds proposés pour le skin affiché, et la clé « thème|skin » correspondante. */
-/** @type {{ screen: import('./api.js').BackgroundChoice[], popup: import('./api.js').BackgroundChoice[], button: import('./api.js').BackgroundChoice[] }} */
-let backgrounds = { screen: [], popup: [], button: [] };
+/** @type {{ screen: import('./api.js').BackgroundChoice[], popup: import('./api.js').BackgroundChoice[], button: import('./api.js').BackgroundChoice[], icon: import('./api.js').BackgroundChoice[] }} */
+let backgrounds = { screen: [], popup: [], button: [], icon: [] };
 /** Écran « Quitter » : menu principal visible sous la fenêtre (sinon la fenêtre seule). */
 let showUnder = false;
+/**
+ * Écran « Score » : note montrée (0 à 7). Gardée d'un thème à l'autre, jamais écrite dans le
+ * thème. 5 = DEFAULT_RATING de src/parsers/screens/scoreScreen.js (« Chanteur vedette »).
+ */
+let scoreRating = 5;
+/** Écran « Score » : nombre de joueurs montré (1, 2, 3, 4 ou 6), choix d'aperçu comme la note. */
+let scorePlayers = 1;
+/**
+ * Menu principal : bouton montré sélectionné (rang dans l'écran, 0 : Chanter, comme à
+ * l'ouverture) ; un bouton d'un groupe ouvre ce groupe. Choix d'aperçu, jamais écrit.
+ */
+let mainButton = 0;
+/** Éléments masqués dessinés (estompés) dans l'aperçu. */
+let showHidden = false;
 let backgroundsKey = '';
 
 // ---------- Aperçu ----------
@@ -113,16 +177,91 @@ let backgroundsKey = '';
 /** Redessine l'écran actif avec l'aperçu courant, et décrit l'image pour les lecteurs d'écran. */
 /**
  * Écran à dessiner. « Quitter » sans le menu dessous : la fenêtre seule, sur fond noir.
+ * Éléments masqués seulement avec « Montrer les éléments masqués » (ou `keepHidden`).
  * @param {import('./api.js').ScreenPreview | null} screen
+ * @param {boolean} [keepHidden]  Garder les éléments masqués (liste Élément du panneau).
  * @returns {import('./api.js').ScreenPreview | null}
  */
-function visiblePart(screen) {
-  if (!screen || showUnder || !screen.elements?.some((element) => element.under)) return screen;
+function visiblePart(screen, keepHidden = showHidden) {
+  if (!screen?.elements) return screen;
+  const hideUnder = !showUnder && screen.elements.some((element) => element.under);
+  const hideHidden = !keepHidden && screen.elements.some((element) => element.hidden);
+  if (!hideUnder && !hideHidden) return screen;
   return {
     ...screen,
-    url: null,
-    elements: screen.elements.filter((element) => !element.under),
+    url: hideUnder ? null : screen.url,
+    elements: screen.elements.filter(
+      (element) => !(hideUnder && element.under) && !(hideHidden && element.hidden),
+    ),
   };
+}
+
+/**
+ * Montrer les éléments masqués (Enabled = 0, Visible = 0) : dessinés estompés, en pointillés,
+ * et cliquables. Choix d'affichage, jamais écrit.
+ * @param {boolean} value
+ */
+function setShowHidden(value) {
+  showHidden = value;
+  /** @type {HTMLInputElement} */ (byId('show-hidden')).checked = value;
+}
+
+/** Écrans qui montrent la liste « Joueurs » (choix d'aperçu). */
+const PLAYER_COUNT_SCREENS = new Set(['score', 'name']);
+
+/**
+ * Listes « Note » (écran Score, masquée ailleurs : les 8 notes dans la langue du jeu) et
+ * « Joueurs » (écrans Score et Noms des joueurs).
+ * @param {string[]} labels  Vide : liste « Note » masquée.
+ * @param {boolean} showPlayers  Liste « Joueurs » affichée.
+ */
+function fillScoreRatings(labels, showPlayers) {
+  const select = selectById('score-rating');
+  byId('score-rating-field').hidden = labels.length === 0 && !showPlayers;
+  byId('score-rating-part').hidden = labels.length === 0;
+  const signature = labels.join('\n');
+  if (select.dataset.signature !== signature) {
+    select.dataset.signature = signature;
+    select.replaceChildren(
+      ...labels.map((label, index) => new Option(`${index} · ${label}`, String(index))),
+    );
+  }
+  select.value = String(scoreRating);
+  selectById('score-players').value = String(scorePlayers);
+}
+
+/**
+ * Liste « Bouton sélectionné » du menu principal (masquée ailleurs). Les boutons d'un groupe
+ * sont réunis sous son nom ; un bouton que le jeu ne peut pas sélectionner (caché) est grisé,
+ * et le choix revient à Chanter s'il l'était.
+ * @param {import('./api.js').ScreenPreview | null | undefined} screen  Menu principal, sinon
+ *   undefined.
+ */
+function fillMainButtons(screen) {
+  const buttons = screen?.buttons ?? [];
+  byId('main-button-field').hidden = buttons.length === 0;
+  if (!buttons.some((button) => button.index === mainButton && button.selectable)) mainButton = 0;
+  /** @param {import('./api.js').MainButtonChoice} button */
+  const option = (button) => {
+    const label = button.selectable
+      ? button.label
+      : t('screens.mainButtonHidden', { label: button.label });
+    const item = new Option(button.index === 0 ? t('screens.mainButtonFirst', { label }) : label);
+    item.value = String(button.index);
+    item.disabled = !button.selectable;
+    return item;
+  };
+  const select = selectById('main-button');
+  select.replaceChildren(
+    ...mainButtonEntries(buttons, screen?.groups ?? []).map((entry) => {
+      if (entry.kind === 'button') return option(entry.button);
+      const group = document.createElement('optgroup');
+      group.label = entry.group.label;
+      group.append(...entry.buttons.map(option));
+      return group;
+    }),
+  );
+  select.value = String(mainButton);
 }
 
 function renderScreen() {
@@ -132,21 +271,36 @@ function renderScreen() {
   const screen = visiblePart(fullScreen);
   // Fenêtre par-dessus un écran (« Quitter », « Recherche ») : case « écran dessous ».
   byId('show-under-field').hidden = !fullScreen?.elements?.some((element) => element.under);
-  byId('status-screen').textContent = t(`screens.${screenId}`);
+  // Écran sans élément masqué : case inutile, cachée (mais l'état est gardé).
+  byId('show-hidden-field').hidden = !fullScreen?.elements?.some((element) => element.hidden);
+  fillScoreRatings(
+    screenId === 'score' ? (preview?.scoreRatings ?? []) : [],
+    PLAYER_COUNT_SCREENS.has(screenId),
+  );
+  fillMainButtons(screenId === 'main' ? fullScreen : undefined);
+  byId('status-screen').textContent = screenTitle(screenId);
   const message = preview ? t('preview.noBackground') : t('preview.noTheme');
   canvas.setAttribute(
     'aria-label',
     preview
       ? t('preview.canvasDescription', {
-          screen: t(`screens.${screenId}`),
+          screen: screenTitle(screenId),
           theme: preview.theme,
           skin: preview.skin,
           color: t(`colors.${preview.color}`),
         })
       : t('preview.canvasLabel'),
   );
-  renderTypography(byId('edit-typography'), screen?.elements ?? null, preview?.fontNames ?? []);
-  if (preview) panel.update(preview, screen?.elements ?? [], screen, backgrounds);
+  // Polices de cet écran : celles des textes affichés dans le jeu (pas des masqués).
+  renderTypography(
+    byId('edit-typography'),
+    screen?.elements?.filter((element) => !element.hidden) ?? null,
+    preview?.fontNames ?? [],
+  );
+  // Le panneau connaît aussi les éléments masqués : liste Élément, case « Visible ».
+  if (preview) {
+    panel.update(preview, visiblePart(fullScreen, true)?.elements ?? [], screen, backgrounds);
+  }
   updateBackgroundImport(fullScreen);
   updateButtonImageImport();
   shown = { screen, message };
@@ -163,10 +317,41 @@ function drawCurrent() {
   drawPreview(canvas, shown.screen, shown.message)
     .then((boxes) => {
       if (!boxes) return;
-      hits = boxes;
+      // Image de la note : cliquable même sous le cadre dessiné par-dessus.
+      const ratings = new Set(
+        (shown?.screen?.elements ?? []).flatMap((element) =>
+          element.kind === 'image' && element.editable?.kind === 'rating'
+            ? [element.editable.section]
+            : [],
+        ),
+      );
+      hits = raiseHits(boxes, ratings);
       showSelection();
+      // Déplacement au clavier : écrit et redessiné, la prochaine flèche repart de la nouvelle
+      // position ; encore en attente, son cadre reste à la position visée.
+      if (nudge?.timer) placeNudgeBox(nudge);
+      else nudge = null;
     })
     .catch(console.error);
+}
+
+/**
+ * Textes ajoutés par le jeu (pas encore dans le thème), de tous les écrans de l'aperçu :
+ * section → modifications qui l'écrivent.
+ * @param {import('./api.js').ThemePreview} data
+ * @returns {Record<string, import('./api.js').ThemeEdits>}
+ */
+function creationsOf(data) {
+  /** @type {Record<string, import('./api.js').ThemeEdits>} */
+  const creations = {};
+  for (const screen of Object.values(data.screens)) {
+    for (const element of screen?.elements ?? []) {
+      if (element.kind === 'text' && element.section && element.create) {
+        creations[element.section] = element.create;
+      }
+    }
+  }
+  return creations;
 }
 
 /** @param {import('./themeSelectors.js').Selection} selection */
@@ -174,10 +359,21 @@ async function loadPreview({ theme, skin, color, lang }) {
   const id = ++requestId;
   try {
     const { data } = session.isDirty()
-      ? await getEditedPreview(theme, skin, color, lang, session.edits(), session.skinEdits())
-      : await getPreview(theme, skin, color, lang);
+      ? await getEditedPreview(
+          theme,
+          skin,
+          color,
+          lang,
+          session.edits(),
+          session.skinEdits(),
+          scoreRating,
+          scorePlayers,
+          mainButton,
+        )
+      : await getPreview(theme, skin, color, lang, scoreRating, scorePlayers, mainButton);
     if (id !== requestId) return;
     preview = data;
+    session.setCreations(creationsOf(data));
     await loadBackgrounds();
     if (id !== requestId) return;
     // Palette de la teinte (ColorDark…) seulement si le thème l'utilise ; les couleurs du
@@ -187,6 +383,8 @@ async function loadPreview({ theme, skin, color, lang }) {
     colorPanel.refresh();
     selectors.setColorUseful(data.usesSkinColor);
     showWarnings(data.warnings);
+    // Thème, skin, modifications enregistrées ou abandonnées : les icônes suivent.
+    if (iconPanel.isShown()) iconPanel.refresh();
   } catch (error) {
     if (id !== requestId) return;
     preview = null;
@@ -203,15 +401,16 @@ async function loadBackgrounds() {
   const key = `${preview.theme}|${preview.skin}`;
   if (key === backgroundsKey) return;
   try {
-    const [screen, popup, button] = await Promise.all([
+    const [screen, popup, button, icon] = await Promise.all([
       getBackgrounds(preview.theme, preview.skin, 'screen'),
       getBackgrounds(preview.theme, preview.skin, 'popup'),
       getBackgrounds(preview.theme, preview.skin, 'button'),
+      getBackgrounds(preview.theme, preview.skin, 'icon'),
     ]);
-    backgrounds = { screen: screen.data, popup: popup.data, button: button.data };
+    backgrounds = { screen: screen.data, popup: popup.data, button: button.data, icon: icon.data };
     backgroundsKey = key;
   } catch (error) {
-    backgrounds = { screen: [], popup: [], button: [] };
+    backgrounds = { screen: [], popup: [], button: [], icon: [] };
     showError(error);
   }
 }
@@ -235,6 +434,36 @@ function showWarnings(warnings) {
 function showError(error) {
   const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
   showWarnings([{ code, message: t(`errors.${code}`), params: {} }]);
+}
+
+/** Intertitre d'un groupe d'onglets → clé du titre composé de ses écrans. */
+const GROUP_TITLE_KEYS = Object.freeze({
+  'screens.songMenuGroup': 'screens.songMenuMode',
+  'screens.tournamentGroup': 'screens.tournamentMode',
+});
+
+/**
+ * Nom d'un écran pour la barre d'état et l'aperçu : un onglet d'un groupe (mode du menu de
+ * la chanson, écran du Tournoi) porte aussi le nom du groupe, lu sur l'intertitre qui le
+ * précède.
+ * @param {string} screenId
+ * @returns {string}
+ */
+function screenTitle(screenId) {
+  const name = t(`screens.${screenId}`);
+  const tab = document.getElementById(`tab-${screenId}`);
+  if (!tab?.classList.contains('screen-tab-sub')) return name;
+  let heading = tab.previousElementSibling;
+  while (heading && !heading.classList.contains('screen-list-heading')) {
+    heading = heading.previousElementSibling;
+  }
+  const key =
+    GROUP_TITLE_KEYS[
+      /** @type {keyof typeof GROUP_TITLE_KEYS} */ (
+        heading instanceof HTMLElement ? (heading.dataset.i18n ?? '') : ''
+      )
+    ];
+  return key ? t(key, { mode: name }) : name;
 }
 
 /** Polices du jeu (fonts.ini) : vraies polices dans l'aperçu, bouton d'import. */
@@ -329,17 +558,32 @@ function updateBackgroundImport(screen) {
   button.title = preview && !canWrite ? t('backgroundImport.readOnly') : '';
 }
 
-/** Bouton « Importer une image » du groupe Image (bouton ou image fixe sélectionné). */
+/**
+ * Note de l'import d'une image d'élément : bloc « Image de la note » ou bloc « Image ».
+ * @param {string} section
+ */
+function buttonImportNoteId(section) {
+  return panel.imageKind(section) === 'rating'
+    ? 'edit-rating-import-note'
+    : 'edit-button-image-import-note';
+}
+
+/**
+ * Boutons « Importer une image » des blocs Image et Image de la note (élément sélectionné).
+ */
 function updateButtonImageImport() {
-  const button = buttonById('edit-button-image-import');
   const canWrite = preview?.isWritable ?? false;
   // Note du dernier import : gardée tant que le même élément reste sélectionné.
   if (`${preview?.theme}|${preview?.skin}|${panel.selected()}` !== buttonImportNoteKey) {
     byId('edit-button-image-import-note').textContent = '';
+    byId('edit-rating-import-note').textContent = '';
     buttonImportNoteKey = '';
   }
-  button.disabled = !canWrite;
-  button.title = preview && !canWrite ? t('backgroundImport.readOnly') : '';
+  for (const id of ['edit-button-image-import', 'edit-rating-import']) {
+    const button = buttonById(id);
+    button.disabled = !canWrite;
+    button.title = preview && !canWrite ? t('backgroundImport.readOnly') : '';
+  }
 }
 
 /**
@@ -363,13 +607,29 @@ function openImageImport(section) {
   }
   backgroundImportFile.accept = isButton ? '.png' : '.png,.jpg,.jpeg';
   /** @type {HTMLFormElement} */ (byId('background-import-form')).reset();
+  // Image d'élément : nom tiré de l'élément (« [options]ButtonGameImg.png »), modifiable.
+  if (isButton) backgroundImportName.value = elementImageName(section);
   byId('background-import-error').textContent = '';
-  const note = isButton ? 'edit-button-image-import-note' : 'edit-background-import-note';
+  const note = isButton ? buttonImportNoteId(section) : 'edit-background-import-note';
   byId(note).textContent = '';
   if (isButton) buttonImportNoteKey = '';
   else importNoteKey = '';
   showBackgroundFinalName();
   backgroundImportDialog.show();
+}
+
+/**
+ * Nom proposé pour l'image d'un élément : sa texture (celle de la note, ou la texture propre
+ * créée pour lui) sans le préfixe de l'écran, suivie du skin si le thème en a plusieurs.
+ * @param {string} section
+ */
+function elementImageName(section) {
+  const kind = panel.imageKind(section) ?? 'button';
+  const texture =
+    kind === 'rating' ? (panel.editable(section)?.texture ?? '') : ownTexture(kind, section);
+  // Plusieurs skins dans le dossier du thème : nom du skin ajouté (pas de remplacement croisé).
+  const skin = preview && selectors.skinCount(preview.theme) > 1 ? preview.skin : '';
+  return suggestElementImageName(activeScreen(), texture, skin);
 }
 
 /** Nom final affiché : `[préfixe]nom.ext`, l'extension suivant le type du fichier choisi. */
@@ -471,13 +731,56 @@ async function submitButtonImage(section, name, data) {
   backgroundImportDialog.hide();
   backgroundsKey = '';
   await loadBackgrounds();
-  await setButtonImage(section, result.value);
+  // Fichier remplacé : même nom, nouveau contenu ; l'aperçu ne doit pas garder l'ancienne image.
+  if (result.replaced) clearImageCache();
+  await setButtonImage(section, panel.imageKind(section) ?? 'button', result.value);
   buttonImportNoteKey = `${preview.theme}|${preview.skin}|${section}`;
-  const message = result.reused ? 'buttonImageImport.reused' : 'buttonImageImport.done';
-  byId('edit-button-image-import-note').textContent = t(message, {
+  const message = result.replaced
+    ? 'buttonImageImport.replaced'
+    : result.reused
+      ? 'buttonImageImport.reused'
+      : 'buttonImageImport.done';
+  byId(buttonImportNoteId(section)).textContent = t(message, {
     file: result.value,
     section,
   });
+}
+
+/**
+ * Icône partagée : PNG copié dans le skin sous `[icon]<texture>.png` (nom du skin ajouté si
+ * le thème en a plusieurs), puis choisi pour cette icône.
+ * @param {string} texture
+ * @param {File} file
+ * @returns {Promise<string>}  Message affiché sous l'icône.
+ */
+async function importIconFile(texture, file) {
+  if (!preview) return '';
+  // Contrôlés aussi par le serveur : ici, pour éviter un envoi inutile.
+  if (file.size > MAX_BACKGROUND_BYTES) {
+    throw new ApiError('IMAGE_TOO_LARGE', 'Image is too large', 413);
+  }
+  if (file.type !== 'image/png') throw new ApiError('PNG_REQUIRED', 'Not a PNG image', 400);
+  const skin = selectors.skinCount(preview.theme) > 1 ? preview.skin : '';
+  const name = suggestElementImageName('', texture, skin);
+  const { data: result } = await importIcon(
+    preview.theme,
+    preview.skin,
+    name,
+    await readBase64(file),
+  );
+  backgroundsKey = '';
+  await loadBackgrounds();
+  // Fichier remplacé : même nom, nouveau contenu ; l'aperçu ne doit pas garder l'ancienne image.
+  if (result.replaced) clearImageCache();
+  session.setBackground(texture, result.value);
+  updateEditButtons();
+  schedulePreview();
+  const message = result.replaced
+    ? 'icons.replaced'
+    : result.reused
+      ? 'icons.reused'
+      : 'icons.imported';
+  return t(message, { file: result.value });
 }
 
 /** (Re)lit la liste des thèmes sur le serveur. */
@@ -534,7 +837,10 @@ function usdxPoint(event) {
 
 /** @param {string | null} section */
 function selectText(section) {
+  flushNudge();
   panel.select(section);
+  // Élément masqué choisi dans la liste : on le montre (estompé) pour le voir et le cliquer.
+  if (section && panel.isHidden(section)) setShowHidden(true);
   renderScreen();
 }
 
@@ -607,6 +913,18 @@ window.addEventListener('mouseup', () => {
     return;
   }
   skipClick = true;
+  commitMove(section, origin, dx, dy);
+});
+
+/**
+ * Écrit la nouvelle position d'un élément déplacé (souris ou clavier).
+ * @param {string} section
+ * @param {{ kind: 'image' | 'text', x: number, y: number }} origin  Position avant le geste.
+ * @param {number} dx
+ * @param {number} dy
+ * @returns {Promise<void>}
+ */
+async function commitMove(section, origin, dx, dy) {
   if (origin.kind === 'text') {
     // Texte : comme les champs X / Y du groupe « Position ».
     session.set(section, 'X', String(origin.x + dx));
@@ -614,9 +932,74 @@ window.addEventListener('mouseup', () => {
     updateEditButtons();
     schedulePreview();
   } else {
-    moveElement(section, origin.x + dx, origin.y + dy);
+    await moveElement(section, origin.x + dx, origin.y + dy);
   }
-});
+}
+
+/**
+ * Déplacement au clavier de l'élément sélectionné. Les flèches s'additionnent ; X et Y sont
+ * écrits `NUDGE_DELAY` ms après la dernière (pas une requête par touche maintenue). Le
+ * déplacement reste ouvert jusqu'au redessin de l'aperçu : une flèche appuyée entre-temps
+ * repart de la même origine (valeurs écrites absolues, jamais d'écart perdu).
+ * @type {{ section: string, origin: { kind: 'image' | 'text', x: number, y: number },
+ *   box: { x: number, y: number, w: number, h: number }, dx: number, dy: number,
+ *   timer: number } | null}
+ */
+let nudge = null;
+const NUDGE_DELAY = 400;
+
+/** @param {NonNullable<typeof nudge>} move */
+function placeNudgeBox(move) {
+  placeBox(selectionBox, { ...move.box, x: move.box.x + move.dx, y: move.box.y + move.dy });
+}
+
+/**
+ * @param {number} dx
+ * @param {number} dy
+ * @returns {boolean}  L'élément sélectionné peut se déplacer.
+ */
+function nudgeSelection(dx, dy) {
+  const section = panel.selected();
+  if (nudge && nudge.section !== section) flushNudge();
+  if (!nudge) {
+    const origin = section ? panel.position(section) : null;
+    const box = origin && section ? sectionBox(hits, section) : null;
+    if (!section || !origin || !box) return false;
+    nudge = { section, origin, box, dx: 0, dy: 0, timer: 0 };
+  }
+  const move = nudge;
+  move.dx += dx;
+  move.dy += dy;
+  placeNudgeBox(move);
+  clearTimeout(move.timer);
+  move.timer = window.setTimeout(() => {
+    move.timer = 0;
+    commitMove(move.section, move.origin, move.dx, move.dy);
+  }, NUDGE_DELAY);
+  return true;
+}
+
+/**
+ * Écrit tout de suite un déplacement au clavier en attente (changement de sélection,
+ * Enregistrer).
+ * @returns {Promise<void>}
+ */
+function flushNudge() {
+  const move = nudge;
+  if (!move?.timer) return Promise.resolve();
+  clearTimeout(move.timer);
+  move.timer = 0;
+  return commitMove(move.section, move.origin, move.dx, move.dy);
+}
+
+/**
+ * Les flèches déplacent l'élément seulement quand le focus n'est sur aucun contrôle (champ,
+ * liste, onglet, menu) : après un clic dans l'aperçu, le focus est sur la page.
+ * @param {EventTarget | null} target
+ */
+function isFreeFocus(target) {
+  return target === document.body || target === canvas;
+}
 
 canvas.addEventListener('click', (event) => {
   if (skipClick) {
@@ -663,6 +1046,12 @@ function updateEditButtons() {
   editButtons.saveAs.disabled = isSaving || !isDirty;
   // Thème du jeu : « Enregistrer » reste grisé, l'infobulle dit pourquoi.
   editButtons.save.title = preview && !canWrite ? t('edit.readOnly') : '';
+  // Tester dans le jeu : seulement un thème du dossier de travail (le jeu voit déjà les siens).
+  const gameCopy = buttonById('menu-game-copy');
+  gameCopy.disabled = isSaving || !canWrite;
+  gameCopy.title = preview && !canWrite ? t('gameCopy.readOnly') : '';
+  // Vérifier les images : tout thème affiché (porte sur sa version enregistrée).
+  buttonById('menu-image-check').disabled = !preview;
   if (isDirty) {
     clearTimeout(statusTimer);
     setStatus(t('edit.unsaved'), true);
@@ -726,6 +1115,17 @@ async function confirmLeave() {
 }
 
 /**
+ * Avant de changer d'écran. Des choix du skin seuls (icônes, fonds, images de note) valent
+ * pour tous les écrans et l'aperçu les contient déjà : ils sont gardés sans question, pour
+ * voir une icône changée sur les autres écrans. Une modification du thème pose la question.
+ * @returns {Promise<boolean>}
+ */
+async function confirmScreenChange() {
+  await colorPanel.settle();
+  return session.hasThemeEdits() ? confirmLeave() : true;
+}
+
+/**
  * @param {string} text
  * @param {boolean} isDirty
  */
@@ -771,6 +1171,24 @@ function addPinnedEdit(section, key, value) {
 }
 
 /**
+ * Masquer ou réafficher un élément. Bouton : `Visible` pour lui seul (ceux qui en héritent
+ * restent visibles) ; image fixe ou texte : `Enabled` (non hérité). Rien n'est supprimé.
+ * @param {string} section
+ * @param {'Visible' | 'Enabled'} key
+ * @param {boolean} visible
+ */
+async function setElementVisible(section, key, visible) {
+  const value = visible ? '1' : '0';
+  if (key === 'Visible') {
+    await setButtonValue(section, key, value);
+    return;
+  }
+  session.set(section, key, value);
+  updateEditButtons();
+  schedulePreview();
+}
+
+/**
  * Réglage d'un bouton (affichage, couleurs, tailles, effet) : ce bouton seulement.
  * @param {string} section
  * @param {string} key
@@ -784,6 +1202,20 @@ async function setButtonValue(section, key, value) {
   } catch (error) {
     showError(error);
   }
+}
+
+/**
+ * Groupe d'un bouton du menu principal (ce bouton seulement). Rattaché à un groupe, il n'est
+ * visible que groupe ouvert : l'aperçu le montre sélectionné, son groupe ouvert.
+ * @param {string} section
+ * @param {number} parent  0 : hors de tout groupe.
+ */
+function setButtonGroup(section, parent) {
+  const button = preview?.screens.main?.buttons?.find(
+    (entry) => entry.section.toLowerCase() === section.toLowerCase(),
+  );
+  if (parent !== 0 && button) mainButton = button.index;
+  return setButtonValue(section, 'Parent', String(parent));
 }
 
 /**
@@ -804,15 +1236,26 @@ async function moveElement(section, x, y) {
 }
 
 /**
- * Image d'un bouton : texture propre au bouton (« OptionsButtonGameImg ») dans le thème, et
- * son fichier dans le skin. Les boutons qui héritaient de son image gardent la leur.
+ * Image d'un bouton, d'une image fixe ou d'une liste de choix : texture propre à l'élément
+ * (« OptionsButtonGameImg ») dans le thème, et son fichier dans le skin. Les éléments qui
+ * héritaient de son image gardent la leur.
  * @param {string} section
+ * @param {import('./editState.js').ImageKind} kind
  * @param {string} file
  */
-async function setButtonImage(section, file) {
-  const texture = `${section}Img`;
+async function setButtonImage(section, kind, file) {
+  // Image de la note : seule sa texture du skin (Rating_<n>) change, rien dans le thème.
+  if (kind === 'rating') {
+    const texture = panel.editable(section)?.texture;
+    if (!texture) return;
+    session.setBackground(texture, file);
+    updateEditButtons();
+    schedulePreview();
+    return;
+  }
+  const texture = ownTexture(kind, section);
   try {
-    await addPinnedEdit(section, 'Tex', texture);
+    await addPinnedEdit(section, themeKey(kind, 'Tex'), texture);
     session.setBackground(texture, file);
     updateEditButtons();
     schedulePreview();
@@ -822,12 +1265,17 @@ async function setButtonImage(section, file) {
 }
 
 /**
- * Textes d'un bouton masqués (`Text` vide) ou réaffichés.
- * @param {{ section: string, value: string }[]} texts
+ * Textes d'un bouton masqués ou réaffichés (`Text`, `Enabled` : voir buttonTextEdits).
+ * @param {{ section: string, key: 'Text' | 'Enabled', value: string }[]} texts
  */
 async function setButtonTexts(texts) {
   try {
-    for (const { section, value } of texts) await addPinnedEdit(section, 'Text', value);
+    // `Text` pour ce texte seulement (ceux qui en héritent la gardent) ; `Enabled` n'est pas
+    // hérité.
+    for (const { section, key, value } of texts) {
+      if (key === 'Text') await addPinnedEdit(section, key, value);
+      else session.set(section, key, value);
+    }
     updateEditButtons();
     schedulePreview();
   } catch (error) {
@@ -903,6 +1351,115 @@ async function save() {
   }
 }
 
+// ---------- Tester dans le jeu ----------
+
+/**
+ * Fenêtre « Tester dans le jeu » : question (remplacer ?) ou compte rendu.
+ * @param {'confirm' | 'result'} mode
+ */
+function showGameCopyMode(mode) {
+  byId('game-copy-confirm').hidden = mode !== 'confirm';
+  byId('game-copy-result').hidden = mode !== 'result';
+  buttonById('game-copy-cancel').hidden = mode !== 'confirm';
+  buttonById('game-copy-replace').hidden = mode !== 'confirm';
+  buttonById('game-copy-ok').hidden = mode !== 'result';
+}
+
+/**
+ * Le thème est déjà dans le dossier du jeu : le remplacer ?
+ * @param {string} theme
+ * @returns {Promise<boolean>}
+ */
+function askReplaceInGame(theme) {
+  showGameCopyMode('confirm');
+  byId('game-copy-question').textContent = t('gameCopy.exists', { theme });
+  return new Promise((resolve) => {
+    let isConfirmed = false;
+    const onReplace = () => {
+      isConfirmed = true;
+      gameCopyDialog.hide();
+    };
+    const replace = buttonById('game-copy-replace');
+    replace.addEventListener('click', onReplace);
+    byId('game-copy-dialog').addEventListener(
+      'hidden.bs.modal',
+      () => {
+        replace.removeEventListener('click', onReplace);
+        resolve(isConfirmed);
+      },
+      { once: true },
+    );
+    gameCopyDialog.show();
+  });
+}
+
+/**
+ * Liste d'images du compte rendu (vide : titre et liste cachés).
+ * @param {string} titleId
+ * @param {string} listId
+ * @param {string} title
+ * @param {string[]} images
+ */
+function fillImageList(titleId, listId, title, images) {
+  byId(titleId).textContent = images.length ? title : '';
+  byId(titleId).hidden = images.length === 0;
+  byId(listId).replaceChildren(
+    ...images.map((image) => {
+      const item = document.createElement('li');
+      item.textContent = image;
+      return item;
+    }),
+  );
+}
+
+/**
+ * Compte rendu de la copie. Chaque image introuvable dit si c'est grave : les écrans qui
+ * l'utilisent, ou « sans effet ».
+ * @param {{ theme: string, replaced: boolean, addedImages: string[],
+ *   missingImages: import('./api.js').MissingImage[] }} result
+ */
+function showGameCopyResult(result) {
+  showGameCopyMode('result');
+  byId('game-copy-done').textContent = t(
+    result.replaced ? 'gameCopy.replaced' : 'gameCopy.copied',
+    { theme: result.theme },
+  );
+  fillImageList('game-copy-added', 'game-copy-added-list', t('gameCopy.added'), result.addedImages);
+  fillImageList(
+    'game-copy-missing',
+    'game-copy-missing-list',
+    t('gameCopy.missing'),
+    result.missingImages.map(
+      ({ file, verdict, uses }) =>
+        `${file} — ${verdict === 'fix' ? describeUses(uses, t) : t('gameCopy.harmless')}`,
+    ),
+  );
+  gameCopyDialog.show();
+}
+
+/**
+ * Fichier → Tester dans le jeu : copie la version enregistrée du thème dans le dossier des
+ * thèmes du jeu. Modifications en attente : les enregistrer ou les abandonner d'abord.
+ */
+async function testInGame() {
+  if (!preview?.isWritable) return;
+  if (!(await confirmLeave())) return;
+  const theme = preview.theme;
+  try {
+    let result;
+    try {
+      ({ data: result } = await copyThemeToGame(theme, false));
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== 'GAME_THEME_EXISTS') throw error;
+      if (!(await askReplaceInGame(theme))) return;
+      ({ data: result } = await copyThemeToGame(theme, true));
+    }
+    showGameCopyResult(result);
+  } catch (error) {
+    showError(error);
+  }
+}
+
 /**
  * Nom refusé par le serveur (Enregistrer sous, Nouveau) : message sous le champ.
  * @param {HTMLInputElement} input
@@ -955,6 +1512,10 @@ async function submitSaveAs(event) {
 
 editButtons.save.addEventListener('click', save);
 editButtons.saveAs.addEventListener('click', openSaveAs);
+buttonById('menu-game-copy').addEventListener('click', testInGame);
+buttonById('menu-image-check').addEventListener('click', () => {
+  if (preview) openImageCheck(preview.theme).catch(showError);
+});
 byId('save-as-form').addEventListener('submit', (event) =>
   submitSaveAs(/** @type {SubmitEvent} */ (event)),
 );
@@ -965,7 +1526,37 @@ document.addEventListener('keydown', (event) => {
   if (event.ctrlKey && event.key.toLowerCase() === 's') {
     event.preventDefault();
     // Pas pendant une fenêtre (ex. Ouvrir un thème : son choix n'est pas encore appliqué).
-    if (!editButtons.save.disabled && !document.querySelector('.modal.show')) save();
+    if (!document.querySelector('.modal.show')) {
+      // Un déplacement au clavier en attente fait partie de ce qu'on enregistre.
+      flushNudge().then(() => {
+        if (!editButtons.save.disabled) save();
+      });
+    }
+    return;
+  }
+  // Flèches : déplacer l'élément sélectionné (Maj : un pas de la grille).
+  const step = arrowStep(event.key, event.shiftKey, gridSettings.step);
+  if (
+    step &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.metaKey &&
+    !drag &&
+    isFreeFocus(event.target) &&
+    !document.querySelector('.modal.show') &&
+    nudgeSelection(step.dx, step.dy)
+  ) {
+    event.preventDefault();
+    return;
+  }
+  // Suppr : masquer l'élément sélectionné (jamais supprimé : « Visible » le réaffiche).
+  if (
+    event.key === 'Delete' &&
+    isFreeFocus(event.target) &&
+    !document.querySelector('.modal.show') &&
+    panel.hideSelected()
+  ) {
+    event.preventDefault();
     return;
   }
   // Ctrl+0 : aperçu ajusté à la zone centrale.
@@ -994,6 +1585,11 @@ document.addEventListener('keydown', (event) => {
     selectText(null);
   }
 });
+// Montrer les éléments masqués : redessine l'écran (sans nouvelle requête).
+byId('show-hidden').addEventListener('change', (event) => {
+  setShowHidden(/** @type {HTMLInputElement} */ (event.target).checked);
+  renderScreen();
+});
 // Fermer l'onglet avec des modifications non enregistrées : le navigateur demande confirmation.
 window.addEventListener('beforeunload', (event) => {
   if (session.isDirty()) event.preventDefault();
@@ -1003,6 +1599,16 @@ window.addEventListener('beforeunload', (event) => {
 
 await initI18n();
 initLanguageItems(byId('language-items'));
+// Taille du texte de toute l'interface (menu Paramètres), mémorisée dans le navigateur.
+/** @param {import('./settings.js').TextSize} size */
+const applyTextSize = (size) =>
+  document.documentElement.style.setProperty('--ui-scale', String(TEXT_SIZES[size]));
+const textSize = readTextSize(storage);
+applyTextSize(textSize);
+initTextSizeItems(byId('text-size-items'), textSize, (size) => {
+  applyTextSize(size);
+  writeTextSize(storage, size);
+});
 initAboutDialog(byId('about-dialog'));
 const panel = createEditPanel(
   {
@@ -1010,6 +1616,9 @@ const panel = createEditPanel(
     body: byId('edit-panel-body'),
     background: selectById('edit-background'),
     backgroundTexture: byId('edit-background-texture'),
+    rating: selectById('edit-rating'),
+    ratingTexture: byId('edit-rating-texture'),
+    ratingHint: byId('edit-rating-hint'),
     screenBackgroundField: byId('edit-screen-bg-field'),
     dialogField: byId('edit-dialog-field'),
     dialog: selectById('edit-dialog'),
@@ -1040,6 +1649,8 @@ const panel = createEditPanel(
     buttonType: selectById('edit-button-type'),
     buttonColor: selectById('edit-button-color'),
     buttonDColor: selectById('edit-button-dcolor'),
+    slideSize: /** @type {HTMLInputElement} */ (byId('edit-slide-size')),
+    slideColor: selectById('edit-slide-color'),
     buttonW: /** @type {HTMLInputElement} */ (byId('edit-button-w')),
     buttonH: /** @type {HTMLInputElement} */ (byId('edit-button-h')),
     buttonSelectW: /** @type {HTMLInputElement} */ (byId('edit-button-select-w')),
@@ -1055,6 +1666,14 @@ const panel = createEditPanel(
     buttonTextHint: byId('edit-button-text-hint'),
     buttonTexts: byId('edit-button-texts'),
     keepRatio: /** @type {HTMLInputElement} */ (byId('edit-keep-ratio')),
+    groupBlock: byId('edit-group-block'),
+    groupField: byId('edit-group-field'),
+    buttonGroup: selectById('edit-button-group'),
+    visibleBlock: byId('edit-visible-block'),
+    visible: /** @type {HTMLInputElement} */ (byId('edit-visible')),
+    visibleHint: byId('edit-visible-hint'),
+    groupHideField: byId('edit-group-hide-field'),
+    groupHide: /** @type {HTMLInputElement} */ (byId('edit-group-hide')),
     colors: byId('edit-colors'),
     noColors: byId('edit-no-colors'),
   },
@@ -1079,7 +1698,9 @@ const panel = createEditPanel(
     onFontApply: applyFontToTheme,
     onButtonImage: setButtonImage,
     onButtonChange: setButtonValue,
+    onGroupChange: setButtonGroup,
     onButtonTexts: setButtonTexts,
+    onVisibleChange: setElementVisible,
   },
 );
 // Zoom : zone centrale et boutons de la barre d'état ; grille par-dessus l'aperçu.
@@ -1124,8 +1745,9 @@ viewport.onChange((zoom, isFit) => {
   byId('zoom-fit').classList.toggle('active', isFit);
   byId('zoom-fit').setAttribute('aria-pressed', String(isFit));
 });
-// Changer d'écran, de thème ou de skin, ou relire les thèmes : enregistrer ou abandonner
-// d'abord les modifications en attente (confirmLeave).
+// Changer de thème ou de skin, ou relire les thèmes : enregistrer ou abandonner d'abord les
+// modifications en attente (confirmLeave). Changer d'écran : seulement s'il y en a dans le
+// thème (confirmScreenChange).
 const activeScreen = initScreenTabs(
   byId('screen-tabs'),
   byId('preview-panel'),
@@ -1134,7 +1756,7 @@ const activeScreen = initScreenTabs(
     panel.select(null);
     renderScreen();
   },
-  confirmLeave,
+  confirmScreenChange,
   byId('screen-groups'),
 );
 const selectors = createThemeSelectors(
@@ -1162,6 +1784,7 @@ byId('menu-font-import').addEventListener('click', openFontImport);
 const themePanel = createThemePanel(byId('theme-panel'), {
   onOpen(name) {
     if (name === 'colors') colorPanel.begin();
+    if (name === 'icons') iconPanel.refresh();
   },
   async beforeLeave(name) {
     if (name === 'colors') await colorPanel.settle();
@@ -1170,6 +1793,7 @@ const themePanel = createThemePanel(byId('theme-panel'), {
 byId('menu-colors').addEventListener('click', () => themePanel.open('colors'));
 byId('menu-fonts').addEventListener('click', () => themePanel.open('fonts'));
 byId('menu-font-apply').addEventListener('click', () => themePanel.open('fontApply'));
+byId('menu-icons').addEventListener('click', () => themePanel.open('icons'));
 // Fichier → Ouvrir un thème : la fenêtre se ferme d'abord, puis le choix est appliqué (la
 // question « modifications non enregistrées » ne s'ouvre jamais par-dessus une autre fenêtre).
 const openDialog = Modal.getOrCreateInstance(byId('open-dialog'));
@@ -1234,13 +1858,31 @@ byId('new-form').addEventListener('submit', async (event) => {
   }
 });
 byId('edit-background-import').addEventListener('click', () => openImageImport(''));
-byId('edit-button-image-import').addEventListener('click', () => {
-  const section = panel.selected();
-  if (section && panel.editable(section)) openImageImport(section);
+for (const id of ['edit-button-image-import', 'edit-rating-import']) {
+  byId(id).addEventListener('click', () => {
+    const section = panel.selected();
+    if (section && panel.editable(section)) openImageImport(section);
+  });
+}
+// Note de l'écran Score : un choix d'aperçu, les modifications en attente sont gardées.
+selectById('score-rating').addEventListener('change', (event) => {
+  scoreRating = Number(/** @type {HTMLSelectElement} */ (event.target).value);
+  loadPreview(selectors.current());
+});
+// Bouton sélectionné du menu principal : choix d'aperçu, comme la note.
+selectById('main-button').addEventListener('change', (event) => {
+  mainButton = Number(/** @type {HTMLSelectElement} */ (event.target).value);
+  loadPreview(selectors.current());
+});
+// Nombre de joueurs de l'écran Score : idem, la disposition du thème pour ce nombre.
+selectById('score-players').addEventListener('change', (event) => {
+  scorePlayers = Number(/** @type {HTMLSelectElement} */ (event.target).value);
+  loadPreview(selectors.current());
 });
 backgroundImportFile.addEventListener('change', () => {
   const file = backgroundImportFile.files?.[0];
-  if (file) backgroundImportName.value = suggestBackgroundName(file.name);
+  // Fond seulement : le nom d'une image d'élément vient de l'élément, pas du fichier.
+  if (file && !importSection) backgroundImportName.value = suggestBackgroundName(file.name);
   showBackgroundFinalName();
 });
 backgroundImportName.addEventListener('input', showBackgroundFinalName);
@@ -1258,6 +1900,7 @@ onLanguageChange(() => {
   selectors.translate();
   themePanel.translate();
   colorPanel.translate();
+  iconPanel.translate();
   panel.reset();
   if (preview) selectors.setColorUseful(preview.usesSkinColor);
   if (preview) showWarnings(preview.warnings);
