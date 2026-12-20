@@ -11,7 +11,16 @@ import { initTabs } from './tabs.js';
  * @typedef {'loading' | 'main' | 'options' | 'quit' | 'song' | 'sing' | 'score' | 'search'
  *   | 'error' | 'pause' | 'songMenu' | 'playlist' | 'songMenuMain' | 'songMenuMedley'
  *   | 'songMenuPlaylist' | 'songMenuPlaylistNew' | 'songMenuPlaylistLoad' | 'songMenuPlaylistDel'
- *   | 'songMenuPlaylistDelItem' | 'songMenuParty' | 'songMenuJukebox'} ScreenId
+ *   | 'songMenuPlaylistDelItem' | 'songMenuParty' | 'songMenuJukebox'
+ *   | 'help'
+ *   | 'tournamentWin'
+ *   | 'tournamentRounds'
+ *   | 'tournamentOptions'
+ *   | 'tournamentPlayer'
+ *   | 'partyRounds'
+ *   | 'partyPlayer'
+ *   | 'partyOptions'
+ *   | 'name'} ScreenId
  */
 
 /**

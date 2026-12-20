@@ -29,6 +29,37 @@ describe('API des thèmes', () => {
     assert.equal(res.text.includes(dirs.workDir), false);
   });
 
+  it('POST /skins/:skin/icons : icônes, écrans, sections remplacées et fichier en attente', async () => {
+    /** @param {unknown} body */
+    const icons = (body) =>
+      request(app.baseUrl, '/api/themes/NouvelAn/skins/2026/icons', {
+        method: 'POST',
+        headers: { 'x-uswtm-request': '1' },
+        body,
+      });
+    const plain = await icons({});
+    assert.equal(plain.status, 200);
+    const main = plain.json.data.find((/** @type {any} */ i) => i.texture === 'MainIcon');
+    assert.deepEqual(
+      main.uses.map((/** @type {any} */ use) => use.section),
+      ['MainStatic1', 'NameStatic1'],
+    );
+    assert.deepEqual(main.overrides, []);
+
+    const edited = await icons({
+      edits: { MainStatic1: { Tex: 'MainStatic1Img' } },
+      skinEdits: { Textures: { MainIcon: '../Modern/[icon]main.png' } },
+    });
+    const after = edited.json.data.find((/** @type {any} */ i) => i.texture === 'MainIcon');
+    assert.equal(after.file, '../Modern/[icon]main.png');
+    assert.deepEqual(after.overrides, [
+      { section: 'MainStatic1', screen: 'main', texture: 'MainStatic1Img' },
+    ]);
+
+    const invalid = await icons({ skinEdits: { Textures: { Button: 'x.png' } } });
+    assert.equal(invalid.status, 400);
+  });
+
   it('GET /preview : teinte du skin par défaut, ou celle demandée', async () => {
     const byDefault = await request(app.baseUrl, '/api/themes/NouvelAn/preview');
     assert.equal(byDefault.status, 200);
@@ -53,6 +84,68 @@ describe('API des thèmes', () => {
     assert.deepEqual(await ratingTextures('?rating=2'), ['Rating_2']);
     assert.deepEqual(await ratingTextures('?rating=abc'), ['Rating_5']);
     assert.deepEqual(await ratingTextures(''), ['Rating_5']);
+  });
+
+  it('GET /preview ?group= : groupe « Outils » ouvert, aucun si la valeur est invalide', async () => {
+    /** @param {string} query */
+    const hasStats = async (query) => {
+      const res = await request(app.baseUrl, `/api/themes/NouvelAn/preview${query}`);
+      assert.equal(res.status, 200, query);
+      return res.json.data.screens.main.elements.some(
+        (/** @type {any} */ p) => p.editable?.section === 'MainButtonStats',
+      );
+    };
+    assert.equal(await hasStats('?group=1'), true);
+    for (const query of ['?group=2', '?group=abc', '?group=1&group=1', '']) {
+      assert.equal(await hasStats(query), false, query);
+    }
+  });
+
+  /** @param {any} res @returns {string[]} Sections des images de note de l'écran Score. */
+  const ratingSections = (res) =>
+    res.json.data.screens.score.elements
+      .filter((/** @type {any} */ p) => p.editable?.kind === 'rating')
+      .map((/** @type {any} */ p) => p.editable.section);
+
+  it('GET /preview ?players= : disposition demandée, 1 joueur si la valeur est invalide', async () => {
+    const two = await request(app.baseUrl, '/api/themes/NouvelAn/preview?players=2');
+    assert.equal(two.status, 200);
+    assert.deepEqual(ratingSections(two), [
+      'ScoreStaticRatingPicture2',
+      'ScoreStaticRatingPicture3',
+    ]);
+    for (const query of ['?players=5', '?players=abc', '?players=', '?players=2&players=3', '']) {
+      const res = await request(app.baseUrl, `/api/themes/NouvelAn/preview${query}`);
+      assert.equal(res.status, 200, query);
+      assert.deepEqual(ratingSections(res), ['ScoreStaticRatingPicture1'], query);
+    }
+  });
+
+  it('POST /preview { players, edits } : disposition demandée avec les modifications', async () => {
+    const res = await request(app.baseUrl, '/api/themes/NouvelAn/preview', {
+      method: 'POST',
+      headers: { 'x-uswtm-request': '1' },
+      body: { players: 2, edits: { ScoreStaticRatingPicture3: { X: '600' } } },
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(ratingSections(res), [
+      'ScoreStaticRatingPicture2',
+      'ScoreStaticRatingPicture3',
+    ]);
+    const third = res.json.data.screens.score.elements.find(
+      (/** @type {any} */ p) => p.editable?.section === 'ScoreStaticRatingPicture3',
+    );
+    assert.equal(third.editable.x, 600);
+  });
+
+  it('POST /pinned-edit : la clé Parent (groupe de boutons) est acceptée', async () => {
+    const res = await request(app.baseUrl, '/api/themes/NouvelAn/pinned-edit', {
+      method: 'POST',
+      headers: { 'x-uswtm-request': '1' },
+      body: { edits: {}, section: 'MainButtonStats', key: 'Parent', value: '0' },
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.json.data.MainButtonStats, { Parent: '0' });
   });
 
   it('GET /preview : erreurs 400 / 404', async () => {
@@ -130,5 +223,21 @@ describe('API des thèmes', () => {
       const res = await request(app.baseUrl, `/api/themes/NouvelAn/skins/2026/textures/${texture}`);
       assert.equal(res.status, 404, texture);
     }
+  });
+
+  it('GET /image-check : verdicts par skin, sans chemin du disque', async () => {
+    const res = await request(app.baseUrl, '/api/themes/NouvelAn/image-check');
+    assert.equal(res.status, 200);
+    const [report] = res.json.data.skins;
+    assert.equal(report.skin, '2026');
+    const optionsBg = report.images.find((/** @type {any} */ i) => i.texture === 'OptionsBG');
+    assert.equal(optionsBg.verdict, 'fix');
+    assert.equal(res.text.includes(dirs.workDir), false);
+  });
+
+  it('GET /image-check : thème inconnu → 404', async () => {
+    const res = await request(app.baseUrl, '/api/themes/Inconnu/image-check');
+    assert.equal(res.status, 404);
+    assert.equal(res.json.error.code, 'THEME_NOT_FOUND');
   });
 });

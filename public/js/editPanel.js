@@ -10,6 +10,8 @@
 import {
   availableTabs,
   chooseTab,
+  groupSetting,
+  HIDDEN_GROUP_X,
   hexToIniColor,
   keepRatio,
   kindOfSelection,
@@ -39,6 +41,7 @@ const PICK_LABELS = Object.freeze({
   selectSlide: 'edit.pickList',
   rating: 'edit.pickRating',
   avatar: 'edit.pickAvatar',
+  volumeBar: 'edit.pickList',
 });
 const ALPHA_PATTERN = /^\d+(\.\d{1,2})?$/;
 
@@ -105,6 +108,11 @@ const BUTTON_TYPES = Object.freeze([
  * @property {HTMLElement} buttonTextHint  « Texte d'origine inconnu ».
  * @property {HTMLElement} buttonTexts  Liens vers les textes du bouton.
  * @property {HTMLInputElement} keepRatio  « Conserver les proportions ».
+ * @property {HTMLElement} groupBlock  Bloc « Groupe de boutons » (menu principal).
+ * @property {HTMLElement} groupField  Choix du groupe d'un bouton.
+ * @property {HTMLSelectElement} buttonGroup
+ * @property {HTMLElement} groupHideField  « Masquer ce groupe » (groupe sélectionné).
+ * @property {HTMLInputElement} groupHide
  * @property {HTMLElement} colors  Conteneur des couleurs du thème.
  * @property {HTMLElement} noColors  Message « aucune couleur propre ».
  */
@@ -119,6 +127,8 @@ const BUTTON_TYPES = Object.freeze([
  *   onButtonImage  Nouvelle image d'un bouton, d'une image fixe ou d'une liste de choix.
  * @property {(section: string, key: string, value: string) => void} onButtonChange  Réglage
  *   d'un bouton (pour ce bouton seulement, pas ceux qui en héritent).
+ * @property {(section: string, parent: number) => void} onGroupChange  Groupe d'un bouton du
+ *   menu principal (`Parent`, 0 = aucun).
  * @property {(texts: { section: string, value: string }[]) => void} onButtonTexts  Textes
  *   d'un bouton masqués (valeur vide) ou réaffichés.
  * @property {(font: number, from: number | null) => void} onFontApply  Changer la police de
@@ -267,6 +277,9 @@ export function createEditPanel(el, callbacks) {
   /** Boutons et images fixes de l'écran affiché, par section. */
   /** @type {Map<string, EditablePreview>} */
   const buttonMap = new Map();
+  /** Groupes de boutons de l'écran affiché (menu principal ; vide ailleurs). */
+  /** @type {import('./api.js').GroupPreview[]} */
+  let shownGroups = [];
   /** Texte de bouton → section de son bouton (lien « Relatif au coin du bouton : … »). */
   /** @type {Map<string, string>} */
   const parentOf = new Map();
@@ -377,6 +390,17 @@ export function createEditPanel(el, callbacks) {
     if (shownButton) {
       changeButton('Fade', el.buttonFade.checked ? '1' : '0');
     }
+  });
+  el.buttonGroup.addEventListener('change', () => {
+    if (shownButton) callbacks.onGroupChange(shownButton.section, Number(el.buttonGroup.value));
+  });
+  // Masquer un groupe : le sortir de l'écran ; le réafficher : X du thème (ou de sa base).
+  el.groupHide.addEventListener('change', () => {
+    const setting = shownButton
+      ? groupSetting(shownGroups, shownButton.section, shownButton.kind, 0)
+      : null;
+    if (setting?.kind !== 'group') return;
+    changeButton('X', String(el.groupHide.checked ? HIDDEN_GROUP_X : setting.group.restoreX));
   });
   el.buttonReflection.addEventListener('change', () => {
     if (shownButton) {
@@ -636,6 +660,7 @@ export function createEditPanel(el, callbacks) {
     showButtonHint(button, el.buttonType.value);
     el.buttonTextHint.hidden = !isButton || isShown || canRestore;
     el.buttonTextHint.textContent = t('edit.buttonNoRestore');
+    fillGroup(button);
     // Liens vers les textes du bouton ; un texte masqué (non dessiné) ne peut pas être sélectionné.
     el.buttonTexts.replaceChildren(
       ...button.texts.map(({ section }) => {
@@ -651,6 +676,28 @@ export function createEditPanel(el, callbacks) {
         return item;
       }),
     );
+  }
+
+  /**
+   * Bloc « Groupe de boutons » (menu principal seulement) : groupe du bouton, ou case
+   * « Masquer ce groupe » quand le groupe lui-même est sélectionné.
+   * @param {EditablePreview} button
+   */
+  function fillGroup(button) {
+    const setting = groupSetting(shownGroups, button.section, button.kind, button.parent ?? 0);
+    el.groupBlock.hidden = setting.kind === 'none';
+    el.groupField.hidden = setting.kind !== 'member';
+    el.groupHideField.hidden = setting.kind !== 'group';
+    if (setting.kind === 'group') el.groupHide.checked = setting.group.hidden;
+    if (setting.kind !== 'member') return;
+    setOptions(el.buttonGroup, [
+      { value: '0', label: t('edit.buttonGroupNone') },
+      ...shownGroups.map((group) => ({
+        value: String(group.index),
+        label: `${group.label} (${group.index})`,
+      })),
+    ]);
+    el.buttonGroup.value = String(setting.parent);
   }
 
   /**
@@ -881,6 +928,7 @@ export function createEditPanel(el, callbacks) {
      */
     update(preview, elements, screen, backgrounds) {
       lastPreview = preview;
+      shownGroups = screen?.groups ?? [];
       fillImageSelect(
         el.background,
         el.backgroundTexture,

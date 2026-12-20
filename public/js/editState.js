@@ -23,6 +23,8 @@ export const TEXT_PROPERTIES = Object.freeze(['Size', 'Color', 'Align', 'Font', 
  * @property {(texture: string, file: string) => void} setBackground
  * @property {() => boolean} isDirty  Au moins une modification depuis l'ouverture / le dernier
  *   enregistrement.
+ * @property {() => boolean} hasThemeEdits  Au moins une modification du fichier du thème (pas
+ *   seulement des choix du skin : fonds, icônes, images de note).
  * @property {() => void} reset  Oublie les modifications (enregistrées ou abandonnées).
  * @property {(creations: Record<string, ThemeEdits>) => void} setCreations  Sections pas
  *   encore dans le thème (texte ajouté par le jeu à un bouton) : modifications qui les
@@ -71,6 +73,7 @@ export function createEditSession() {
       backgrounds[texture] = file;
     },
     isDirty: () => Object.keys(pending).length > 0 || Object.keys(backgrounds).length > 0,
+    hasThemeEdits: () => Object.keys(pending).length > 0,
     reset() {
       pending = {};
       backgrounds = {};
@@ -87,13 +90,13 @@ export function createEditSession() {
 
 /** @typedef {'style' | 'text' | 'arrange'} PropertyTab */
 /**
- * @typedef {'none' | 'screen' | 'text' | 'button' | 'static' | 'selectSlide' | 'rating' | 'avatar'} SelectionKind
+ * @typedef {'none' | 'screen' | 'text' | 'button' | 'static' | 'selectSlide' | 'rating' | 'avatar' | 'volumeBar'} SelectionKind
  *   « none » : rien de sélectionné (panneau vide) ; « screen » : le fond de l'écran (clic dans
  *   le vide de l'aperçu) ; « selectSlide » : une liste de choix (sa zone des choix).
  */
 
 /**
- * @typedef {'button' | 'static' | 'selectSlide' | 'rating' | 'avatar'} ImageKind  « rating » :
+ * @typedef {'button' | 'static' | 'selectSlide' | 'rating' | 'avatar' | 'volumeBar'} ImageKind  « rating » :
  *   image de la note (écran Score) ; « avatar » : avatar du joueur (écran Score), image fournie
  *   par le jeu, seules sa position, sa taille et son opacité se règlent.
  */
@@ -136,6 +139,8 @@ const TABS_BY_KIND = Object.freeze({
   selectSlide: ['style', 'text', 'arrange'],
   rating: ['style', 'arrange'],
   avatar: ['style', 'arrange'],
+  // Barre de volume du popup Aide : le jeu n'en garde que la position et la taille.
+  volumeBar: ['arrange'],
 });
 
 /**
@@ -305,4 +310,36 @@ export function arrowStep(key, shiftKey, gridStep) {
   if (!direction) return null;
   const distance = shiftKey ? gridStep : 1;
   return { dx: direction[0] * distance, dy: direction[1] * distance };
+}
+
+/**
+ * X d'un groupe de boutons masqué : le jeu ignore `Visible` pour un groupe, on le sort de
+ * l'écran. Même valeur que HIDDEN_GROUP_X de src/parsers/screens/mainScreen.js.
+ */
+export const HIDDEN_GROUP_X = -1000;
+
+/**
+ * Réglage « groupe » de l'élément sélectionné, sur un écran qui a des groupes de boutons
+ * (menu principal) : masquer le groupe sélectionné, ou choisir le groupe d'un bouton.
+ * @param {import('./api.js').GroupPreview[]} groups  Groupes de l'écran (vide : aucun).
+ * @param {string} section  Section sélectionnée.
+ * @param {string} kind  Type de l'élément (« button », « static »…).
+ * @param {number} parent  Groupe actuel du bouton (`Parent`, 0 = aucun).
+ * @returns {{ kind: 'none' } | { kind: 'group', group: import('./api.js').GroupPreview } |
+ *   { kind: 'member', parent: number }}
+ */
+export function groupSetting(groups, section, kind, parent) {
+  if (groups.length === 0 || kind !== 'button') return { kind: 'none' };
+  const group = groups.find((entry) => entry.section.toLowerCase() === section.toLowerCase());
+  return group ? { kind: 'group', group } : { kind: 'member', parent };
+}
+
+/**
+ * Groupes proposés dans la liste « Groupe ouvert » : ceux qui ont des boutons (le jeu ne
+ * peut pas sélectionner un groupe vide).
+ * @param {import('./api.js').GroupPreview[] | undefined} groups
+ * @returns {import('./api.js').GroupPreview[]}
+ */
+export function openableGroups(groups) {
+  return (groups ?? []).filter((group) => group.hasButtons);
 }

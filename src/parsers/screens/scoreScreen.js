@@ -1,9 +1,10 @@
 // @ts-check
 /**
- * Écran de score (UScreenScore.Draw), un joueur, à la fin de l'animation :
- * 1. fond ; 2. barres (bonus or, bonus de phrase, puis notes : dessinées à l'envers) ;
- * 3. image de la note obtenue ; 4. statiques puis textes (DrawFG).
- * Les sections du joueur seul portent le numéro 1 (MapPlayersToPosition).
+ * Écran de score (UScreenScore.Draw), à la fin de l'animation, pour 1, 2, 3, 4 ou 6 joueurs
+ * sur un seul écran : 1. fond ; 2. barres de chaque joueur (bonus or, bonus de phrase, puis
+ * notes : dessinées à l'envers) ; 3. image de la note de chaque joueur ; 4. statiques puis
+ * textes (DrawFG). Les sections d'un joueur dépendent du nombre de joueurs (scoreLayout :
+ * UThemes.ThemeScoreLoad et UScreenScore.MapPlayersToPosition).
  * @module parsers/screens/scoreScreen
  */
 import { staticPrimitives, textPrimitives } from '../drawList.js';
@@ -30,8 +31,52 @@ export const RATING_LEVELS = /** @type {readonly (readonly [number, string])[]} 
   ])
 );
 
-/** Zone de l'image de la note (un joueur). */
-const RATING_PICTURE_SECTION = 'ScoreStaticRatingPicture1';
+/** Nombres de joueurs proposés par USDX (IPlayers, UIni.pas). */
+export const PLAYER_COUNTS = /** @type {readonly number[]} */ (Object.freeze([1, 2, 3, 4, 6]));
+
+/**
+ * Nombre de joueurs demandé par l'aperçu : un de PLAYER_COUNTS (nombre ou chaîne de chiffres),
+ * sinon 1.
+ * @param {unknown} value
+ * @returns {number}
+ */
+export function playerCount(value) {
+  const number =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && /^\d$/.test(value)
+        ? +value
+        : NaN;
+  return PLAYER_COUNTS.includes(number) ? number : 1;
+}
+
+/**
+ * Sections d'un nombre de joueurs : préfixe après « Score » et numéros des places, une par
+ * joueur dans l'ordre. 4 et 6 joueurs ont leurs propres sections (ScoreFourP…, ScoreSixP…) ;
+ * 1, 2 et 3 joueurs se partagent les numéros 1, 2–3 et 4–6 des sections sans préfixe.
+ * @param {number} players  Un de PLAYER_COUNTS.
+ * @returns {{ prefix: string, places: number[] }}
+ */
+export function scoreLayout(players) {
+  const range = (/** @type {number} */ from, /** @type {number} */ count) =>
+    Array.from({ length: count }, (_, index) => from + index);
+  if (players === 4) return { prefix: 'FourP', places: range(1, 4) };
+  if (players === 6) return { prefix: 'SixP', places: range(1, 6) };
+  const first = players === 2 ? 2 : players === 3 ? 4 : 1;
+  return { prefix: '', places: range(first, players) };
+}
+
+/**
+ * Note d'exemple de chaque joueur : la note choisie pour le premier, puis une de moins pour
+ * chaque joueur suivant (après la plus basse, on repart de la plus haute).
+ * @param {number} rating  0 à 7.
+ * @param {number} players
+ * @returns {number[]}
+ */
+export function playerRatings(rating, players) {
+  const count = RATING_LEVELS.length;
+  return Array.from({ length: players }, (_, index) => (rating - index + count) % count);
+}
 
 /** Note montrée quand l'aperçu n'en demande pas (« Chanteur vedette »). */
 export const DEFAULT_RATING = 5;
@@ -76,7 +121,8 @@ export function sampleScores(rating) {
   return { notes: total - line - golden, line, golden };
 }
 const SAMPLE_ARTIST_TITLE = "Indochine - L'aventurier";
-const SAMPLE_PLAYER = 'Joueur 1';
+/** Nom d'exemple d'un joueur (1 à 6). */
+const samplePlayer = (/** @type {number} */ player) => `Joueur ${player}`;
 
 /**
  * Note obtenue (TScreenScore.ShowRating) : texte du jeu et image Rating_<n>.
@@ -92,15 +138,19 @@ export function ratingFor(total) {
 
 /**
  * Barres de score : niveau étiré + arrondi au-dessus, teintés aux couleurs du joueur
- * (P1Dark notes, P1Light phrases, P1Lightest notes en or), empilés de bas en haut dans la
- * zone de [ScoreStaticBackLevel1].
+ * (P<n>Dark notes, P<n>Light phrases, P<n>Lightest notes en or), empilés de bas en haut dans
+ * la zone de [Score…StaticBackLevel<place>].
  * @param {import('../menuElements.js').ThemeContext} context
  * @param {{ notes: number, line: number, golden: number }} scores
+ * @param {string} backSection   Zone des barres (StaticBackLevel de la place).
+ * @param {string} roundSection  Hauteur de l'arrondi (StaticLevelRound de la place).
+ * @param {number} player        1 à 6 : couleurs du joueur, pas de sa place.
  * @returns {import('../drawList.js').Primitive[]}
  */
-function barPrimitives(context, scores) {
-  const back = readStatic(context, 'ScoreStaticBackLevel1');
-  const roundH = readStatic(context, 'ScoreStaticLevelRound1').h;
+function barPrimitives(context, scores, backSection, roundSection, player) {
+  if (context.resolver.sectionList(backSection).length === 0) return [];
+  const back = readStatic(context, backSection);
+  const roundH = readStatic(context, roundSection).h;
   if (back.w <= 0 || back.h <= 0) return [];
   const color = (/** @type {string} */ name) => {
     const rgb = context.colors.get(name);
@@ -113,12 +163,12 @@ function barPrimitives(context, scores) {
   const bars = [
     {
       texture: 'ScoreLevel_Lightest',
-      color: 'P1Lightest',
+      color: `P${player}Lightest`,
       start: bottom - scoreH - lineH,
       h: height(scores.golden),
     },
-    { texture: 'ScoreLevel_Light', color: 'P1Light', start: bottom - scoreH, h: lineH },
-    { texture: 'ScoreLevel_Dark', color: 'P1Dark', start: bottom, h: scoreH },
+    { texture: 'ScoreLevel_Light', color: `P${player}Light`, start: bottom - scoreH, h: lineH },
+    { texture: 'ScoreLevel_Dark', color: `P${player}Dark`, start: bottom, h: scoreH },
   ];
   /** @param {string} texture @param {number} y @param {number} h @param {[number, number, number]} rgb */
   const image = (texture, y, h, rgb) => ({
@@ -141,23 +191,98 @@ function barPrimitives(context, scores) {
 }
 
 /**
+ * Image de la note d'un joueur, centrée dans sa zone, à sa taille finale (largeur de la zone).
+ * Sélectionnable : l'éditeur change l'image Rating_<n> du skin (type « rating »), et X, Y, W,
+ * H de la zone : l'éditable garde les valeurs du thème, pas le carré dessiné.
+ * @param {import('../menuElements.js').ThemeContext} context
+ * @param {string} section  StaticRatingPicture de la place.
+ * @param {number} rating   0 à 7.
+ * @returns {import('../drawList.js').Primitive[]}
+ */
+function ratingPicturePrimitives(context, section, rating) {
+  if (context.resolver.sectionList(section).length === 0) return [];
+  const picture = readStatic(context, section);
+  if (picture.w <= 0 || picture.h <= 0) return [];
+  return staticPrimitives({
+    ...picture,
+    section,
+    texture: `Rating_${rating}`,
+    type: 'transparent',
+    x: picture.x + picture.w / 2 - picture.w / 2,
+    y: picture.y + picture.h / 2 - picture.w / 2,
+    h: picture.w,
+    color: [1, 1, 1],
+    alpha: 1,
+    reflection: false,
+  }).map((primitive) =>
+    primitive.kind === 'image' && primitive.editable
+      ? {
+          ...primitive,
+          editable: {
+            ...primitive.editable,
+            kind: /** @type {const} */ ('rating'),
+            x: picture.x,
+            y: picture.y,
+            w: picture.w,
+            h: picture.h,
+          },
+        }
+      : primitive,
+  );
+}
+
+/**
+ * Avatar d'un joueur : image fournie par le jeu (ici celle « sans avatar » du skin,
+ * NoAvatar_P<joueur>) ; sélectionnable pour X, Y, W, H et Alpha seulement (type « avatar »).
+ * @param {import('../menuElements.js').ThemeContext} context
+ * @param {string} section  Player<place>Avatar.
+ * @param {number} player   1 à 6.
+ * @param {[number, number, number]} [color]  Teinte de l'image (Noms des joueurs : couleur
+ *   du joueur ; Score : blanc).
+ * @returns {import('../drawList.js').Primitive[]}
+ */
+export function avatarPrimitives(context, section, player, color = [1, 1, 1]) {
+  if (context.resolver.sectionList(section).length === 0) return [];
+  const avatar = readStatic(context, section);
+  if (avatar.w <= 0) return [];
+  return staticPrimitives({
+    ...avatar,
+    section,
+    texture: `NoAvatar_P${player}`,
+    type: 'transparent',
+    color,
+  }).map((primitive) =>
+    primitive.kind === 'image' && primitive.editable
+      ? { ...primitive, editable: { ...primitive.editable, kind: /** @type {const} */ ('avatar') } }
+      : primitive,
+  );
+}
+
+/**
  * @param {import('../menuElements.js').ThemeContext} context
  * @returns {import('../drawList.js').Primitive[]}
  */
 export function buildScoreScene(context) {
-  const scores = sampleScores(ratingIndex(context.rating));
-  const total = scores.notes + scores.line + scores.golden;
-  const rating = ratingFor(total);
-  const picture = readStatic(context, RATING_PICTURE_SECTION);
-  const avatar = readStatic(context, 'ScorePlayer1Avatar');
-  /** @param {string} prefix */
-  const statics = (prefix) =>
-    numberedSections(context.resolver, prefix).flatMap((name) =>
+  const players = playerCount(context.players);
+  const { prefix, places } = scoreLayout(players);
+  const ratings = playerRatings(ratingIndex(context.rating), players);
+  /** Joueurs (1 à 6) avec leur place, leurs scores et leur note. */
+  const seats = places.map((place, index) => {
+    const scores = sampleScores(ratings[index]);
+    const total = scores.notes + scores.line + scores.golden;
+    return { player: index + 1, place, scores, total, rating: ratingFor(total) };
+  });
+  /** Nom d'une section d'une place : Score<préfixe><nom><place>. */
+  const at = (/** @type {string} */ name, /** @type {number} */ place) =>
+    `Score${prefix}${name}${place}`;
+  /** @param {string} sectionPrefix */
+  const statics = (sectionPrefix) =>
+    numberedSections(context.resolver, sectionPrefix).flatMap((name) =>
       staticPrimitives(readStatic(context, name)),
     );
-  /** @param {string} prefix */
-  const texts = (prefix) =>
-    numberedSections(context.resolver, prefix).flatMap((name) =>
+  /** @param {string} sectionPrefix */
+  const texts = (sectionPrefix) =>
+    numberedSections(context.resolver, sectionPrefix).flatMap((name) =>
       textPrimitives(readText(context, name)),
     );
   /** @param {string} name @param {string} [value] */
@@ -172,76 +297,45 @@ export function buildScoreScene(context) {
       : [];
 
   return [
-    ...barPrimitives(context, scores),
-    // Image de la note, centrée dans sa zone, à sa taille finale (largeur de la zone).
-    // Sélectionnable : l'éditeur change l'image Rating_<n> du skin (type « rating »), et X, Y,
-    // W, H de la zone : l'éditable garde les valeurs du thème, pas le carré dessiné.
-    ...(picture.w > 0 && picture.h > 0
-      ? staticPrimitives({
-          ...picture,
-          section: RATING_PICTURE_SECTION,
-          texture: `Rating_${rating.index}`,
-          type: 'transparent',
-          x: picture.x + picture.w / 2 - picture.w / 2,
-          y: picture.y + picture.h / 2 - picture.w / 2,
-          h: picture.w,
-          color: [1, 1, 1],
-          alpha: 1,
-          reflection: false,
-        }).map((primitive) =>
-          primitive.kind === 'image' && primitive.editable
-            ? {
-                ...primitive,
-                editable: {
-                  ...primitive.editable,
-                  kind: /** @type {const} */ ('rating'),
-                  x: picture.x,
-                  y: picture.y,
-                  w: picture.w,
-                  h: picture.h,
-                },
-              }
-            : primitive,
-        )
-      : []),
-    // DrawFG : statiques (thème, joueur 1, cases des scores, avatar), puis textes.
+    ...seats.flatMap(({ place, scores, player }) =>
+      barPrimitives(
+        context,
+        scores,
+        at('StaticBackLevel', place),
+        at('StaticLevelRound', place),
+        player,
+      ),
+    ),
+    ...seats.flatMap(({ place, rating }) =>
+      ratingPicturePrimitives(context, at('StaticRatingPicture', place), rating.index),
+    ),
+    // DrawFG : statiques (thème, puis par joueur : les siennes et ses cases), avatars, textes.
     ...statics('ScoreStatic'),
-    ...statics('ScorePlayer1Static'),
-    ...optionalStatic('ScoreStaticBoxLightest1'),
-    ...optionalStatic('ScoreStaticBoxLight1'),
-    ...optionalStatic('ScoreStaticBoxDark1'),
-    // Avatar : image du joueur fournie par le jeu (ici celle « sans avatar » du skin) ;
-    // sélectionnable pour X, Y, W, H et Alpha seulement (type « avatar »).
-    ...(avatar.w > 0
-      ? staticPrimitives({
-          ...avatar,
-          section: 'ScorePlayer1Avatar',
-          texture: 'NoAvatar_P1',
-          type: 'transparent',
-          color: [1, 1, 1],
-        }).map((primitive) =>
-          primitive.kind === 'image' && primitive.editable
-            ? {
-                ...primitive,
-                editable: { ...primitive.editable, kind: /** @type {const} */ ('avatar') },
-              }
-            : primitive,
-        )
-      : []),
+    ...seats.flatMap(({ place }) => [
+      ...statics(`Score${prefix}Player${place}Static`),
+      ...optionalStatic(at('StaticBoxLightest', place)),
+      ...optionalStatic(at('StaticBoxLight', place)),
+      ...optionalStatic(at('StaticBoxDark', place)),
+    ]),
+    ...seats.flatMap(({ place, player }) =>
+      avatarPrimitives(context, `Score${prefix}Player${place}Avatar`, player),
+    ),
     ...texts('ScoreText'),
     ...text('ScoreTextArtist', 'Indochine'),
     ...text('ScoreTextTitle', "L'aventurier"),
     ...text('ScoreTextArtistTitle', SAMPLE_ARTIST_TITLE),
-    ...texts('ScorePlayer1Text'),
-    ...text('ScoreTextName1', SAMPLE_PLAYER),
-    ...text('ScoreTextScore1', context.translate(rating.text)),
-    ...text('ScoreTextNotes1'),
-    ...text('ScoreTextNotesScore1', String(scores.notes)),
-    ...text('ScoreTextLineBonus1'),
-    ...text('ScoreTextLineBonusScore1', String(scores.line)),
-    ...text('ScoreTextGoldenNotes1'),
-    ...text('ScoreTextGoldenNotesScore1', String(scores.golden)),
-    ...text('ScoreTextTotal1'),
-    ...text('ScoreTextTotalScore1', String(total)),
+    ...seats.flatMap(({ place, player, scores, total, rating }) => [
+      ...texts(`Score${prefix}Player${place}Text`),
+      ...text(at('TextName', place), samplePlayer(player)),
+      ...text(at('TextScore', place), context.translate(rating.text)),
+      ...text(at('TextNotes', place)),
+      ...text(at('TextNotesScore', place), String(scores.notes)),
+      ...text(at('TextLineBonus', place)),
+      ...text(at('TextLineBonusScore', place), String(scores.line)),
+      ...text(at('TextGoldenNotes', place)),
+      ...text(at('TextGoldenNotesScore', place), String(scores.golden)),
+      ...text(at('TextTotal', place)),
+      ...text(at('TextTotalScore', place), String(total)),
+    ]),
   ];
 }

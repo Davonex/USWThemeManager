@@ -8,6 +8,7 @@
  * @module sceneRenderer
  */
 import { fontSpec, loadFonts } from './fontRegistry.js';
+import { HELP_BOX, layoutHelp } from './helpLayout.js';
 import { processPixels } from './texturePixels.js';
 
 /** Métriques de Noto Sans (hhea) : la taille USDX = ascendante + descendante. */
@@ -369,6 +370,75 @@ function drawRectPrimitive(ctx, primitive) {
   ctx.fillRect(primitive.x, primitive.y, primitive.w, primitive.h);
 }
 
+/** Textes du popup Aide : police 0, gras (style 1), blancs. */
+const HELP_TEXT = Object.freeze({ font: 0, style: 1 });
+
+/**
+ * Popup Aide (TScreenPopupHelp.Draw) : fond gris à 80 %, tableau mis en page comme le jeu
+ * (helpLayout.js), limité au cadre (pas de défilement : le début de l'aide), et la barre de
+ * défilement quand l'aide est plus haute que le cadre.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} scale
+ * @param {ScenePrimitive & { kind: 'help' }} primitive
+ */
+function drawHelpPrimitive(ctx, scale, primitive) {
+  const measure = (/** @type {string} */ text, /** @type {number} */ size) => {
+    ctx.font = textMetrics(/** @type {any} */ ({ ...HELP_TEXT, size })).font;
+    return ctx.measureText(text).width;
+  };
+  const { rows, maxHigh } = layoutHelp(primitive.title, primitive.entry, measure);
+  const { left, right, top, bottom } = HELP_BOX;
+  const height = bottom - top;
+  const scrolls = maxHigh > height;
+  const margin = scrolls ? 20 : 5;
+  ctx.fillStyle = 'rgb(51 51 51 / 0.8)';
+  ctx.fillRect(left - 5, top - 5, right + margin - left + 5, height + 10);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left - 1, top - 1, right - left + 2, height + 2);
+  ctx.clip();
+  ctx.strokeStyle = 'rgb(255 255 255)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (const row of rows) {
+    for (const line of row.lines) {
+      ctx.moveTo(line.fX, line.fY);
+      ctx.lineTo(line.tX, line.tY);
+    }
+  }
+  ctx.stroke();
+  for (const row of rows) {
+    for (const text of row.texts) {
+      drawTextLine(ctx, scale, {
+        kind: 'text',
+        ...HELP_TEXT,
+        text: text.text,
+        x: text.x,
+        y: text.y,
+        size: text.size,
+        align: 0,
+        color: [1, 1, 1],
+        alpha: 1,
+        reflection: null,
+        section: null,
+        colorName: '',
+      });
+    }
+  }
+  ctx.restore();
+
+  if (scrolls) {
+    // DrawScroll : cadre blanc, curseur en haut (position 0), long de cadre / aide.
+    const x = right + 5;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgb(255 255 255)';
+    ctx.strokeRect(x, top, 10, height);
+    ctx.fillStyle = 'rgb(255 255 255)';
+    ctx.fillRect(x, top, 10, (height * height) / maxHigh);
+  }
+}
+
 /** Attend que la police du jeu soit chargée (sinon le premier dessin utiliserait une autre). */
 async function fontsReady() {
   await Promise.all([
@@ -391,7 +461,11 @@ export async function drawScene(ctx, scale, primitives, isCurrent) {
   await fontsReady();
   await loadFonts(
     primitives.flatMap((p) =>
-      p.kind === 'text' || p.kind === 'lyric' ? [{ font: p.font, style: p.style }] : [],
+      p.kind === 'text' || p.kind === 'lyric'
+        ? [{ font: p.font, style: p.style }]
+        : p.kind === 'help'
+          ? [HELP_TEXT]
+          : [],
     ),
   );
   const urls = primitives.flatMap((p) => (p.kind === 'image' && p.url ? [p.url] : []));
@@ -413,6 +487,7 @@ export async function drawScene(ctx, scale, primitives, isCurrent) {
           await drawImagePrimitive(ctx, scale, { ...primitive, url: primitive.url });
       } else if (primitive.kind === 'rect') drawRectPrimitive(ctx, primitive);
       else if (primitive.kind === 'lyric') drawLyricPrimitive(ctx, primitive);
+      else if (primitive.kind === 'help') drawHelpPrimitive(ctx, scale, primitive);
       else {
         const box = drawTextPrimitive(ctx, scale, primitive);
         if (primitive.section) hits.push({ section: primitive.section, ...box });

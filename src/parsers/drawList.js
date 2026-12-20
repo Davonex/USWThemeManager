@@ -35,9 +35,10 @@ const FADE_TEXTURE_CUT = 0.9;
  * choix (`selectSlide`), l'image est le fond de la zone des choix : texture `TexSBG`, type
  * `TypeSBG`, couleurs `SBGColor` / `SBGDColor`, largeur `SBGW` ; X et Y sont ceux de la liste.
  * @typedef {object} EditableImage
- * @property {'button' | 'static' | 'selectSlide' | 'rating' | 'avatar'} kind  « rating » : image
+ * @property {'button' | 'static' | 'selectSlide' | 'rating' | 'avatar' | 'volumeBar'} kind  « rating » : image
  *   de la note (écran Score) : son image Rating_<n> du skin, X, Y et sa taille ; « avatar » :
- *   avatar du joueur (écran Score), image fournie par le jeu : X, Y, W, H et Alpha seulement.
+ *   avatar du joueur (écran Score), image fournie par le jeu : X, Y, W, H et Alpha seulement ;
+ *   « volumeBar » : barre de volume du popup Aide, X, Y, W, H seulement.
  * @property {string} section
  * @property {number} x
  * @property {number} y
@@ -57,6 +58,7 @@ const FADE_TEXTURE_CUT = 0.9;
  * @property {{ size: number, colorName: string } | null} optionText  Liste de choix : taille
  *   des textes (`TextSize`) et couleur du choix affiché (`STColor`). La police n'est pas
  *   réglable : le jeu écrit toujours en police 0, style normal (TSelectSlide). null ailleurs.
+ * @property {number} [parent]  Bouton : groupe de boutons (`Parent`, 0 = aucun).
  */
 
 /**
@@ -111,9 +113,18 @@ const FADE_TEXTURE_CUT = 0.9;
  */
 
 /**
+ * Tableau du popup Aide (TScreenPopupHelp) : mis en page par le navigateur, qui mesure les
+ * textes pour les retours à la ligne.
+ * @typedef {object} HelpPrimitive
+ * @property {'help'} kind
+ * @property {string} title  « Aide: Main Menu » (MSG_HELP_TITLE traduit, titre de l'aide).
+ * @property {import('./helpFile.js').HelpEntry} entry
+ */
+
+/**
  * Élément dessiné. `under` : élément de l'écran situé sous une fenêtre (menu principal sous
  * « Quitter ») ; l'interface peut le masquer.
- * @typedef {(ImagePrimitive | TextPrimitive | RectPrimitive | LyricPrimitive) & { under?: boolean }} Primitive
+ * @typedef {(ImagePrimitive | TextPrimitive | RectPrimitive | LyricPrimitive | HelpPrimitive) & { under?: boolean }} Primitive
  */
 
 /**
@@ -285,6 +296,7 @@ function buttonInfo(button) {
       text.section ? [{ section: text.section, textId: text.textId ?? '' }] : [],
     ),
     optionText: null,
+    parent: button.parent,
   };
 }
 
@@ -293,10 +305,13 @@ function buttonInfo(button) {
  * (`parent` ≠ 0), ne dessine rien — comme au lancement de l'écran.
  * @param {import('./menuElements.js').ThemeButton} button
  * @param {boolean} isSelected
+ * @param {boolean} [isGroupOpen]  Le groupe du bouton (`parent`) est ouvert : le jeu rend
+ *   visibles tous ses boutons, même ceux qui ont `Visible = 0` (TButtonCollection.SetSelect).
  * @returns {Primitive[]}
  */
-export function buttonPrimitives(button, isSelected) {
-  if (!button.visible || button.parent !== 0) return [];
+export function buttonPrimitives(button, isSelected, isGroupOpen = false) {
+  const isShown = button.parent === 0 ? button.visible : isGroupOpen;
+  if (!isShown) return [];
   const progress = isSelected ? 1 : 0;
   const color = isSelected
     ? scaleColor(button.color, button.int)

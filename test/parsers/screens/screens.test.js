@@ -50,6 +50,118 @@ describe('menu principal', () => {
       false,
     );
   });
+
+  /**
+   * Contexte NouvelAn-like : `override` par-dessus le Modern d'exemple (thème de base).
+   * @param {string} override
+   */
+  async function overridden(override) {
+    const { parseIni } = await import('../../../src/parsers/iniFile.js');
+    const { createSectionResolver } = await import('../../../src/parsers/sectionResolver.js');
+    const { loadIniFixture } = await import('../../helpers/fixtures.js');
+    return {
+      ...(await createThemeContext()),
+      resolver: createSectionResolver(
+        parseIni(override),
+        await loadIniFixture('themes/Modern.ini'),
+      ),
+    };
+  }
+
+  it('groupe « Outils » ouvert : groupe et premier enfant sélectionnés, sa description', async () => {
+    const scene = buildMainScene(await createThemeContext(), 1);
+    assert.deepEqual(summary(scene), [
+      'I:Button',
+      'I:ButtonFade',
+      'T:Tools',
+      'I:MainIcon',
+      'T:SING_STATS_DESC',
+      'T:Menu principal',
+      'I:Button',
+      'T:Chanter',
+      'I:Button',
+      'T:SING_MULTI',
+      'I:Button',
+    ]);
+    const stats = scene.at(-1);
+    assert.ok(stats?.kind === 'image' && stats.y === 310);
+    // Le bouton dessiné garde son vrai groupe (réglage « Groupe » du panneau).
+    assert.equal(stats.editable?.parent, 1);
+  });
+
+  it('groupe ouvert : FirstChild choisit le bouton sélectionné', async () => {
+    const context = await overridden(
+      '[MainButtonCollection1]\nInherits = MainButtonSolo\nX = 560\nFirstChild = 5\n' +
+        '[MainButtonEditor]\nX = 565\nY = 345\nW = 140\nH = 30\nTex = Button\nParent = 1\n',
+    );
+    const scene = buildMainScene(context, 1);
+    assert.ok(scene.some((p) => p.kind === 'text' && p.text === 'SING_EDITOR_DESC'));
+  });
+
+  it('groupe sans bouton ou numéro inconnu : rien d’ouvert (aperçu d’ouverture)', async () => {
+    const context = await overridden(
+      '[MainButtonStats]\nInherits = DefaultFadeButton\nParent = 0\n',
+    );
+    assert.deepEqual(summary(buildMainScene(context, 1)), summary(buildMainScene(context)));
+    const modern = await createThemeContext();
+    assert.deepEqual(summary(buildMainScene(modern, 7)), summary(buildMainScene(modern)));
+  });
+
+  it('mainGroups : groupes du thème, libellé traduit, boutons rattachés, masqué', async () => {
+    const { mainGroups } = await import('../../../src/parsers/screens/mainScreen.js');
+    assert.deepEqual(mainGroups(await createThemeContext()), [
+      {
+        index: 1,
+        section: 'MainButtonCollection1',
+        label: 'Tools',
+        hasButtons: true,
+        hidden: false,
+      },
+    ]);
+    const hidden = await overridden(
+      '[MainButtonCollection1]\nInherits = MainButtonSolo\nX = -1000\n' +
+        '[MainButtonStats]\nX = 560\nParent = 0\n',
+    );
+    assert.deepEqual(
+      mainGroups(hidden).map(({ hasButtons, hidden: isHidden }) => [hasButtons, isHidden]),
+      [[false, true]],
+    );
+  });
+
+  it('openGroup : numéro d’un groupe qui a des boutons, sinon 0', async () => {
+    const { mainGroups, openGroup } = await import('../../../src/parsers/screens/mainScreen.js');
+    const groups = mainGroups(await createThemeContext());
+    assert.equal(openGroup('1', groups), 1);
+    assert.equal(openGroup(1, groups), 1);
+    for (const value of ['2', '0', 'abc', '', undefined, ['1'], '1.5']) {
+      assert.equal(openGroup(value, groups), 0, String(value));
+    }
+    assert.equal(openGroup('1', [{ ...groups[0], hasButtons: false }]), 0);
+  });
+
+  it('buttonGroupWarnings : groupe visible sans bouton, Parent sans groupe', async () => {
+    const { buttonGroupWarnings } = await import('../../../src/parsers/screens/mainScreen.js');
+    assert.deepEqual(buttonGroupWarnings(await createThemeContext()), []);
+    const empty = await overridden('[MainButtonStats]\nX = 560\nParent = 0\n');
+    assert.deepEqual(
+      buttonGroupWarnings(empty).map(({ code, params }) => [code, params]),
+      [['EMPTY_BUTTON_GROUP', { section: 'MainButtonCollection1', label: 'Tools' }]],
+    );
+    // Groupe vide mais masqué (hors de l'écran) : voulu, pas d'avertissement.
+    const hidden = await overridden(
+      '[MainButtonCollection1]\nInherits = MainButtonSolo\nX = -1000\n' +
+        '[MainButtonStats]\nX = 560\nParent = 0\n',
+    );
+    assert.deepEqual(buttonGroupWarnings(hidden), []);
+    const unknown = await overridden('[MainButtonStats]\nX = 560\nParent = 3\n');
+    assert.deepEqual(
+      buttonGroupWarnings(unknown).map(({ code, params }) => [code, params]),
+      [
+        ['EMPTY_BUTTON_GROUP', { section: 'MainButtonCollection1', label: 'Tools' }],
+        ['UNKNOWN_BUTTON_GROUP', { section: 'MainButtonStats', parent: 3 }],
+      ],
+    );
+  });
 });
 
 describe('grille des options', () => {
@@ -221,6 +333,122 @@ describe('écran de score', () => {
     const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
     const scene = buildScoreScene(await ratingContext());
     assert.ok(scene.some((p) => p.kind === 'image' && p.texture === 'Rating_5'));
+  });
+
+  /** @param {string} iniText */
+  async function contextWith(iniText) {
+    const { parseIni } = await import('../../../src/parsers/iniFile.js');
+    const { createSectionResolver } = await import('../../../src/parsers/sectionResolver.js');
+    return {
+      ...(await createThemeContext()),
+      resolver: createSectionResolver(parseIni(iniText), null),
+    };
+  }
+  /** @param {string} name */
+  const box = (name) => `[${name}]\nX = 10\nY = 20\nW = 60\nH = 60\n`;
+  /** @param {import('../../../src/parsers/drawList.js').Primitive[]} scene */
+  const ratingPictures = (scene) =>
+    scene.flatMap((p) =>
+      p.kind === 'image' && p.editable?.kind === 'rating' ? [[p.editable.section, p.texture]] : [],
+    );
+
+  it('nombre de joueurs demandé : 1, 2, 3, 4 ou 6, sinon 1', async () => {
+    const { playerCount } = await import('../../../src/parsers/screens/scoreScreen.js');
+    assert.deepEqual([1, 2, 3, 4, 6, '4'].map(playerCount), [1, 2, 3, 4, 6, 4]);
+    assert.deepEqual(
+      [5, 0, 7, 'abc', '', undefined, null, 2.5, '12', [2]].map(playerCount),
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    );
+  });
+
+  it('dispositions du jeu : préfixe et numéros des sections', async () => {
+    const { scoreLayout } = await import('../../../src/parsers/screens/scoreScreen.js');
+    assert.deepEqual(scoreLayout(1), { prefix: '', places: [1] });
+    assert.deepEqual(scoreLayout(2), { prefix: '', places: [2, 3] });
+    assert.deepEqual(scoreLayout(3), { prefix: '', places: [4, 5, 6] });
+    assert.deepEqual(scoreLayout(4), { prefix: 'FourP', places: [1, 2, 3, 4] });
+    assert.deepEqual(scoreLayout(6), { prefix: 'SixP', places: [1, 2, 3, 4, 5, 6] });
+  });
+
+  it('une note par joueur : la note choisie, puis une de moins (après 0 : 7)', async () => {
+    const { playerRatings } = await import('../../../src/parsers/screens/scoreScreen.js');
+    assert.deepEqual(playerRatings(5, 6), [5, 4, 3, 2, 1, 0]);
+    assert.deepEqual(playerRatings(1, 3), [1, 0, 7]);
+    assert.deepEqual(playerRatings(2, 1), [2]);
+  });
+
+  it('2 joueurs : sections 2 et 3, notes, avatars et noms de chaque joueur', async () => {
+    const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
+    const ini = [
+      box('ScoreStaticRatingPicture1'),
+      box('ScoreStaticRatingPicture2'),
+      box('ScoreStaticRatingPicture3'),
+      box('ScorePlayer2Avatar'),
+      box('ScorePlayer3Avatar'),
+      '[ScoreTextName2]\nX = 10\nY = 10\nSize = 20\n',
+      '[ScoreTextName3]\nX = 300\nY = 10\nSize = 20\n',
+    ].join('');
+    const scene = buildScoreScene({ ...(await contextWith(ini)), players: 2, rating: 5 });
+    assert.deepEqual(ratingPictures(scene), [
+      ['ScoreStaticRatingPicture2', 'Rating_5'],
+      ['ScoreStaticRatingPicture3', 'Rating_4'],
+    ]);
+    const avatars = scene.flatMap((p) =>
+      p.kind === 'image' && p.editable?.kind === 'avatar' ? [[p.editable.section, p.texture]] : [],
+    );
+    assert.deepEqual(avatars, [
+      ['ScorePlayer2Avatar', 'NoAvatar_P1'],
+      ['ScorePlayer3Avatar', 'NoAvatar_P2'],
+    ]);
+    const names = scene.flatMap((p) => (p.kind === 'text' ? [p.text] : []));
+    assert.deepEqual(names, ['Joueur 1', 'Joueur 2']);
+  });
+
+  it('4 joueurs : sections ScoreFourP…, celles sans préfixe ignorées', async () => {
+    const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
+    const ini = [
+      box('ScoreStaticRatingPicture1'),
+      ...[1, 2, 3, 4].map((n) => box(`ScoreFourPStaticRatingPicture${n}`)),
+    ].join('');
+    const scene = buildScoreScene({ ...(await contextWith(ini)), players: 4 });
+    assert.deepEqual(ratingPictures(scene), [
+      ['ScoreFourPStaticRatingPicture1', 'Rating_5'],
+      ['ScoreFourPStaticRatingPicture2', 'Rating_4'],
+      ['ScoreFourPStaticRatingPicture3', 'Rating_3'],
+      ['ScoreFourPStaticRatingPicture4', 'Rating_2'],
+    ]);
+  });
+
+  it('barres teintées à la couleur du joueur, pas de sa place', async () => {
+    const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
+    const ini = [
+      '[ScoreStaticBackLevel2]\nX = 10\nY = 100\nW = 40\nH = 300\n',
+      '[ScoreStaticBackLevel3]\nX = 400\nY = 100\nW = 40\nH = 300\n',
+    ].join('');
+    const context = await contextWith(ini);
+    const scene = buildScoreScene({ ...context, players: 2 });
+    const rgb = (/** @type {string} */ name) => {
+      const color = context.colors.get(name);
+      return color ? [color.r, color.g, color.b] : null;
+    };
+    const darkBars = scene.flatMap((p) =>
+      p.kind === 'image' && p.texture === 'ScoreLevel_Dark' ? [[p.x, p.color]] : [],
+    );
+    assert.deepEqual(darkBars, [
+      [10, rgb('P1Dark')],
+      [400, rgb('P2Dark')],
+    ]);
+    assert.notDeepEqual(rgb('P1Dark'), rgb('P2Dark'));
+  });
+
+  it('6 joueurs sans sections propres (comme Modern) : rien de dessiné, pas d’erreur', async () => {
+    const { buildScoreScene } = await import('../../../src/parsers/screens/scoreScreen.js');
+    const scene = buildScoreScene({
+      ...(await contextWith(box('ScoreStaticRatingPicture1'))),
+      players: 6,
+    });
+    assert.ok(!scene.some((p) => p.kind === 'image' && p.texture.startsWith('Rating_')));
+    assert.ok(!scene.some((p) => p.kind === 'image' && p.texture.startsWith('ScoreLevel_')));
   });
 });
 

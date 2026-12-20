@@ -64,7 +64,15 @@ describe('gameDeploy', () => {
       replaced: false,
       addedImages: ['Modern/[bg-load]blue.jpg', 'Modern/[main]button.png'],
       // Vidéo absente partout ; chemin qui sort du dossier des thèmes : jamais suivi.
-      missingImages: ['../../../secret.txt', '../Modern/[bg-video]ribbon.mov'],
+      // Avec leur gravité : la vidéo sert au fond des Options, rien n'utilise « Escape ».
+      missingImages: [
+        { file: '../../../secret.txt', verdict: 'harmless', uses: [] },
+        {
+          file: '../Modern/[bg-video]ribbon.mov',
+          verdict: 'fix',
+          uses: [{ screen: 'options', section: 'OptionsBackground' }],
+        },
+      ],
     });
     assert.equal(
       await readFile(path.join(gameDir, 'NouvelAn.ini'), 'utf8'),
