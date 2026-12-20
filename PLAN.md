@@ -267,6 +267,12 @@ texte = ascendante + descendante de la police ; version du jeu non affichée (`U
   textes : comme les champs X / Y, relatifs au bouton pour un texte de bouton).
 - Image : texture propre au bouton `<Section>Img` dans le thème (`Tex`) et son fichier dans
   `[Textures]` du skin (images PNG du dossier du skin ou des thèmes voisins).
+  **Importer une image…** (sous la liste, thème du dossier de travail seulement) : PNG
+  uniquement (transparence), copié dans le dossier du skin sous `[<écran>]<nom>.png`, un
+  préfixe par écran et par popup comme dans USDX (`[main]`, `[options]`, `[popup-question]`,
+  `[popup-search]`…) (`POST /api/themes/:theme/skins/:skin/button-images`), puis choisi pour
+  cet élément ; même fenêtre que l'import d'un fond. Un fichier de même nom et de contenu
+  identique est réutilisé (fonds compris) au lieu d'être refusé.
 - Ces réglages ne concernent que le bouton choisi : les sections qui héritaient de la clé
   (`Inherits`) reçoivent leur valeur actuelle (`POST /api/themes/:theme/pinned-edit`,
   parsers/pinnedEdits.js ; valeurs par défaut du jeu si la clé n'était définie nulle part).

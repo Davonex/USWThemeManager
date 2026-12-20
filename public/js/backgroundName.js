@@ -20,6 +20,21 @@ const BACKGROUND_PREFIXES = Object.freeze({
   score: 'bg-score',
 });
 
+/**
+ * Préfixe du nom de fichier d'une image de bouton importée, par écran (un par popup).
+ * Copie de BUTTON_IMAGE_PREFIXES dans src/parsers/screenBackground.js : à garder identique.
+ */
+const BUTTON_IMAGE_PREFIXES = Object.freeze({
+  loading: 'loading',
+  main: 'main',
+  options: 'options',
+  song: 'song',
+  sing: 'sing',
+  score: 'score',
+  quit: 'popup-question',
+  search: 'popup-search',
+});
+
 const MAX_NAME_LENGTH = 40;
 
 /**
@@ -37,6 +52,16 @@ export function backgroundPrefix(screen) {
   return Object.hasOwn(BACKGROUND_PREFIXES, screen)
     ? BACKGROUND_PREFIXES[/** @type {keyof typeof BACKGROUND_PREFIXES} */ (screen)]
     : 'bg-main';
+}
+
+/**
+ * @param {string} screen
+ * @returns {string}
+ */
+export function buttonImagePrefix(screen) {
+  return Object.hasOwn(BUTTON_IMAGE_PREFIXES, screen)
+    ? BUTTON_IMAGE_PREFIXES[/** @type {keyof typeof BUTTON_IMAGE_PREFIXES} */ (screen)]
+    : 'main';
 }
 
 /**

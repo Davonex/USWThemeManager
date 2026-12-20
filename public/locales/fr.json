@@ -55,6 +55,7 @@
     "INVALID_IMAGE": "Ce fichier n'est pas une image PNG ou JPEG valide.",
     "IMAGE_TOO_LARGE": "Cette image est trop volumineuse (20 Mo au plus).",
     "INVALID_FILE_NAME": "Nom de fichier invalide : lettres, chiffres, espaces, - et _ seulement (40 caractères au plus).",
+    "PNG_REQUIRED": "Une image de bouton doit être un fichier PNG (pour la transparence).",
     "BACKGROUND_EXISTS": "Une image porte déjà ce nom dans le dossier du skin.",
     "FONT_NOT_FOUND": "Police introuvable.",
     "INVALID_NAME": "Nom refusé : lettres, chiffres, espaces, - et _ seulement (40 caractères au plus).",
@@ -230,10 +231,18 @@
     "submit": "Importer",
     "missing": "Choisis un fichier image et saisis un nom.",
     "done": "Image « {file} » importée. Clique sur Enregistrer pour écrire la modification.",
+    "reused": "Image « {file} » déjà présente dans le dossier du skin : elle est réutilisée. Clique sur Enregistrer pour écrire la modification.",
     "warnings": {
       "NOT_4_3": "L'image fait {width}×{height} : pas en 4:3, elle sera déformée.",
       "TOO_SMALL": "L'image fait {width}×{height} : plus petite que 800×600, elle peut paraître floue."
     }
+  },
+  "buttonImageImport": {
+    "title": "Importer une image de bouton",
+    "file": "Fichier image (.png)",
+    "help": "L'image PNG est copiée dans le dossier du skin, puis utilisée par cet élément seulement. La transparence est conservée.",
+    "done": "Image « {file} » importée pour {section}. Clique sur Enregistrer pour écrire la modification.",
+    "reused": "Image « {file} » déjà présente dans le dossier du skin : elle est réutilisée pour {section}. Clique sur Enregistrer pour écrire la modification."
   },
   "fonts": {
     "importOpen": "Importer une police…",

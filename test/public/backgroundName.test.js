@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   backgroundPrefix,
+  buttonImagePrefix,
   MAX_BACKGROUND_BYTES,
   suggestBackgroundName,
 } from '../../public/js/backgroundName.js';
 import { MAX_BACKGROUND_BYTES as SERVER_MAX_BYTES } from '../../src/parsers/imageFile.js';
-import { BACKGROUND_PREFIXES } from '../../src/parsers/screenBackground.js';
+import { BACKGROUND_PREFIXES, BUTTON_IMAGE_PREFIXES } from '../../src/parsers/screenBackground.js';
 import { isSafeFileName } from '../../src/utils/fileWrite.js';
 
 describe('backgroundName', () => {
@@ -31,6 +32,14 @@ describe('backgroundName', () => {
     assert.equal(backgroundPrefix('loading'), 'bg-load');
     assert.equal(backgroundPrefix('quit'), 'bg-main');
     assert.equal(backgroundPrefix('unknown'), 'bg-main');
+  });
+
+  it('préfixe des images de bouton : un par popup, identique au serveur', () => {
+    assert.equal(buttonImagePrefix('quit'), 'popup-question');
+    assert.equal(buttonImagePrefix('unknown'), 'main');
+    for (const [screen, prefix] of Object.entries(BUTTON_IMAGE_PREFIXES)) {
+      assert.equal(buttonImagePrefix(screen), prefix);
+    }
   });
 
   it('retire le préfixe [...] d’USDX', () => {
