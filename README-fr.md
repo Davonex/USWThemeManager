@@ -46,7 +46,9 @@ _L'écran Chargement d'un thème, son texte « Chargement… » sélectionné._
   (ou toutes d'un coup) d'un thème du dossier de travail : une copie part d'abord dans le
   dossier de sauvegarde, et les lignes du skin qui la nommaient sont retirées. **Renommer…**
   change le nom d'une image et met à jour les skins qui l'utilisent ; **Garder celle-ci** fait
-  pointer les copies d'un doublon vers l'image choisie, puis les supprime.
+  pointer les copies d'un doublon vers l'image choisie, puis les supprime (aussi depuis le
+  groupe Modern : les skins utilisent alors `../Modern/…`). Les images prises dans un autre
+  thème que Modern sont listées, avec **Copier dans ce thème**.
 - **Édition**, toujours active : on clique un texte, un bouton, une image fixe ou une liste de
   choix dans l'aperçu (ou on le choisit dans la liste **Élément**) et on le règle dans le
   panneau de droite, en trois onglets comme draw.io :

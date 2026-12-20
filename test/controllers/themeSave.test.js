@@ -564,6 +564,18 @@ describe('API des actions sur les images du thème', () => {
     assert.equal(invalid.json.error.code, 'INVALID_IMAGE_NAME');
   });
 
+  it('POST images/copy-in : 400 si la liste est invalide, 404 si le chemin est inconnu', async () => {
+    for (const body of [{}, { values: '../Deluxe/x.png' }, { values: [] }]) {
+      const result = await post('copy-in', body);
+      assert.equal(result.status, 400);
+      assert.equal(result.json.error.code, 'INVALID_FILE_NAME');
+    }
+    const unknown = await post('copy-in', { values: ['../Deluxe/x.png'] });
+    assert.equal(unknown.status, 404);
+    assert.equal(unknown.json.error.code, 'IMAGE_NOT_FOUND');
+    assert.deepEqual(unknown.json.error.params, { file: '../Deluxe/x.png' });
+  });
+
   it('POST images/keep : 200, copie supprimée', async () => {
     const result = await post('keep', { file: '[main]apres.png', deleteCopies: true });
     assert.equal(result.status, 200);

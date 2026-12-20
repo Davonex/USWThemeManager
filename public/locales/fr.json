@@ -521,7 +521,14 @@
     "actionUnsaved": "Enregistrez ou abandonnez d’abord vos modifications.",
     "renamed": "Image renommée {name} ; {n} ligne(s) de skin mise(s) à jour.",
     "kept": "{n} ligne(s) de skin utilisent maintenant cette image ; {deleted} copie(s) supprimée(s).",
-    "keptSpared": "{name} est gardée : utilisée par {themes}."
+    "keptSpared": "{name} est gardée : utilisée par {themes}.",
+    "borrowed": "Images d’autres thèmes",
+    "borrowedHint": "Le thème n’est pas autonome : ces lignes du skin utilisent une image d’un autre thème que son thème de base.",
+    "borrowedUnused": "rien ne l’affiche",
+    "borrowedMissing": "fichier introuvable",
+    "copyIn": "Copier dans ce thème",
+    "copyInAll": "Tout copier ({n})",
+    "copiedIn": "{n} image(s) copiée(s) dans le thème, {reused} déjà présente(s) ; {lines} ligne(s) de skin mise(s) à jour."
   },
   "gameScreens": {
     "all": "Tous les écrans",

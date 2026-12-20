@@ -486,6 +486,107 @@ describe('imageActions', () => {
     });
   });
 
+  describe('copyIntoTheme', () => {
+    const deluxe = () => path.join(dirs.usdxThemes, 'Deluxe');
+    /** Lignes ajoutées en tête de [Textures] du skin de NouvelAn. */
+    async function borrow(/** @type {string} */ lines) {
+      await mkdir(deluxe(), { recursive: true });
+      await writeFile(path.join(deluxe(), 'x.png'), 'image-deluxe');
+      const text = await readFile(skinFile(), 'utf8');
+      await writeFile(skinFile(), text.replace('[Textures]', `[Textures]\r\n${lines}`));
+      await library.load();
+    }
+
+    it('copie sous le même nom, lignes réécrites, thème d’origine intact', async () => {
+      await borrow('X1 = ../Deluxe/x.png\r\nX2 = ..\\Deluxe\\X.PNG');
+      const skinBefore = await readFile(skinFile(), 'utf8');
+      const result = await actions.copyIntoTheme(theme('NouvelAn'), ['../Deluxe/x.png']);
+      assert.deepEqual(result.copied, [{ value: '../Deluxe/x.png', file: 'x.png' }]);
+      assert.deepEqual(result.reused, []);
+      assert.deepEqual(result.updatedTextures, [
+        { skin: '2026', texture: 'X1' },
+        { skin: '2026', texture: 'X2' },
+      ]);
+      assert.equal(await readFile(path.join(folder(), 'x.png'), 'utf8'), 'image-deluxe');
+      const after = await readFile(skinFile(), 'utf8');
+      assert.match(after, /X1 = x\.png\r\nX2 = x\.png\r\n/);
+      assert.equal(await readFile(path.join(deluxe(), 'x.png'), 'utf8'), 'image-deluxe');
+      const saved = path.join(backupDir, STAMP, 'NouvelAn', '2026.ini');
+      assert.equal(await readFile(saved, 'utf8'), skinBefore);
+    });
+
+    it('même nom déjà là, même contenu : réutilisé sans copie', async () => {
+      await borrow('X1 = ../Deluxe/x.png');
+      await writeFile(path.join(folder(), 'x.png'), 'image-deluxe');
+      const result = await actions.copyIntoTheme(theme('NouvelAn'), ['../Deluxe/x.png']);
+      assert.deepEqual(result.copied, []);
+      assert.deepEqual(result.reused, [{ value: '../Deluxe/x.png', file: 'x.png' }]);
+      assert.match(await readFile(skinFile(), 'utf8'), /X1 = x\.png/);
+    });
+
+    it('même nom, autre contenu : copie suffixée du thème d’origine, rien écrasé', async () => {
+      await borrow('X1 = ../Deluxe/x.png');
+      await writeFile(path.join(folder(), 'x.png'), 'autre');
+      const result = await actions.copyIntoTheme(theme('NouvelAn'), ['../Deluxe/x.png']);
+      assert.deepEqual(result.copied, [{ value: '../Deluxe/x.png', file: 'x-Deluxe.png' }]);
+      assert.equal(await readFile(path.join(folder(), 'x.png'), 'utf8'), 'autre');
+      assert.equal(await readFile(path.join(folder(), 'x-Deluxe.png'), 'utf8'), 'image-deluxe');
+      assert.match(await readFile(skinFile(), 'utf8'), /X1 = x-Deluxe\.png/);
+    });
+
+    it('deux thèmes, même nom de fichier, dans une seule demande : pas de plantage', async () => {
+      await borrow('X1 = ../Deluxe/x.png\r\nX2 = ../Other/x.png\r\nX3 = ../Same/x.png');
+      await mkdir(path.join(dirs.usdxThemes, 'Other'));
+      await writeFile(path.join(dirs.usdxThemes, 'Other', 'x.png'), 'image-other');
+      await mkdir(path.join(dirs.usdxThemes, 'Same'));
+      await writeFile(path.join(dirs.usdxThemes, 'Same', 'x.png'), 'image-deluxe');
+      await library.load();
+      const result = await actions.copyIntoTheme(theme('NouvelAn'), [
+        '../Deluxe/x.png',
+        '../Other/x.png',
+        '../Same/x.png',
+      ]);
+      assert.deepEqual(result.copied, [
+        { value: '../Deluxe/x.png', file: 'x.png' },
+        { value: '../Other/x.png', file: 'x-Other.png' },
+      ]);
+      assert.deepEqual(result.reused, [{ value: '../Same/x.png', file: 'x.png' }]);
+      assert.equal(await readFile(path.join(folder(), 'x-Other.png'), 'utf8'), 'image-other');
+      assert.match(
+        await readFile(skinFile(), 'utf8'),
+        /X1 = x\.png\r\nX2 = x-Other\.png\r\nX3 = x\.png/,
+      );
+    });
+
+    it('les deux noms pris : 409, rien touché', async () => {
+      await borrow('X1 = ../Deluxe/x.png');
+      await writeFile(path.join(folder(), 'x.png'), 'autre');
+      await writeFile(path.join(folder(), 'x-Deluxe.png'), 'autre encore');
+      const skinBefore = await readFile(skinFile(), 'utf8');
+      await rejectsWith(
+        actions.copyIntoTheme(theme('NouvelAn'), ['../Deluxe/x.png']),
+        'IMAGE_NAME_TAKEN',
+        409,
+      );
+      assert.equal(await readFile(skinFile(), 'utf8'), skinBefore);
+    });
+
+    it('chemin inconnu du skin ou fichier introuvable : 404 ; liste vide : 400', async () => {
+      await borrow('X1 = ../Deluxe/absente.png');
+      await rejectsWith(
+        actions.copyIntoTheme(theme('NouvelAn'), ['../Deluxe/x.png']),
+        'IMAGE_NOT_FOUND',
+        404,
+      );
+      await rejectsWith(
+        actions.copyIntoTheme(theme('NouvelAn'), ['../Deluxe/absente.png']),
+        'IMAGE_NOT_FOUND',
+        404,
+      );
+      await rejectsWith(actions.copyIntoTheme(theme('NouvelAn'), []), 'INVALID_FILE_NAME', 400);
+    });
+  });
+
   describe('keepImage', () => {
     /** Copie du fond de l'écran (même contenu), que le fond utilise à la place. */
     async function useCopy() {
@@ -549,6 +650,44 @@ describe('imageActions', () => {
       assert.deepEqual(result.deleted, []);
       assert.deepEqual(result.spared, [{ file: '[bg-main]copie.jpg', themes: 'NouvelAn' }]);
       assert.equal(await exists(path.join(folder(), '[bg-main]copie.jpg')), true);
+    });
+
+    it('garder l’image de Modern : lignes vers ../Modern/…, copie supprimée, Modern intact', async () => {
+      const modernDir = theme('Modern').skins[0].dir;
+      const original = await readFile(path.join(modernDir, '[bg-main]blue.jpg'));
+      await writeFile(path.join(folder(), '[bg-main]bleu.jpg'), original);
+      const text = await readFile(skinFile(), 'utf8');
+      await writeFile(
+        skinFile(),
+        text.replace(/(MainBG\s*=\s*)\[bg-main\]2026\.jpg/, '$1[bg-main]bleu.jpg'),
+      );
+      await library.load();
+      const result = await actions.keepImage(
+        theme('NouvelAn'),
+        '../Modern/[bg-main]blue.jpg',
+        true,
+      );
+      assert.equal(result.kept, '../Modern/[bg-main]blue.jpg');
+      assert.deepEqual(result.deleted, ['[bg-main]bleu.jpg']);
+      assert.match(
+        await readFile(skinFile(), 'utf8'),
+        /MainBG\s*=\s*\.\.\/Modern\/\[bg-main\]blue\.jpg/,
+      );
+      assert.equal(await exists(path.join(folder(), '[bg-main]bleu.jpg')), false);
+      assert.deepEqual(await readFile(path.join(modernDir, '[bg-main]blue.jpg')), original);
+    });
+
+    it('image de Modern sans copie dans le thème : 409 ; autre dossier : 404', async () => {
+      await rejectsWith(
+        actions.keepImage(theme('NouvelAn'), '../Modern/[special]bar1.png', true),
+        'IMAGE_NO_COPY',
+        409,
+      );
+      await rejectsWith(
+        actions.keepImage(theme('NouvelAn'), '../Autre/x.png', true),
+        'IMAGE_NOT_FOUND',
+        404,
+      );
     });
 
     it('sans copie : 409 ; deleteCopies absent : 400', async () => {

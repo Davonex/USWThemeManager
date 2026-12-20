@@ -346,6 +346,15 @@ describe('retargetTextureFiles', () => {
     assert.deepEqual(result.changed, ['A', 'B', 'C']);
   });
 
+  it('valeur entière remplacée (wholeValue) : dossier écrit dans la ligne abandonné', () => {
+    const text = '[Textures]\r\nA = ../Deluxe/x.png\r\nB = ..\\Deluxe\\x.png\r\n';
+    const result = retargetTextureFiles(text, new Map([['../deluxe/x.png', 'x.png']]), {
+      wholeValue: true,
+    });
+    assert.equal(result.text, '[Textures]\r\nA = x.png\r\nB = x.png\r\n');
+    assert.deepEqual(result.changed, ['A', 'B']);
+  });
+
   it('plusieurs fichiers vers un seul (doublons)', () => {
     const text = '[Textures]\nA = a.png\nB = b.png\nC = c.png';
     const result = retargetTextureFiles(

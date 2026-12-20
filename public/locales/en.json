@@ -521,7 +521,14 @@
     "actionUnsaved": "Save or discard your changes first.",
     "renamed": "Image renamed {name}; {n} skin line(s) updated.",
     "kept": "{n} skin line(s) now use this image; {deleted} copy(ies) deleted.",
-    "keptSpared": "{name} is kept: used by {themes}."
+    "keptSpared": "{name} is kept: used by {themes}.",
+    "borrowed": "Images from other themes",
+    "borrowedHint": "The theme is not self-contained: these skin lines use an image of another theme than its base theme.",
+    "borrowedUnused": "nothing displays it",
+    "borrowedMissing": "file not found",
+    "copyIn": "Copy into this theme",
+    "copyInAll": "Copy all ({n})",
+    "copiedIn": "{n} image(s) copied into the theme, {reused} already there; {lines} skin line(s) updated."
   },
   "gameScreens": {
     "all": "All screens",

@@ -327,10 +327,14 @@ describe('copies d’une image (Garder celle-ci)', () => {
     assert.deepEqual(duplicateCopies(images, '[main]c.png'), ['[main]a.png', '[main]b.png']);
   });
 
-  it('copie d’une image du thème de base, ou image du thème de base : rien', () => {
+  it('copie d’une image du thème de base : rien (on garde celle de Modern depuis Modern)', () => {
     assert.deepEqual(duplicateCopies(images, '[main]seule.png'), []);
-    assert.deepEqual(duplicateCopies(images, '../Modern/[main]m.png'), []);
     assert.deepEqual(duplicateCopies(images, '[main]absente.png'), []);
+  });
+
+  it('image du thème de base : les images du thème qui en sont des copies', () => {
+    assert.deepEqual(duplicateCopies(images, '../Modern/[main]m.png'), ['[main]seule.png']);
+    assert.deepEqual(duplicateCopies(images, '../Modern/[main]autre.png'), []);
   });
 });
 

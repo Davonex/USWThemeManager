@@ -389,6 +389,18 @@ export const saveThemeAs = (theme, name, edits, skinChange) =>
  * @typedef {object} ImageReport
  * @property {ThemeImage[]} images  Celles du thème, puis celles du BaseTheme.
  * @property {{ skin: string, images: ImageCheckItem[] }[]} missing  Images manquantes, par skin.
+ * @property {BorrowedImage[]} borrowed  Images prises dans un autre thème que Modern.
+ */
+
+/**
+ * @typedef {object} BorrowedImage
+ * @property {string} skin
+ * @property {string} texture
+ * @property {string} value  Chemin tel qu'écrit dans le skin (« ../Deluxe/x.png »).
+ * @property {string} folder  Thème d'origine.
+ * @property {string} file  Nom du fichier.
+ * @property {{ screen: string, section: string | null }[]} uses
+ * @property {boolean} found  Fichier trouvé sur le disque.
  */
 
 /**
@@ -445,6 +457,18 @@ export const renameThemeImage = (theme, file, name) =>
  */
 export const keepThemeImage = (theme, file, deleteCopies) =>
   sendJson('POST', `/themes/${encodeURIComponent(theme)}/images/keep`, { file, deleteCopies });
+
+/**
+ * Images prises dans un autre thème que Modern : copiées dans ce thème (même nom, sinon
+ * suffixé du thème d'origine), lignes des skins réécrites vers la copie.
+ * @param {string} theme
+ * @param {string[]} values  Chemins tels qu'écrits dans les skins (« ../Deluxe/x.png »).
+ * @returns {Promise<{ data: { copied: { value: string, file: string }[],
+ *   reused: { value: string, file: string }[],
+ *   updatedTextures: { skin: string, texture: string }[] } }>}
+ */
+export const copyImagesIntoTheme = (theme, values) =>
+  sendJson('POST', `/themes/${encodeURIComponent(theme)}/images/copy-in`, { values });
 
 /**
  * « Tester dans le jeu » : copie le thème enregistré dans le dossier des thèmes du jeu.

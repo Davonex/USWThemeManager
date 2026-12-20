@@ -6,7 +6,7 @@
  * ou supprimé est d'abord copié dans BACKUP_DIR.
  * @module services/imageActions
  */
-import { constants, copyFile, mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { constants, copyFile, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pathKey } from '../parsers/imageUsage.js';
 import {
@@ -24,6 +24,19 @@ import { encodeOrFail, ThemeWriteError } from './themeWriter.js';
  * @param {string} b
  */
 const sameDir = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+
+/**
+ * Même contenu (octet par octet).
+ * @param {string} a
+ * @param {string} b
+ */
+async function sameContent(a, b) {
+  const [left, right] = await Promise.all([readFile(a), readFile(b)]);
+  return left.equals(right);
+}
+
+/** « ../<dossier>/<fichier> » : image d'un autre dossier de thème. */
+const OTHER_FOLDER_FILE = /^\.\.[\\/][^\\/]+[\\/][^\\/]+$/;
 
 /** Nombre d'images au plus par demande. */
 const MAX_FILES = 500;
@@ -67,6 +80,13 @@ const extensionOf = (name) => path.extname(name).slice(1).toLowerCase();
  */
 
 /**
+ * @typedef {object} CopyResult
+ * @property {{ value: string, file: string }[]} copied  Chemin d'origine → copie dans le thème.
+ * @property {{ value: string, file: string }[]} reused  Même contenu déjà dans le thème.
+ * @property {{ skin: string, texture: string }[]} updatedTextures
+ */
+
+/**
  * @typedef {object} ImageActions
  * @property {(theme: import('./themeLibrary.js').ThemeEntry, files: string[]) =>
  *   Promise<DeleteResult>} deleteImages  Images inutilisées du dossier du thème ; refus
@@ -78,6 +98,9 @@ const extensionOf = (name) => path.extname(name).slice(1).toLowerCase();
  *   deleteCopies: boolean) => Promise<KeepResult>} keepImage  Les lignes des skins qui
  *   nomment une copie de l'image (même contenu) la nomment à sa place ; copies supprimées si
  *   demandé, sauf celles qu'un autre thème nomme.
+ * @property {(theme: import('./themeLibrary.js').ThemeEntry, values: string[]) =>
+ *   Promise<CopyResult>} copyIntoTheme  Images prises dans un autre thème (chemins tels
+ *   qu'écrits dans les skins) copiées dans le dossier du thème ; lignes réécrites vers la copie.
  */
 
 /**
@@ -180,18 +203,27 @@ export function createImageActions({
    * @param {import('./themeLibrary.js').SkinEntry} first
    */
   async function ownImages(theme, first) {
-    const base = theme.header.baseTheme ? library.findTheme(theme.header.baseTheme) : null;
-    const { images } = await themeImages.report(theme, first, {
-      themeIni: theme.ini,
-      baseIni: base?.ini ?? null,
-      skin: first.skin,
-      baseFolder: base?.skins[0] ? path.basename(base.skins[0].dir) : '',
-    });
+    const { images } = await savedReport(theme, first);
     return new Map(
       images
         .filter((image) => image.group === 'theme')
         .map((image) => [pathKey(image.value), image]),
     );
+  }
+
+  /**
+   * Rapport d'images de la version enregistrée du thème.
+   * @param {import('./themeLibrary.js').ThemeEntry} theme
+   * @param {import('./themeLibrary.js').SkinEntry} first
+   */
+  async function savedReport(theme, first) {
+    const base = theme.header.baseTheme ? library.findTheme(theme.header.baseTheme) : null;
+    return themeImages.report(theme, first, {
+      themeIni: theme.ini,
+      baseIni: base?.ini ?? null,
+      skin: first.skin,
+      baseFolder: base?.skins[0] ? path.basename(base.skins[0].dir) : '',
+    });
   }
 
   /**
@@ -400,19 +432,121 @@ export function createImageActions({
       return { file: image.value, renamed: name, updatedTextures: textures };
     },
 
+    async copyIntoTheme(given, values) {
+      const { theme, first, dir, folder } = await openTheme(given);
+      if (
+        !Array.isArray(values) ||
+        values.length === 0 ||
+        values.length > MAX_FILES ||
+        values.some((value) => typeof value !== 'string')
+      ) {
+        throw new ThemeWriteError('INVALID_FILE_NAME', 400, 'Invalid image list');
+      }
+      const { borrowed } = await savedReport(theme, first);
+      // Première ligne qui nomme chaque fichier (même chemin à la casse et aux barres près).
+      const byKey = new Map();
+      for (const image of borrowed) {
+        const key = pathKey(image.value);
+        if (image.found && !byKey.has(key)) byKey.set(key, image);
+      }
+      const taken = new Set((await readdir(dir)).map((name) => name.toLowerCase()));
+      /** Fichier copié ou réutilisé, par chemin d'origine (pathKey). */
+      const targets = new Map();
+      /** @type {{ source: string, file: string }[]} */
+      const copies = [];
+      /** Nom prévu dans cette demande (minuscules) → fichier source. */
+      const planned = new Map();
+      /** @type {CopyResult['copied']} */
+      const copied = [];
+      /** @type {CopyResult['reused']} */
+      const reused = [];
+      for (const value of values) {
+        const key = pathKey(value);
+        if (targets.has(key)) continue;
+        const image = byKey.get(key);
+        const entry = theme.skins.find(({ name }) => name === image?.skin);
+        const source = image && entry ? await library.locateTexture(entry, image.value) : null;
+        if (!image || !source) {
+          throw new ThemeWriteError('IMAGE_NOT_FOUND', 404, 'Image not found', { file: value });
+        }
+        // Même nom libre : copié ; pris au même contenu : réutilisé ; sinon nom suffixé du
+        // thème d'origine. Jamais d'écrasement.
+        let [file] = checkNames(dir, [image.file]);
+        let isCopy = !taken.has(file.toLowerCase());
+        // Nom déjà prévu par cette même demande : on compare à sa source (pas encore copiée).
+        const existing = planned.get(file.toLowerCase()) ?? path.join(dir, file);
+        if (!isCopy && !(await sameContent(source, existing))) {
+          const dot = file.lastIndexOf('.');
+          [file] = checkNames(dir, [`${file.slice(0, dot)}-${image.folder}${file.slice(dot)}`]);
+          if (taken.has(file.toLowerCase())) {
+            throw new ThemeWriteError('IMAGE_NAME_TAKEN', 409, 'Image name taken', { file });
+          }
+          isCopy = true;
+        }
+        targets.set(key, file);
+        if (isCopy) {
+          taken.add(file.toLowerCase());
+          planned.set(file.toLowerCase(), source);
+          copies.push({ source, file });
+          copied.push({ value: image.value, file });
+        } else {
+          reused.push({ value: image.value, file });
+        }
+      }
+      const { writes, textures } = await skinRewrites(theme, (text) => {
+        const result = retargetTextureFiles(text, targets, { wholeValue: true });
+        return { text: result.text, textures: result.changed };
+      });
+
+      // Copies d'abord, puis skins : les skins nomment toujours un fichier qui existe. Le
+      // thème d'origine n'est que lu.
+      try {
+        for (const { source, file } of copies) {
+          await copyFile(source, path.join(dir, file), constants.COPYFILE_EXCL);
+        }
+        await backupAndWriteSkins(folder, writes, []);
+      } finally {
+        await library.load();
+      }
+      return { copied, reused, updatedTextures: textures };
+    },
+
     async keepImage(given, file, deleteCopies) {
       const { theme, first, dir, folder } = await openTheme(given);
-      const [name] = checkNames(dir, [file]);
       if (typeof deleteCopies !== 'boolean') {
         throw new ThemeWriteError('INVALID_REQUEST', 400, 'deleteCopies must be a boolean');
       }
-      const kept = findImage(await ownImages(theme, first), name).value;
+      const files = await imageFiles.list(dir);
+      // Image gardée : une du thème, ou une du BaseTheme (« ../Modern/<fichier> », jamais
+      // modifiée : les lignes y pointeront).
+      const fromBase = typeof file === 'string' && OTHER_FOLDER_FILE.test(file);
+      let kept = '';
+      let hash = '';
+      if (fromBase) {
+        const { images } = await savedReport(theme, first);
+        const image = images.find(
+          (candidate) => candidate.group === 'base' && pathKey(candidate.value) === pathKey(file),
+        );
+        const located = image ? await library.locateTexture(first, image.value) : null;
+        if (!image || !located) {
+          throw new ThemeWriteError('IMAGE_NOT_FOUND', 404, 'Image not found', { file });
+        }
+        kept = image.value;
+        const name = path.basename(located).toLowerCase();
+        const infos = await imageFiles.list(path.dirname(located));
+        hash = infos.find((info) => info.name.toLowerCase() === name)?.hash ?? '';
+      } else {
+        const [name] = checkNames(dir, [file]);
+        kept = findImage(await ownImages(theme, first), name).value;
+        hash = files.find((info) => pathKey(info.name) === pathKey(kept))?.hash ?? '';
+      }
       // Copies : même contenu (empreinte), dans le dossier du thème ; fichier illisible
       // (empreinte vide) : contenu inconnu, jamais une copie.
-      const files = await imageFiles.list(dir);
-      const hash = files.find((info) => pathKey(info.name) === pathKey(kept))?.hash ?? '';
       const copies = files
-        .filter((info) => hash !== '' && info.hash === hash && pathKey(info.name) !== pathKey(kept))
+        .filter(
+          (info) =>
+            hash !== '' && info.hash === hash && (fromBase || pathKey(info.name) !== pathKey(kept)),
+        )
         .map((info) => info.name);
       if (copies.length === 0) {
         throw new ThemeWriteError('IMAGE_NO_COPY', 409, 'Image has no copy', { file: kept });
@@ -421,7 +555,7 @@ export function createImageActions({
         copies.flatMap((copy) => keysOf(folder, copy)).map((key) => [key, kept]),
       );
       const { writes, textures } = await skinRewrites(theme, (text) => {
-        const result = retargetTextureFiles(text, targets);
+        const result = retargetTextureFiles(text, targets, { wholeValue: fromBase });
         return { text: result.text, textures: result.changed };
       });
       // Copies plus nommées par ce thème ; celles qu'un autre thème nomme restent.

@@ -189,8 +189,9 @@ export function deletableFiles({ images, selected, filter, query }) {
 
 /**
  * Copies d'une image du thème (même contenu, d'après `duplicateOf`), elle exceptée : ce que
- * « Garder celle-ci » remplace. Les doublons d'une image du thème de base ne comptent pas :
- * on ne fait pas pointer ce thème vers un autre dossier.
+ * « Garder celle-ci » remplace. Pour une image du thème de base : les images du thème qui en
+ * sont des copies (les skins pointeront vers « ../Modern/… »). Une image du thème copie de
+ * celle de Modern n'a pas de copies à elle : on la remplace depuis l'image de Modern.
  * @param {import('./api.js').ThemeImage[]} images
  * @param {string} value
  * @returns {string[]}
@@ -201,6 +202,9 @@ export function duplicateCopies(images, value) {
   /** Image de référence du groupe de copies. */
   const referenceOf = (/** @type {import('./api.js').ThemeImage} */ image) =>
     image.duplicateOf !== null && values.has(image.duplicateOf) ? image.duplicateOf : image.value;
+  if (images.some((image) => image.group === 'base' && image.value === value)) {
+    return own.filter((image) => image.duplicateOf === value).map((image) => image.value);
+  }
   const target = own.find((image) => image.value === value);
   if (!target) return [];
   const reference = referenceOf(target);

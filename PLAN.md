@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 444 avec À propos, Statistiques et Jukebox ; 448 avec le reflet des boutons ; 456 avec la fenêtre Images du thème ; 478 avec son mode gestion ; 506 avec la suppression des images inutilisées ; 539 avec Renommer et Garder celle-ci) ; voir aussi § 8 bis à
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 444 avec À propos, Statistiques et Jukebox ; 448 avec le reflet des boutons ; 456 avec la fenêtre Images du thème ; 478 avec son mode gestion ; 506 avec la suppression des images inutilisées ; 539 avec Renommer et Garder celle-ci ; 556 avec les images d’autres thèmes) ; voir aussi § 8 bis à
 8 decies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
@@ -683,7 +683,7 @@ Conception : `docs/superpowers/specs/2026-12-19-ecrans-apropos-stats-jukebox-des
   - Pas montrés : menu de la chanson, options, bloc « chanson en cours » (liste fermée).
   - Images importées : fonds `[bg-jukebox]`, éléments `[jukebox]`.
 
-## 8 undecies. Gestionnaire d'images (étapes 1 à 4 faites)
+## 8 undecies. Gestionnaire d'images (étapes 1 à 5 faites)
 
 Conception : `docs/superpowers/specs/2026-12-20-gestionnaire-images-design.md`.
 
@@ -753,7 +753,20 @@ dans `services/imageActions.js` ; `POST /api/themes/:theme/images/rename { file,
   pointent vers l'image gardée ; les copies sont supprimées (bouton principal) ou gardées,
   inutilisées. Une copie nommée par un autre thème reste sur le disque (la conception
   prévoyait un refus : les autres copies sont quand même nettoyées).
-- Pas encore : garder l'image de Modern à la place d'une copie du thème (avec l'étape 5).
+
+Étape 5 (`borrowedImages` dans `parsers/imageUsage.js`, liste `borrowed` du rapport ;
+`copyIntoTheme` dans `services/imageActions.js` ; `POST /api/themes/:theme/images/copy-in
+{ values }`) :
+
+- **Images d'autres thèmes** (en tête du mode gestion, après les manquantes) : lignes
+  `[Textures]` des skins du thème qui prennent une image dans un autre thème que le sien et que
+  son BaseTheme (`../Deluxe/…`, `..\Deluxe\…`), même si rien ne l'affiche ; fichier cherché
+  comme le jeu (dossier de travail, puis thèmes du jeu). `../../…` ne compte pas.
+- **Copier dans ce thème** (par image, ou « Tout copier ») : copie sous le même nom (même
+  contenu déjà là : réutilisé ; contenu différent : `<nom>-<thème d'origine>`, refus si pris
+  aussi), puis lignes réécrites vers la copie (valeur entière). Le thème d'origine n'est que lu.
+- **Garder l'image de Modern** : « Garder celle-ci » sur une image du groupe Modern qui a des
+  copies dans le thème ; les lignes pointent vers `../Modern/…`, copies supprimées ou gardées.
 
 | #   | Étape                                                                                                                           | Résultat vérifiable                                |
 | --- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
@@ -761,7 +774,7 @@ dans `services/imageActions.js` ; `POST /api/themes/:theme/images/rename { file,
 | 2   | ✓ Mode gestion : utilisées / inutilisées, manquantes (remplace « Vérifier les images »), doublons ; l'import signale un doublon | images inutilisées et doublons de Champagne listés |
 | 3   | ✓ Supprimer une image inutilisée (lignes `[Textures]` orphelines retirées)                                                      | fichier dans `BACKUP_DIR`, aucun avertissement     |
 | 4   | ✓ Renommer (skins mis à jour) ; « garder celle-ci » pour les doublons                                                           | l'écran garde son image après renommage            |
-| 5   | Images prises dans un autre thème que Modern : signalées, « copier dans ce thème »                                              | plus aucun `../<autre thème>/` dans le skin        |
+| 5   | ✓ Images prises dans un autre thème que Modern : signalées, « copier dans ce thème »                                            | plus aucun `../<autre thème>/` dans le skin        |
 
 ## 9. Limites connues
 

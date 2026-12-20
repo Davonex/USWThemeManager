@@ -6,7 +6,7 @@
  * @module services/themeImages
  */
 import path from 'node:path';
-import { buildImageReport } from '../parsers/imageUsage.js';
+import { borrowedImages, buildImageReport } from '../parsers/imageUsage.js';
 import { checkSkinImages, textureUses } from '../parsers/textureUsage.js';
 
 /**
@@ -18,6 +18,9 @@ import { checkSkinImages, textureUses } from '../parsers/textureUsage.js';
 /**
  * @typedef {object} ImageReport
  * @property {import('../parsers/imageUsage.js').ThemeImage[]} images
+ * @property {(import('../parsers/imageUsage.js').BorrowedImage & { found: boolean })[]} borrowed
+ *   Images prises dans un autre thème que le sien et que son BaseTheme ; found : fichier
+ *   trouvé (cherché comme le jeu).
  * @property {SkinImageReport[]} missing  Images manquantes, un bloc par skin (vide : toutes
  *   trouvées).
  */
@@ -90,7 +93,15 @@ export function createThemeImages({ library, imageFiles }) {
         }
         missing.push({ skin: name, images: checkSkinImages(skinFile, uses, absent) });
       }
-      return { images, missing };
+      const borrowed = [];
+      for (const image of borrowedImages({ ownFolder, baseFolder, skins, uses })) {
+        const entry = skins.find(({ name }) => name === image.skin)?.entry ?? skinEntry;
+        borrowed.push({
+          ...image,
+          found: (await library.locateTexture(entry, image.value)) !== null,
+        });
+      }
+      return { images, borrowed, missing };
     },
   };
 }

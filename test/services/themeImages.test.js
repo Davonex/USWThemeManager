@@ -1,6 +1,6 @@
 // @ts-check
 import assert from 'node:assert/strict';
-import { copyFile, mkdir } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, beforeEach, describe, it } from 'node:test';
 import { parseIni } from '../../src/parsers/iniFile.js';
@@ -103,6 +103,30 @@ describe('themeImages', () => {
     // Trouvées (dans le skin ou dans Modern du jeu) : absentes du rapport.
     assert.equal(byName('Button'), undefined);
     assert.equal(byName('MainBG'), undefined);
+  });
+
+  it('images prises dans un autre thème : signalées, trouvées dans le jeu ou non', async () => {
+    // Thème « Deluxe » présent seulement dans le dossier des thèmes du jeu.
+    await mkdir(path.join(dirs.usdxThemes, 'Deluxe'));
+    await writeFile(path.join(dirs.usdxThemes, 'Deluxe', 'x.png'), 'png');
+    const entry = theme('NouvelAn').skins[0];
+    const text = await readFile(entry.file, 'utf8');
+    await writeFile(
+      entry.file,
+      text.replace(
+        '[Textures]',
+        '[Textures]\r\nX1 = ../Deluxe/x.png\r\nX2 = ..\\Deluxe\\absente.png',
+      ),
+    );
+    await library.load();
+    const { borrowed } = await reportOf('NouvelAn');
+    assert.deepEqual(
+      borrowed.map(({ texture, folder, file, found }) => ({ texture, folder, file, found })),
+      [
+        { texture: 'X1', folder: 'Deluxe', file: 'x.png', found: true },
+        { texture: 'X2', folder: 'Deluxe', file: 'absente.png', found: false },
+      ],
+    );
   });
 
   it('BaseTheme introuvable : contrôle sur le thème seul, sans erreur', async () => {

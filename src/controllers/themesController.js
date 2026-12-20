@@ -554,6 +554,18 @@ export function createThemesController(
     },
 
     /**
+     * POST /api/themes/:theme/images/copy-in { values } — images prises dans un autre thème
+     * (chemins tels qu'écrits dans les skins) copiées dans ce thème, lignes réécrites.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async copyImagesIn(req, res) {
+      const theme = await findTheme(req, res);
+      if (!theme) return;
+      await runWrite(res, () => imageActions.copyIntoTheme(theme, req.body?.values));
+    },
+
+    /**
      * POST /api/themes/:theme/images/keep { file, deleteCopies } — doublons : les skins
      * nomment cette image à la place de ses copies ; copies supprimées si demandé.
      * @param {import('express').Request} req

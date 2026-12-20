@@ -1,7 +1,7 @@
 // @ts-check
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildImageReport } from '../../src/parsers/imageUsage.js';
+import { borrowedImages, buildImageReport } from '../../src/parsers/imageUsage.js';
 import { parseIni } from '../../src/parsers/iniFile.js';
 import { parseSkin } from '../../src/parsers/skinFile.js';
 
@@ -160,6 +160,65 @@ describe('buildImageReport', () => {
     assert.deepEqual(
       images.map((image) => image.value),
       ['a.png'],
+    );
+  });
+});
+
+describe('borrowedImages', () => {
+  /** @param {string} textures */
+  const borrowed = (textures) =>
+    borrowedImages({
+      ownFolder: 'Champagne',
+      baseFolder: 'Modern',
+      skins: [{ name: '2026', skin: skin(textures) }],
+      uses,
+    });
+
+  it('chemin vers un autre thème : signalé, avec les écrans qui l’utilisent', () => {
+    assert.deepEqual(borrowed('MainBG = ../Deluxe/[bg-main]x.jpg'), [
+      {
+        skin: '2026',
+        texture: 'MainBG',
+        value: '../Deluxe/[bg-main]x.jpg',
+        folder: 'Deluxe',
+        file: '[bg-main]x.jpg',
+        uses: uses.get('MainBG'),
+      },
+    ]);
+  });
+
+  it('barres inverses et texture que rien ne demande : signalé', () => {
+    const [image] = borrowed('Old = ..\\Deluxe\\x.png');
+    assert.equal(image.folder, 'Deluxe');
+    assert.equal(image.file, 'x.png');
+    assert.deepEqual(image.uses, []);
+  });
+
+  it('son propre dossier, le BaseTheme (casse ignorée) ou un nom nu : rien', () => {
+    assert.deepEqual(
+      borrowed('A = ../Champagne/a.png\nB = ../modern/b.png\nC = c.png\nD = ./d.png'),
+      [],
+    );
+  });
+
+  it('texture répétée : la première valeur compte', () => {
+    assert.deepEqual(
+      borrowed('MainBG = x.jpg\nMainBG = ../Deluxe/x.jpg').map((image) => image.value),
+      [],
+    );
+  });
+});
+
+describe('borrowedImages : sortie du dossier des thèmes', () => {
+  it('« ../../x » ou « ../. » : pas un autre thème', () => {
+    assert.deepEqual(
+      borrowedImages({
+        ownFolder: 'Champagne',
+        baseFolder: '',
+        skins: [{ name: '2026', skin: skin('A = ../../secret.txt\nB = ../.\\x.png') }],
+        uses,
+      }),
+      [],
     );
   });
 });

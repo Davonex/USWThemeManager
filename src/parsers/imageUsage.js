@@ -152,3 +152,55 @@ function markDuplicates(images, files) {
     for (const copy of sorted.slice(1)) copy.duplicateOf = sorted[0].value;
   }
 }
+
+/**
+ * @typedef {object} BorrowedImage
+ * @property {string} skin
+ * @property {string} texture
+ * @property {string} value  Chemin tel qu'écrit dans le skin (« ../Deluxe/x.png »).
+ * @property {string} folder  Dossier du thème d'origine, tel qu'écrit.
+ * @property {string} file  Nom du fichier.
+ * @property {TextureUse[]} uses  Écrans et sections qui demandent la texture (vide : aucun).
+ */
+
+/** « ../<dossier>/<fichier> », barres droites ou inverses. */
+const OTHER_FOLDER = /^\.\.[\\/]([^\\/]+)[\\/](.+)$/;
+
+/**
+ * Lignes [Textures] des skins du thème qui prennent une image dans un autre thème que le
+ * sien et que son BaseTheme : le thème n'est plus autonome (première valeur d'une clé
+ * répétée, comme le jeu).
+ * @param {object} options
+ * @param {string} options.ownFolder
+ * @param {string} options.baseFolder  '' : aucun BaseTheme.
+ * @param {{ name: string, skin: import('./skinFile.js').SkinFile }[]} options.skins
+ * @param {Map<string, TextureUse[]>} options.uses
+ * @returns {BorrowedImage[]}
+ */
+export function borrowedImages({ ownFolder, baseFolder, skins, uses }) {
+  const own = new Set([ownFolder.toLowerCase(), baseFolder.toLowerCase()].filter(Boolean));
+  /** @type {BorrowedImage[]} */
+  const found = [];
+  for (const { name: skinName, skin } of skins) {
+    const seen = new Set();
+    for (const { name: texture } of skin.textures) {
+      if (seen.has(texture)) continue;
+      seen.add(texture);
+      const value = textureFile(skin, texture) ?? '';
+      const match = OTHER_FOLDER.exec(value);
+      // « ../../… » sort du dossier des thèmes : ce n'est pas un autre thème.
+      if (!match || match[1] === '.' || match[1] === '..') continue;
+      if (own.has(match[1].toLowerCase())) continue;
+      const file = match[2].split(/[\\/]/).pop() ?? match[2];
+      found.push({
+        skin: skinName,
+        texture,
+        value,
+        folder: match[1],
+        file,
+        uses: uses.get(texture) ?? [],
+      });
+    }
+  }
+  return found;
+}

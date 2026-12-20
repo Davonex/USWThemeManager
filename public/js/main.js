@@ -5,6 +5,7 @@
  */
 import {
   ApiError,
+  copyImagesIntoTheme,
   copyThemeToGame,
   deleteThemeImages,
   getBackgrounds,
@@ -1693,6 +1694,15 @@ buttonById('menu-theme-images').addEventListener('click', () => {
       afterDiskChange(async () => {
         const { data } = await renameThemeImage(theme, file, name);
         return t('imagePicker.renamed', { name: data.renamed, n: data.updatedTextures.length });
+      }),
+    onCopyIn: (values) =>
+      afterDiskChange(async () => {
+        const { data } = await copyImagesIntoTheme(theme, values);
+        return t('imagePicker.copiedIn', {
+          n: data.copied.length,
+          reused: data.reused.length,
+          lines: data.updatedTextures.length,
+        });
       }),
     onKeep: (file, deleteCopies) =>
       afterDiskChange(async () => {

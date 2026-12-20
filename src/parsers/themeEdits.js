@@ -366,10 +366,12 @@ export function removeTextureFiles(text, files) {
  * @param {string} text  Contenu du skin.
  * @param {ReadonlyMap<string, string>} targets  Fichier actuel, en `pathKey` → nouveau nom
  *   du fichier (sans dossier).
+ * @param {{ wholeValue?: boolean }} [options]  wholeValue : la valeur entière est remplacée
+ *   (image copiée dans le thème, ou image prise dans Modern), sans garder le dossier écrit.
  * @returns {{ text: string, changed: string[] }}  changed : noms de texture réécrits, dans
  *   l'ordre du fichier.
  */
-export function retargetTextureFiles(text, targets) {
+export function retargetTextureFiles(text, targets, { wholeValue = false } = {}) {
   const lines = splitKeepingEol(text);
   /** @type {string[]} */
   const changed = [];
@@ -379,7 +381,9 @@ export function retargetTextureFiles(text, targets) {
     const line = lines[index];
     const separator = line.indexOf('=');
     const spaces = /^[ \t]*/.exec(line.slice(separator + 1))?.[0] ?? '';
-    const folder = value.slice(0, Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\')) + 1);
+    const folder = wholeValue
+      ? ''
+      : value.slice(0, Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\')) + 1);
     const eol = /(?:\r\n|\n|\r)$/.exec(line)?.[0] ?? '';
     lines[index] = `${line.slice(0, separator + 1)}${spaces}${folder}${name}${eol}`;
     changed.push(texture);

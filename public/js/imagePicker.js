@@ -58,6 +58,8 @@ const { Modal } = /** @type {any} */ (window).bootstrap;
  * @property {(files: string[]) => Promise<string>} onDelete
  * @property {(file: string, name: string) => Promise<string>} onRename  name : nouveau nom,
  *   extension comprise.
+ * @property {(values: string[]) => Promise<string>} onCopyIn  Images prises dans un autre
+ *   thème (chemins tels qu'écrits dans les skins) copiées dans ce thème.
  * @property {(file: string, deleteCopies: boolean) => Promise<string>} onKeep  Garder cette
  *   image à la place de ses copies.
  */
@@ -236,9 +238,71 @@ export function createImagePicker() {
   }
 
   /** Image du thème sélectionnée (rapport arrivé), ou null : Renommer et Garder celle-ci. */
+  /** Image sélectionnée en mode gestion, du thème ou du BaseTheme. */
+  function selectedReportImage() {
+    const image = selected === null ? undefined : reportImages.get(selected);
+    return isManage() && image ? image : null;
+  }
+
   function selectedThemeImage() {
     const image = selected === null ? undefined : reportImages.get(selected);
     return isManage() && image?.group === 'theme' ? image : null;
+  }
+
+  /**
+   * Bloc « Images d'autres thèmes » : chacune avec « Copier dans ce thème », et « Tout
+   * copier » ; introuvables : signalées, sans bouton.
+   * @param {import('./api.js').BorrowedImage[]} borrowed
+   * @returns {HTMLElement}
+   */
+  function borrowedBlock(borrowed) {
+    const current = request;
+    const state = current?.mode === 'manage' ? current.writeState : 'ok';
+    const reason =
+      state === 'readOnly'
+        ? t('imagePicker.actionReadOnly')
+        : state === 'unsaved'
+          ? t('imagePicker.actionUnsaved')
+          : '';
+    const isBlocked = state !== 'ok' || isWriting;
+    /** @param {string} key @param {string[]} values */
+    const copyButton = (key, values) => {
+      const button = element('button', t(key, { n: values.length }), 'btn btn-sm btn-secondary');
+      button.type = 'button';
+      button.disabled = isBlocked;
+      button.title = reason;
+      button.addEventListener('click', () => {
+        void runAction((active) => active.onCopyIn(values), null);
+      });
+      return button;
+    };
+    const block = document.createElement('section');
+    block.className = 'image-picker-section image-picker-borrowed';
+    block.append(
+      element('h3', t('imagePicker.borrowed'), 'image-picker-heading'),
+      element('p', t('imagePicker.borrowedHint'), 'edit-hint'),
+    );
+    const list = document.createElement('ul');
+    list.className = 'image-check-list';
+    const isMultiSkin = new Set(borrowed.map(({ skin }) => skin)).size > 1;
+    /** Chemins à copier, une fois chacun (casse et barres ignorées). */
+    const toCopy = new Map();
+    for (const image of borrowed) {
+      const where = describeUses(image.uses, t) || t('imagePicker.borrowedUnused');
+      const skin = isMultiSkin ? `${image.skin} — ` : '';
+      const item = element('li', `${skin}${image.value} (${image.texture}) — ${where} `);
+      if (image.found) {
+        const key = image.value.replaceAll('\\', '/').toLowerCase();
+        if (!toCopy.has(key)) toCopy.set(key, image.value);
+        item.append(copyButton('imagePicker.copyIn', [image.value]));
+      } else {
+        item.append(element('span', t('imagePicker.borrowedMissing'), 'warning-text'));
+      }
+      list.append(item);
+    }
+    block.append(list);
+    if (toCopy.size > 1) block.append(copyButton('imagePicker.copyInAll', [...toCopy.values()]));
+    return block;
   }
 
   /** Boutons des actions sur le disque : visibles, actifs, raison du gris. */
@@ -257,7 +321,8 @@ export function createImagePicker() {
     // « Supprimer » : l'image sélectionnée seulement (sans sélection, rien).
     const one = selected === null ? [] : deletable(selected);
     const ownImage = selectedThemeImage();
-    const copies = ownImage && report ? duplicateCopies(report.images, ownImage.value) : [];
+    const keepable = selectedReportImage();
+    const copies = keepable && report ? duplicateCopies(report.images, keepable.value) : [];
     deleteButton.hidden = !isManageMode;
     deleteButton.disabled = isBlocked || one.length === 0;
     deleteButton.title = reason;
@@ -545,6 +610,7 @@ export function createImagePicker() {
         const filterValue = manageFilterValue();
         if (filterValue === 'all' && search.value.trim() === '') {
           blocks.push(missingBlock(report.missing));
+          if (report.borrowed.length > 0) blocks.push(borrowedBlock(report.borrowed));
         }
         const sections = manageSections({
           images: report.images,
@@ -645,7 +711,7 @@ export function createImagePicker() {
   });
   deleteAllButton.addEventListener('click', () => ask({ kind: 'delete', files: deletable(null) }));
   keepButton.addEventListener('click', () => {
-    const image = selectedThemeImage();
+    const image = selectedReportImage();
     if (!image || !report) return;
     ask({ kind: 'keep', file: image.value, copies: duplicateCopies(report.images, image.value) });
   });
