@@ -9,13 +9,20 @@ import { colorSignature } from '../parsers/colorSet.js';
 import { buildColorTable, toBytes } from '../parsers/colorTable.js';
 import { parseIni, sectionEntries } from '../parsers/iniFile.js';
 import { readScreenBackground, SCREEN_SECTIONS } from '../parsers/screenBackground.js';
+import { buildErrorPopupScene, ERROR_DIALOG_SECTION } from '../parsers/screens/errorPopup.js';
 import { buildLoadingScene } from '../parsers/screens/loadingScreen.js';
 import { buildMainScene } from '../parsers/screens/mainScreen.js';
 import { buildOptionsScene } from '../parsers/screens/optionsScreen.js';
+import { buildPausePopupScene } from '../parsers/screens/pausePopup.js';
 import { buildQuitPopupScene, dialogTexture } from '../parsers/screens/quitPopup.js';
-import { buildScoreScene } from '../parsers/screens/scoreScreen.js';
+import { buildScoreScene, RATING_LEVELS } from '../parsers/screens/scoreScreen.js';
 import { buildSearchPopupScene, SEARCH_DIALOG_SECTION } from '../parsers/screens/searchPopup.js';
 import { buildSingScene } from '../parsers/screens/singScreen.js';
+import {
+  buildSongMenuModeScene,
+  SONG_MENU_DIALOG_SECTION,
+  SONG_MENU_MODES,
+} from '../parsers/screens/songMenuPopup.js';
 import { buildSongScene } from '../parsers/screens/songScreen.js';
 import { createSectionResolver, readInherited } from '../parsers/sectionResolver.js';
 import { parseSkin, SKIN_COLOR_NAMES, textureFile } from '../parsers/skinFile.js';
@@ -37,6 +44,19 @@ const SCENE_BUILDERS = Object.freeze({
   sing: buildSingScene,
   score: buildScoreScene,
   search: buildSearchPopupScene,
+  error: buildErrorPopupScene,
+  pause: buildPausePopupScene,
+  // Menu de la chanson : un écran par mode (songMenu, playlist, songMenuMain…).
+  ...Object.fromEntries(
+    Object.keys(SONG_MENU_MODES).map((screen) => [
+      screen,
+      (/** @type {import('../parsers/menuElements.js').ThemeContext} */ context) =>
+        buildSongMenuModeScene(
+          context,
+          /** @type {import('../parsers/screens/songMenuPopup.js').SongMenuScreen} */ (screen),
+        ),
+    ]),
+  ),
 });
 
 /**
@@ -61,8 +81,10 @@ const SCENE_BUILDERS = Object.freeze({
  * @typedef {object} ScreenPreview
  * @property {string | null} texture  Nom de texture du fond.
  * @property {string | null} file     Fichier du fond tel qu'écrit dans le skin.
- * @property {{ texture: string, file: string | null, usedBy: 'question' | 'search' } | null} [dialog]
- *   Fenêtre (« Quitter », « Recherche ») : fond de la fenêtre (texture du skin, fichier).
+ * @property {{ texture: string, file: string | null,
+ *   usedBy: 'question' | 'search' | 'songMenu' } | null} [dialog]
+ *   Fenêtre (« Quitter », « Recherche », « Erreur », menu de la chanson) : fond de la fenêtre
+ *   (texture du skin, fichier).
  * @property {string | null} url      URL de l'image, null si elle n'est pas dessinable.
  * @property {[number, number, number]} tint
  * @property {number} alpha
@@ -87,6 +109,7 @@ const SCENE_BUILDERS = Object.freeze({
  * @property {number} version  Date du fichier lu ; renvoyée à l'enregistrement (conflit).
  * @property {number} skinVersion  Idem pour le fichier de skin.
  * @property {Record<import('../parsers/screenBackground.js').ScreenId, ScreenPreview>} screens
+ * @property {string[]} scoreRatings  Les 8 notes de l'écran Score, dans la langue du jeu.
  * @property {import('../parsers/themeWarning.js').ThemeWarning[]} warnings
  */
 
@@ -108,6 +131,8 @@ export const textureUrl = (theme, skin, texture) =>
  *   enregistrées, appliquées au texte du fichier comme le ferait l'enregistrement.
  * @param {import('../parsers/themeEdits.js').ThemeEdits} [skinEdits]  Idem pour le skin
  *   (fonds dans [Textures]).
+ * @param {{ rating?: unknown }} [options]  `rating` : note montrée par l'écran Score (0 à 7,
+ *   sinon la note par défaut).
  * @returns {Promise<ThemePreview>}
  */
 export async function buildPreview(
@@ -118,6 +143,7 @@ export async function buildPreview(
   translate,
   edits = {},
   skinEdits = {},
+  options = {},
 ) {
   const skin =
     Object.keys(skinEdits).length === 0
@@ -137,7 +163,13 @@ export async function buildPreview(
   const textures = createTextureResolver(library, theme, skin, warnings);
   /** @type {Set<string>} */
   const usedColors = new Set();
-  const context = { resolver, colors: colorTable.colors, translate, usedColors };
+  const context = {
+    resolver,
+    colors: colorTable.colors,
+    translate,
+    usedColors,
+    rating: options.rating,
+  };
   // Textes de bouton masqués (Text vide) : valeur à remettre, lue dans les fichiers enregistrés.
   const savedResolver = createSectionResolver(theme.ini, base?.ini ?? null);
   const baseResolver = base ? createSectionResolver(base.ini, null) : null;
@@ -174,11 +206,24 @@ export async function buildPreview(
     const file = background.texture ? textureFile(skin.skin, background.texture) : null;
     screens[screen] = { ...background, file, url, elements };
   }
-  // Fond des fenêtres (« Quitter », « Recherche ») : texture du skin, modifiable comme un fond.
-  for (const [screen, section, usedBy] of /** @type {const} */ ([
+  // Fond des fenêtres : texture du skin, modifiable comme un fond. Celle de « Erreur » vient
+  // de [CheckPopupStatic1] dans Modern : même image que la fenêtre de question.
+  /** @type {[keyof typeof SCREEN_SECTIONS, string, 'question' | 'search' | 'songMenu'][]} */
+  const dialogs = [
     ['quit', 'CheckPopupStatic1', 'question'],
     ['search', SEARCH_DIALOG_SECTION, 'search'],
-  ])) {
+    ['error', ERROR_DIALOG_SECTION, 'question'],
+    // Tous les modes du menu de la chanson : la même fenêtre.
+    ...Object.keys(SONG_MENU_MODES).map(
+      (screen) =>
+        /** @type {[keyof typeof SCREEN_SECTIONS, string, 'songMenu']} */ ([
+          screen,
+          SONG_MENU_DIALOG_SECTION,
+          'songMenu',
+        ]),
+    ),
+  ];
+  for (const [screen, section, usedBy] of dialogs) {
     const texture = dialogTexture(resolver, section);
     screens[screen].dialog = texture
       ? { texture, file: textureFile(skin.skin, texture), usedBy }
@@ -203,6 +248,7 @@ export async function buildPreview(
     version: theme.mtimeMs,
     skinVersion: skin.mtimeMs,
     screens,
+    scoreRatings: RATING_LEVELS.map(([, textId]) => translate(textId)),
     warnings: uniqueWarnings([...warnings, ...resolver.warnings]),
   };
 }
@@ -222,7 +268,8 @@ async function withUrls(primitives, textures, describe) {
       result.push(primitive);
       continue;
     }
-    const url = await textures(primitive.texture);
+    // Texture vide : zone cliquable d'un élément sans image (rien à chercher dans le skin).
+    const url = primitive.texture === '' ? null : await textures(primitive.texture);
     const { editable, ...image } = primitive;
     // Élément modifiable sans image dessinable : gardé (non dessiné) pour rester sélectionnable.
     if (url || editable) {

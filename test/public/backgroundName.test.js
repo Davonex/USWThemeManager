@@ -65,3 +65,15 @@ describe('backgroundName', () => {
     }
   });
 });
+
+describe('préfixes des modes du menu de la chanson', () => {
+  it('mêmes préfixes côté navigateur et côté serveur, pour chaque écran', async () => {
+    const server = await import('../../src/parsers/screenBackground.js');
+    const client = await import('../../public/js/backgroundName.js');
+    for (const screen of Object.keys(server.SCREEN_SECTIONS)) {
+      const id = /** @type {keyof typeof server.SCREEN_SECTIONS} */ (screen);
+      assert.equal(client.backgroundPrefix(id), server.BACKGROUND_PREFIXES[id], screen);
+      assert.equal(client.buttonImagePrefix(id), server.BUTTON_IMAGE_PREFIXES[id], screen);
+    }
+  });
+});

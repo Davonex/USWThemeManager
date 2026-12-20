@@ -25,6 +25,26 @@ describe('buildPreview', () => {
     return buildPreview(library, theme, theme.skins[0], skinColorIndex(colorName), (id) => id);
   }
 
+  it('note de l’écran Score choisie (options.rating) et libellés des 8 notes', async () => {
+    const theme = /** @type {any} */ (library.findTheme('NouvelAn'));
+    const result = await buildPreview(
+      library,
+      theme,
+      theme.skins[0],
+      skinColorIndex('Brown'),
+      (id) => id,
+      {},
+      {},
+      { rating: 1 },
+    );
+    const picture = result.screens.score.elements?.find(
+      (p) => p.kind === 'image' && p.editable?.kind === 'rating',
+    );
+    assert.equal(picture?.kind === 'image' && picture.editable?.texture, 'Rating_1');
+    assert.equal(result.scoreRatings.length, 8);
+    assert.equal(result.scoreRatings[0], 'SING_SCORE_TONE_DEAF');
+  });
+
   it('palette calculée à partir de la teinte', async () => {
     const result = await preview('NouvelAn', 'Brown');
     assert.equal(result.color, 'Brown');

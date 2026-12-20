@@ -98,7 +98,8 @@ export const getHealth = () => getJson('/health');
  *   | { kind: 'text', text: string, x: number, y: number, size: number, font: number,
  *     style: number, align: number, color: [number, number, number], alpha: number,
  *     reflection: { spacing: number } | null, section: string | null, colorName: string,
- *     w?: number, h?: number, themeX?: number, themeY?: number, relative?: boolean }
+ *     w?: number, h?: number, themeX?: number, themeY?: number, relative?: boolean,
+ *     create?: ThemeEdits }
  *   | { kind: 'rect', x: number, y: number, w: number, h: number,
  *     color: [number, number, number], alpha: number }
  *   | { kind: 'lyric', x: number, y: number, w: number, h: number, size: number, font: number,
@@ -110,7 +111,8 @@ export const getHealth = () => getJson('/health');
  * Bouton (image principale) ou image fixe modifiable dans l'éditeur. Pour une image fixe, les
  * réglages propres aux boutons valent 0 / vide.
  * @typedef {object} EditablePreview
- * @property {'button' | 'static'} kind
+ * @property {import('./editState.js').ImageKind} kind  « selectSlide » : liste de choix, les
+ *   réglages portent sur le fond de sa zone des choix (TexSBG, SBGColor…).
  * @property {string} section
  * @property {number} x
  * @property {number} y
@@ -126,13 +128,16 @@ export const getHealth = () => getJson('/health');
  * @property {boolean} fade
  * @property {{ section: string, textId: string, restore: string }[]} texts  `textId` vide :
  *   texte masqué ; `restore` : valeur à remettre pour le réafficher.
+ * @property {{ size: number, colorName: string } | null} optionText  Liste de choix : taille
+ *   des textes (`TextSize`) et couleur du choix affiché (`STColor`) ; null ailleurs.
  */
 
 /**
  * @typedef {object} ScreenPreview
  * @property {string | null} texture  Nom de la texture de fond (ex. « MainBG »).
  * @property {string | null} file  Fichier de fond tel qu'écrit dans le skin.
- * @property {{ texture: string, file: string | null, usedBy: 'question' | 'search' } | null} [dialog]
+ * @property {{ texture: string, file: string | null,
+ *   usedBy: 'question' | 'search' | 'songMenu' } | null} [dialog]
  *   Fenêtre (« Quitter », « Recherche ») : fond de la fenêtre.
  * @property {string | null} url
  * @property {[number, number, number]} tint  RVB de 0 à 1.
@@ -156,7 +161,8 @@ export const getHealth = () => getJson('/health');
  * @property {boolean} isWritable  Thème du dossier de travail : « Enregistrer » possible.
  * @property {number} version  Date du fichier lu (refus si modifié ailleurs entre-temps).
  * @property {number} skinVersion  Idem pour le fichier de skin (fonds).
- * @property {Record<'loading' | 'main' | 'options' | 'quit' | 'song' | 'sing' | 'score' | 'search', ScreenPreview>} screens
+ * @property {Record<import('./screenTabs.js').ScreenId, ScreenPreview>} screens
+ * @property {string[]} scoreRatings  Les 8 notes de l'écran Score, dans la langue du jeu.
  * @property {ThemeWarning[]} warnings
  */
 
@@ -180,10 +186,16 @@ export const getGameLanguages = () => getJson('/languages');
  * @param {string} skin
  * @param {string} color
  * @param {string} lang  Langue du jeu ; vide = langue par défaut du serveur.
+ * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
  * @returns {Promise<{ data: ThemePreview }>}
  */
-export const getPreview = (theme, skin, color, lang) => {
-  const query = new URLSearchParams(lang ? { skin, color, lang } : { skin, color });
+export const getPreview = (theme, skin, color, lang, rating) => {
+  const query = new URLSearchParams({
+    skin,
+    color,
+    ...(lang ? { lang } : {}),
+    ...(rating === undefined ? {} : { rating: String(rating) }),
+  });
   return getJson(`/themes/${encodeURIComponent(theme)}/preview?${query}`);
 };
 
@@ -195,15 +207,17 @@ export const getPreview = (theme, skin, color, lang) => {
  * @param {string} lang
  * @param {ThemeEdits} edits
  * @param {ThemeEdits} skinEdits  Fonds changés (section Textures du skin).
+ * @param {number} [rating]  Note montrée par l'écran Score (0 à 7).
  * @returns {Promise<{ data: ThemePreview }>}
  */
-export const getEditedPreview = (theme, skin, color, lang, edits, skinEdits) =>
+export const getEditedPreview = (theme, skin, color, lang, edits, skinEdits, rating) =>
   sendJson('POST', `/themes/${encodeURIComponent(theme)}/preview`, {
     skin,
     color,
     ...(lang ? { lang } : {}),
     edits,
     skinEdits,
+    ...(rating === undefined ? {} : { rating }),
   });
 
 /**
@@ -250,6 +264,16 @@ export const saveThemeAs = (theme, name, edits, skinChange) =>
     skin: skinChange.skin,
     skinEdits: skinChange.edits,
   });
+
+/**
+ * « Tester dans le jeu » : copie le thème enregistré dans le dossier des thèmes du jeu.
+ * @param {string} theme
+ * @param {boolean} replace  Remplacer le thème du même nom déjà présent (refus 409 sinon).
+ * @returns {Promise<{ data: { theme: string, replaced: boolean, addedImages: string[],
+ *   missingImages: string[] } }>}
+ */
+export const copyThemeToGame = (theme, replace) =>
+  sendJson('POST', `/themes/${encodeURIComponent(theme)}/game-copy`, { replace });
 
 /**
  * Modifications qui passent les textes de tout le thème à la police `font` (rien n'est écrit).

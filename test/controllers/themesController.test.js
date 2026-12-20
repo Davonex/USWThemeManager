@@ -41,6 +41,20 @@ describe('API des thèmes', () => {
     assert.deepEqual(violet.json.data.palette.ColorDark, [212, 71, 247]);
   });
 
+  it('GET /preview ?rating= : image de la note choisie, 5 si la valeur est invalide', async () => {
+    /** @param {string} query */
+    const ratingTextures = async (query) => {
+      const res = await request(app.baseUrl, `/api/themes/NouvelAn/preview${query}`);
+      assert.equal(res.status, 200, query);
+      return res.json.data.screens.score.elements
+        .filter((/** @type {any} */ p) => p.editable?.kind === 'rating')
+        .map((/** @type {any} */ p) => p.editable.texture);
+    };
+    assert.deepEqual(await ratingTextures('?rating=2'), ['Rating_2']);
+    assert.deepEqual(await ratingTextures('?rating=abc'), ['Rating_5']);
+    assert.deepEqual(await ratingTextures(''), ['Rating_5']);
+  });
+
   it('GET /preview : erreurs 400 / 404', async () => {
     const cases = [
       ['/api/themes/NouvelAn/preview?color=Champagne', 400, 'INVALID_COLOR_NAME'],

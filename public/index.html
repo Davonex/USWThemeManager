@@ -30,6 +30,8 @@
             data-shortcut="Ctrl+S"><span data-i18n="edit.save">Save</span></button></li>
           <li><button id="edit-save-as" type="button" class="dropdown-item" disabled
             data-i18n="edit.saveAs">Save as…</button></li>
+          <li><button id="menu-game-copy" type="button" class="dropdown-item" disabled
+            data-i18n="menu.gameCopy">Test in the game…</button></li>
           <li><hr class="dropdown-divider" /></li>
           <li><button id="reload-themes" type="button" class="dropdown-item"
             data-i18n="menu.reload">Reload themes</button></li>
@@ -56,6 +58,10 @@
           <li><h2 class="dropdown-header" data-i18n="nav.language">Language</h2></li>
           <!-- Une entrée par langue, ajoutée par appMenu.js -->
           <li id="language-items" class="language-items"></li>
+          <li><hr class="dropdown-divider" /></li>
+          <li><h2 class="dropdown-header" data-i18n="menu.textSize">Text size</h2></li>
+          <!-- Une entrée par taille, ajoutée par appMenu.js -->
+          <li id="text-size-items" class="language-items"></li>
           <li><hr class="dropdown-divider" /></li>
           <li><button id="menu-grid" type="button" class="dropdown-item" data-bs-toggle="modal"
             data-bs-target="#grid-dialog" data-i18n="menu.grid">Grid…</button></li>
@@ -233,12 +239,188 @@
             >
               Question popup
             </button>
+            <button
+              id="tab-error"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="error"
+              data-i18n="screens.error"
+            >
+              Error popup
+            </button>
+            <button
+              id="tab-pause"
+              type="button"
+              class="screen-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="pause"
+              data-i18n="screens.pause"
+            >
+              Pause
+            </button>
+            <!-- Menu de la chanson (touche M) : un onglet par mode -->
+            <p class="screen-list-heading" data-i18n="screens.songMenuGroup">Song menu (M key)</p>
+            <button
+              id="tab-songMenuMain"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="songMenuMain"
+              data-i18n="screens.songMenuMain"
+            >
+              Main
+            </button>
+            <button
+              id="tab-songMenu"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="songMenu"
+              data-i18n="screens.songMenu"
+            >
+              Song
+            </button>
+            <button
+              id="tab-songMenuMedley"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="songMenuMedley"
+              data-i18n="screens.songMenuMedley"
+            >
+              Medley
+            </button>
+            <button
+              id="tab-songMenuPlaylist"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="songMenuPlaylist"
+              data-i18n="screens.songMenuPlaylist"
+            >
+              Playlist
+            </button>
+            <button
+              id="tab-playlist"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="playlist"
+              data-i18n="screens.playlist"
+            >
+              Add to a playlist
+            </button>
+            <button
+              id="tab-songMenuPlaylistNew"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="songMenuPlaylistNew"
+              data-i18n="screens.songMenuPlaylistNew"
+            >
+              New playlist
+            </button>
+            <button
+              id="tab-songMenuPlaylistLoad"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="songMenuPlaylistLoad"
+              data-i18n="screens.songMenuPlaylistLoad"
+            >
+              Open a playlist
+            </button>
+            <button
+              id="tab-songMenuPlaylistDel"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="songMenuPlaylistDel"
+              data-i18n="screens.songMenuPlaylistDel"
+            >
+              Delete the playlist
+            </button>
+            <button
+              id="tab-songMenuPlaylistDelItem"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="songMenuPlaylistDelItem"
+              data-i18n="screens.songMenuPlaylistDelItem"
+            >
+              Remove from the playlist
+            </button>
+            <button
+              id="tab-songMenuParty"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="songMenuParty"
+              data-i18n="screens.songMenuParty"
+            >
+              Party
+            </button>
+            <button
+              id="tab-songMenuJukebox"
+              type="button"
+              class="screen-tab screen-tab-sub"
+              role="tab"
+              aria-selected="false"
+              aria-controls="preview-panel"
+              tabindex="-1"
+              data-screen="songMenuJukebox"
+              data-i18n="screens.songMenuJukebox"
+            >
+              Jukebox
+            </button>
           <!-- Écran « Quitter » : afficher ou non le menu principal sous la fenêtre -->
           <label id="show-under-field" class="show-under form-check" hidden>
             <input id="show-under" class="form-check-input" type="checkbox" />
             <span class="form-check-label" data-i18n="screens.showUnder">Show the screen underneath</span>
           </label>
           </div>
+        </div>
+        <!-- Écran « Score » : note montrée (texte, barres et image suivent) ; rien n'est écrit -->
+        <div id="score-rating-field" class="score-rating" hidden>
+          <label class="form-label mb-0" for="score-rating" data-i18n="screens.scoreRating">Rating</label>
+          <select id="score-rating" class="form-select form-select-sm"></select>
         </div>
       </aside>
 
@@ -322,10 +504,28 @@
             </div>
           </details>
 
-          <!-- Bouton ou image fixe : image, affichage, couleurs -->
-          <details class="prop-group" open data-for="button static">
-            <summary data-i18n="edit.buttonImage">Image</summary>
+          <!-- Image de la note (écran Score) : image Rating_<n> du skin pour la note montrée -->
+          <details class="prop-group" open data-for="rating">
+            <summary data-i18n="edit.ratingTitle">Rating image</summary>
             <div class="prop-body">
+              <label class="form-label" for="edit-rating">
+                <span data-i18n="edit.ratingImage">Image</span>
+                <span id="edit-rating-texture" class="edit-texture-name"></span>
+              </label>
+              <select id="edit-rating" class="form-select form-select-sm"></select>
+              <button id="edit-rating-import" type="button"
+                class="btn btn-sm btn-outline-secondary mt-2"
+                data-i18n="backgroundImport.open">Import an image…</button>
+              <p id="edit-rating-import-note" class="edit-hint" role="status"></p>
+              <p id="edit-rating-hint" class="edit-hint"></p>
+            </div>
+          </details>
+
+          <!-- Bouton, image fixe ou liste de choix : image, affichage, couleurs -->
+          <!-- Bouton, image fixe, liste de choix ; avatar : opacité seulement -->
+          <details class="prop-group" open data-for="button static selectSlide avatar">
+            <summary data-i18n="edit.buttonImage">Image</summary>
+            <div class="prop-body" data-for="button static selectSlide">
               <select id="edit-button-image" class="form-select form-select-sm"
                 data-i18n-aria-label="edit.buttonImage" aria-label="Image"></select>
               <button id="edit-button-image-import" type="button"
@@ -333,7 +533,7 @@
                 data-i18n="backgroundImport.open">Import an image…</button>
               <p id="edit-button-image-import-note" class="edit-hint" role="status"></p>
             </div>
-            <div class="prop-body prop-grid">
+            <div class="prop-body prop-grid" data-for="button static selectSlide">
               <label class="form-label" for="edit-button-type" data-i18n="edit.buttonType">
                 Display
               </label>
@@ -342,12 +542,12 @@
                 Color
               </label>
               <select id="edit-button-color" class="form-select form-select-sm"></select>
-              <label class="form-label" for="edit-button-dcolor" data-for="button"
+              <label class="form-label" for="edit-button-dcolor" data-for="button selectSlide"
                 data-i18n="edit.buttonDColor">At rest</label>
               <select id="edit-button-dcolor" class="form-select form-select-sm"
-                data-for="button"></select>
+                data-for="button selectSlide"></select>
             </div>
-            <div class="prop-body">
+            <div class="prop-body" data-for="button static selectSlide">
               <label class="show-under form-check" data-for="button">
                 <input id="edit-button-fade" class="form-check-input" type="checkbox" />
                 <span class="form-check-label" data-i18n="edit.buttonFade">Selection effect</span>
@@ -358,17 +558,21 @@
               </label>
               <p id="edit-button-hint" class="edit-hint"></p>
             </div>
-            <div class="prop-body prop-grid" data-for="static">
-              <label class="form-label" for="edit-button-reflection-spacing"
+            <div class="prop-body prop-grid" data-for="static avatar">
+              <label class="form-label" for="edit-button-reflection-spacing" data-for="static"
                 data-i18n="edit.buttonReflectionSpacing">Reflection spacing</label>
               <input id="edit-button-reflection-spacing" class="form-control form-control-sm"
-                type="number" min="0" max="2000" step="1" inputmode="numeric" />
+                type="number" min="0" max="2000" step="1" inputmode="numeric" data-for="static" />
               <label class="form-label" for="edit-button-alpha" data-i18n="edit.buttonAlpha">
                 Opacity
               </label>
               <input id="edit-button-alpha" class="form-control form-control-sm" type="number"
                 min="0" max="1" step="0.05" />
             </div>
+            <p class="edit-hint prop-note" data-for="avatar" data-i18n="edit.avatarHint">
+              In the game this is the player's avatar: the theme only sets its place, size and
+              opacity.
+            </p>
           </details>
         </div>
 
@@ -406,6 +610,25 @@
             </div>
           </details>
 
+          <!-- Liste de choix : taille des textes et couleur du choix (police imposée par le jeu) -->
+          <details class="prop-group" open data-for="selectSlide">
+            <summary data-i18n="edit.slideTexts">Texts of this list</summary>
+            <div class="prop-body prop-grid">
+              <label class="form-label" for="edit-slide-size" data-i18n="edit.size">Size</label>
+              <input id="edit-slide-size" class="form-control form-control-sm" type="number"
+                min="1" max="200" step="1" inputmode="numeric" />
+              <label class="form-label" for="edit-slide-color" data-i18n="edit.slideColor">
+                Choice color
+              </label>
+              <select id="edit-slide-color" class="form-select form-select-sm"></select>
+            </div>
+            <div class="prop-body">
+              <p class="edit-hint" data-i18n="edit.slideFontHint">
+                The font cannot be changed: the game always writes lists in font 0, regular.
+              </p>
+            </div>
+          </details>
+
           <!-- Bouton : afficher ou masquer son texte ; aller à ses textes -->
           <details class="prop-group" open data-for="button">
             <summary data-i18n="edit.buttonTexts">Texts of this button</summary>
@@ -440,8 +663,8 @@
             </p>
           </details>
 
-          <!-- Bouton ou image fixe -->
-          <details class="prop-group" open data-for="button static">
+          <!-- Bouton, image fixe, liste de choix ou image de la note (carrée : un seul champ) -->
+          <details class="prop-group" open data-for="button static selectSlide rating avatar">
             <summary data-i18n="edit.groupSizePosition">Size / Position</summary>
             <div class="prop-body prop-grid">
               <label class="form-label" for="edit-button-x" data-i18n="edit.buttonPosition">
@@ -459,10 +682,10 @@
                 <input id="edit-button-w" class="form-control form-control-sm" type="number"
                   min="0" max="2000" step="1" inputmode="numeric" data-i18n-aria-label="edit.buttonW"
                   aria-label="Width" />
-                <span aria-hidden="true">×</span>
+                <span aria-hidden="true" data-for="button static selectSlide avatar">×</span>
                 <input id="edit-button-h" class="form-control form-control-sm" type="number"
                   min="0" max="2000" step="1" inputmode="numeric" data-i18n-aria-label="edit.buttonH"
-                  aria-label="Height" />
+                  aria-label="Height" data-for="button static selectSlide avatar" />
               </div>
               <label class="form-label" for="edit-button-select-w" data-for="button"
                 data-i18n="edit.buttonSelectSize">Selected</label>
@@ -477,12 +700,16 @@
               </div>
             </div>
             <div class="prop-body">
-              <label class="show-under form-check">
+              <label class="show-under form-check" data-for="button static selectSlide avatar">
                 <input id="edit-keep-ratio" class="form-check-input" type="checkbox" />
                 <span class="form-check-label" data-i18n="edit.keepRatio">Keep proportions</span>
               </label>
+              <p class="edit-hint" data-for="rating" data-i18n="edit.ratingSizeHint">
+                The game always draws the rating image square, centred in its area.
+              </p>
               <p class="edit-hint" data-i18n="edit.dragHint">
-                You can also drag the selected element in the preview.
+                You can also drag the selected element in the preview, or move it with the arrow
+                keys after clicking the preview (Shift: one grid step).
               </p>
             </div>
           </details>
@@ -781,6 +1008,56 @@
               data-i18n="edit.create">Create</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Tester dans le jeu : remplacer le thème déjà présent ?, puis compte rendu -->
+    <div
+      id="game-copy-dialog"
+      class="modal fade"
+      role="dialog"
+      tabindex="-1"
+      aria-labelledby="game-copy-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 id="game-copy-title" class="modal-title fs-5" data-i18n="gameCopy.title">
+              Test in the game
+            </h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+              data-i18n-aria-label="about.close"></button>
+          </div>
+          <div class="modal-body">
+            <!-- Question : le thème est déjà dans le dossier du jeu -->
+            <div id="game-copy-confirm">
+              <p id="game-copy-question" class="mb-2"></p>
+              <p class="edit-hint mb-0" data-i18n="gameCopy.replaceHelp">
+                The old version is first copied to the backup folder.
+              </p>
+            </div>
+            <!-- Compte rendu -->
+            <div id="game-copy-result" hidden>
+              <p id="game-copy-done" class="mb-2"></p>
+              <p id="game-copy-added" class="edit-hint mb-1"></p>
+              <ul id="game-copy-added-list" class="game-copy-list"></ul>
+              <p id="game-copy-missing" class="edit-hint warning-text mb-1"></p>
+              <ul id="game-copy-missing-list" class="game-copy-list"></ul>
+              <p class="mb-0" data-i18n="gameCopy.restart">
+                Restart UltraStar Deluxe, then choose the theme in Options → Themes.
+              </p>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button id="game-copy-cancel" type="button" class="btn btn-sm btn-exit"
+              data-bs-dismiss="modal" data-i18n="edit.cancel">Cancel</button>
+            <button id="game-copy-replace" type="button" class="btn btn-sm btn-save"
+              data-i18n="gameCopy.replace">Replace</button>
+            <button id="game-copy-ok" type="button" class="btn btn-sm btn-save" hidden
+              data-bs-dismiss="modal" data-i18n="gameCopy.ok">OK</button>
+          </div>
+        </div>
       </div>
     </div>
 

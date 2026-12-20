@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  arrowStep,
   availableTabs,
   chooseTab,
   createEditSession,
@@ -9,10 +10,13 @@ import {
   hitAt,
   keepRatio,
   kindOfSelection,
+  ownTexture,
   PROPERTY_TABS,
+  raiseHits,
   rgbToHex,
   SCREEN_SELECTION,
   sectionBox,
+  themeKey,
 } from '../../public/js/editState.js';
 
 describe('editState', () => {
@@ -59,6 +63,35 @@ describe('editState', () => {
     assert.deepEqual(availableTabs('text'), ['text', 'arrange']);
     assert.deepEqual(availableTabs('button'), ['style', 'text', 'arrange']);
     assert.deepEqual(availableTabs('static'), ['style', 'arrange']);
+    assert.deepEqual(availableTabs('selectSlide'), ['style', 'text', 'arrange']);
+  });
+
+  it('themeKey : liste de choix → clés du fond de la zone des choix ; boutons inchangés', () => {
+    assert.deepEqual(
+      ['Tex', 'Type', 'Color', 'DColor', 'W', 'H', 'X', 'Y'].map((key) =>
+        themeKey('selectSlide', key),
+      ),
+      ['TexSBG', 'TypeSBG', 'SBGColor', 'SBGDColor', 'SBGW', 'H', 'X', 'Y'],
+    );
+    assert.equal(themeKey('button', 'Color'), 'Color');
+    assert.equal(themeKey('static', 'W'), 'W');
+  });
+
+  it('ownTexture : texture propre à l’élément', () => {
+    assert.equal(ownTexture('button', 'MainButtonSolo'), 'MainButtonSoloImg');
+    assert.equal(ownTexture('static', 'MainStatic1'), 'MainStatic1Img');
+    assert.equal(ownTexture('selectSlide', 'SongMenuSelectSlide3'), 'SongMenuSelectSlide3SBGImg');
+  });
+
+  it('avatar : onglets Style (opacité) et Organiser', () => {
+    assert.deepEqual(availableTabs('avatar'), ['style', 'arrange']);
+    assert.equal(kindOfSelection('ScorePlayer1Avatar', 'avatar'), 'avatar');
+  });
+
+  it('image de la note : onglets Style et Organiser (pas de texte)', () => {
+    assert.deepEqual(availableTabs('rating'), ['style', 'arrange']);
+    assert.equal(chooseTab('text', 'rating'), 'style');
+    assert.equal(kindOfSelection('ScoreStaticRatingPicture1', 'rating'), 'rating');
   });
 
   it('chooseTab : onglet conservé s’il s’applique, sinon le premier qui s’applique', () => {
@@ -73,6 +106,21 @@ describe('editState', () => {
     assert.equal(keepRatio(200, 100, 300), 150);
     assert.equal(keepRatio(3, 1, 10), 3);
     assert.equal(keepRatio(0, 40, 300), 40);
+  });
+
+  it('raiseHits : les zones choisies passent au-dessus, l’ordre des autres est gardé', () => {
+    const hits = [
+      { section: 'Note', x: 0, y: 0, w: 75, h: 75 },
+      { section: 'Cadre', x: 0, y: 0, w: 75, h: 75 },
+      { section: 'Texte', x: 0, y: 80, w: 75, h: 10 },
+    ];
+    const raised = raiseHits(hits, new Set(['Note']));
+    assert.deepEqual(
+      raised.map((box) => box.section),
+      ['Cadre', 'Texte', 'Note'],
+    );
+    assert.equal(hitAt(raised, 10, 10)?.section, 'Note');
+    assert.equal(raiseHits(hits, new Set()), hits);
   });
 
   it('hitAt : texte le plus haut sous le point, avec une marge ; sectionBox englobe', () => {
@@ -107,5 +155,61 @@ describe('editState', () => {
     session.replaceSection('colors', null);
     assert.equal(session.isDirty(), false);
     assert.equal(session.section('Colors'), null);
+  });
+});
+
+describe('editState — texte ajouté par le jeu', () => {
+  const creations = {
+    SongJumptoButtonSearchTextText1: {
+      SongJumptoButtonSearchText: { Texts: '1' },
+      SongJumptoButtonSearchTextText1: { X: '14', Y: '20', Size: '30' },
+    },
+  };
+
+  it('première modification : la section est d’abord écrite avec ses valeurs', () => {
+    const session = createEditSession();
+    session.setCreations(creations);
+    session.set('SongJumptoButtonSearchTextText1', 'Size', '40');
+    assert.deepEqual(session.edits(), {
+      SongJumptoButtonSearchText: { Texts: '1' },
+      SongJumptoButtonSearchTextText1: { X: '14', Y: '20', Size: '40' },
+    });
+  });
+
+  it('ne remplace pas une modification déjà en attente', () => {
+    const session = createEditSession();
+    session.set('SongJumptoButtonSearchText', 'X', '300');
+    session.setCreations(creations);
+    session.set('SongJumptoButtonSearchTextText1', 'Y', '25');
+    assert.deepEqual(session.edits(), {
+      SongJumptoButtonSearchText: { X: '300', Texts: '1' },
+      SongJumptoButtonSearchTextText1: { X: '14', Y: '25', Size: '30' },
+    });
+  });
+
+  it('les autres sections ne sont pas concernées', () => {
+    const session = createEditSession();
+    session.setCreations(creations);
+    session.set('MainText1', 'Size', '20');
+    assert.deepEqual(session.edits(), { MainText1: { Size: '20' } });
+  });
+});
+
+describe('arrowStep', () => {
+  it('flèche seule : 1 unité dans sa direction', () => {
+    assert.deepEqual(arrowStep('ArrowLeft', false, 10), { dx: -1, dy: 0 });
+    assert.deepEqual(arrowStep('ArrowRight', false, 10), { dx: 1, dy: 0 });
+    assert.deepEqual(arrowStep('ArrowUp', false, 10), { dx: 0, dy: -1 });
+    assert.deepEqual(arrowStep('ArrowDown', false, 10), { dx: 0, dy: 1 });
+  });
+
+  it('Maj + flèche : un pas de la grille', () => {
+    assert.deepEqual(arrowStep('ArrowDown', true, 25), { dx: 0, dy: 25 });
+    assert.deepEqual(arrowStep('ArrowLeft', true, 10), { dx: -10, dy: 0 });
+  });
+
+  it('autre touche : rien', () => {
+    assert.equal(arrowStep('a', false, 10), null);
+    assert.equal(arrowStep('Enter', true, 10), null);
   });
 });
