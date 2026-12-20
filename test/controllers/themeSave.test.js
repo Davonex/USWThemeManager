@@ -1,6 +1,6 @@
 // @ts-check
 import assert from 'node:assert/strict';
-import { readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { request } from '../helpers/httpClient.js';
@@ -464,5 +464,74 @@ describe('API « Tester dans le jeu »', () => {
       body: {},
     });
     assert.equal(base.status, 403);
+  });
+});
+
+describe('API de suppression des images du thème', () => {
+  /** @type {Awaited<ReturnType<typeof createThemeDirs>>} */
+  let dirs;
+  /** @type {Awaited<ReturnType<typeof startApp>>} */
+  let app;
+
+  before(async () => {
+    dirs = await createThemeDirs();
+    await writeFile(path.join(dirs.workDir, 'NouvelAn', '[main]old.png'), 'x');
+    await writeFile(path.join(dirs.workDir, 'NouvelAn', '[main]old2.png'), 'y');
+    // Un autre thème du dossier de travail emprunte [main]old2.png.
+    const header = (await readFile(path.join(dirs.workDir, 'NouvelAn.ini'), 'utf8')).replace(
+      'Name = NouvelAn',
+      'Name = Autre',
+    );
+    await writeFile(path.join(dirs.workDir, 'Autre.ini'), header);
+    await mkdir(path.join(dirs.workDir, 'Autre'));
+    await writeFile(
+      path.join(dirs.workDir, 'Autre', '2026.ini'),
+      '[Skin]\r\nTheme=Autre\r\nName=2026\r\n\r\n[Textures]\r\nX = ../NouvelAn/[main]old2.png\r\n',
+    );
+    app = await startApp({
+      USDX_DIR: dirs.usdxDir,
+      THEMES_DIR: dirs.workDir,
+      BACKUP_DIR: path.join(dirs.workDir, '..', 'backups'),
+    });
+  });
+  after(async () => {
+    await app.close();
+    await dirs.cleanup();
+  });
+
+  /** @param {string} theme @param {unknown} body */
+  const remove = (theme, body) =>
+    request(app.baseUrl, `/api/themes/${theme}/images/delete`, { method: 'POST', headers, body });
+
+  it('POST images/delete : 200, fichier supprimé', async () => {
+    const result = await remove('NouvelAn', { files: ['[main]old.png'] });
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.json.data, { deleted: ['[main]old.png'], removedTextures: [] });
+    assert.equal(
+      (await readdir(path.join(dirs.workDir, 'NouvelAn'))).includes('[main]old.png'),
+      false,
+    );
+    assert.equal(result.text.includes(dirs.workDir), false, 'aucun chemin du disque');
+  });
+
+  it('corps invalide (files absent, pas un tableau) : 400', async () => {
+    for (const body of [{}, { files: '[main]old2.png' }, { files: ['../x.png'] }]) {
+      const result = await remove('NouvelAn', body);
+      assert.equal(result.status, 400);
+      assert.equal(result.json.error.code, 'INVALID_FILE_NAME');
+    }
+  });
+
+  it('thème inconnu : 404', async () => {
+    const result = await remove('Inconnu', { files: ['[main]old2.png'] });
+    assert.equal(result.status, 404);
+    assert.equal(result.json.error.code, 'THEME_NOT_FOUND');
+  });
+
+  it('erreur avec params : params renvoyés', async () => {
+    const result = await remove('NouvelAn', { files: ['[main]old2.png'] });
+    assert.equal(result.status, 409);
+    assert.equal(result.json.error.code, 'IMAGE_USED_BY_OTHER_THEME');
+    assert.deepEqual(result.json.error.params, { themes: 'Autre' });
   });
 });

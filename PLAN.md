@@ -143,7 +143,7 @@ Fichiers source USDX de référence : `UThemes.pas`, `USkins.pas`, `UScreenLoadi
 | 6   | Écran **Options**                                                             | idem                                            |
 | 7   | Mode **superposition** : une capture du vrai jeu affichée par-dessus à 50 %   | **Annulé** (utilité pas démontrée)              |
 
-**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 444 avec À propos, Statistiques et Jukebox ; 448 avec le reflet des boutons ; 456 avec la fenêtre Images du thème ; 478 avec son mode gestion) ; voir aussi § 8 bis à
+**Avancement** : étapes 0 à 6 terminées (120 tests à l’époque ; 362 tests au total avec les écrans Fête, Tournoi et Aide ; 395 avec les icônes ; 403 avec Masquer / Afficher et le bouton sélectionné ; 409 avec le dégradé hérité ; 444 avec À propos, Statistiques et Jukebox ; 448 avec le reflet des boutons ; 456 avec la fenêtre Images du thème ; 478 avec son mode gestion ; 506 avec la suppression des images inutilisées) ; voir aussi § 8 bis à
 8 decies.
 
 - Interface « régie » : menu flottant (À propos, langue), sélecteurs sur une ligne (thème,
@@ -683,7 +683,7 @@ Conception : `docs/superpowers/specs/2026-12-19-ecrans-apropos-stats-jukebox-des
   - Pas montrés : menu de la chanson, options, bloc « chanson en cours » (liste fermée).
   - Images importées : fonds `[bg-jukebox]`, éléments `[jukebox]`.
 
-## 8 undecies. Gestionnaire d'images (étapes 1 et 2 faites)
+## 8 undecies. Gestionnaire d'images (étapes 1 à 3 faites)
 
 Conception : `docs/superpowers/specs/2026-12-20-gestionnaire-images-design.md`.
 
@@ -721,11 +721,29 @@ en mode choix, sous chaque vignette, dès que le rapport arrive.
   (message). Une image de bouton ou une icône garde sa copie propre (l'import la remplace sur
   place, elle ne doit pas changer un autre élément) ; l'image identique est signalée.
 
+Étape 3 (`services/imageActions.js`, `removeTextureFiles` dans `parsers/themeEdits.js` ;
+`POST /api/themes/:theme/images/delete { files }`) : en mode gestion, **Supprimer** (l'image
+sélectionnée) et, filtre Inutilisées, **Supprimer les inutilisées (N)** (celles affichées),
+avec une confirmation dans le pied de la fenêtre.
+
+- Thème du dossier de travail seulement, sans modification en attente (boutons grisés avec
+  l'explication) ; la suppression porte sur la version enregistrée.
+- Tout est vérifié avant la première écriture : image du dossier du thème (jamais Modern),
+  inutilisée par tous les skins (409 `IMAGE_IN_USE`), nommée par aucun autre thème
+  (`../Champagne/…`, 409 `IMAGE_USED_BY_OTHER_THEME` avec leurs noms), skins inchangés sur le
+  disque (409). Une seule image refusée : rien n'est supprimé.
+- Chaque image et chaque skin réécrit est copié dans `BACKUP_DIR/<date>/<dossier du thème>/` ;
+  les lignes `[Textures]` qui nommaient l'image (que rien ne demande) sont retirées de tous
+  les skins, le reste du fichier est gardé tel quel.
+- Textures chargées par le code du jeu (`CODE_TEXTURES`) vérifiées le 2026-12-20 contre le
+  dépôt USDX : exactement les 44 noms de `GetTextureFileName`. Une image nommée seulement par
+  une autre texture (ex. `LyricIcon_P1` de Deluxe) n'est jamais chargée.
+
 | #   | Étape                                                                                                                           | Résultat vérifiable                                |
 | --- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | 1   | ✓ Fenêtre en vignettes, mode choix, pour les 5 champs image (fond, fenêtre, bouton / image fixe, note, icônes) ; import intégré | fond choisi par clic + OK                          |
 | 2   | ✓ Mode gestion : utilisées / inutilisées, manquantes (remplace « Vérifier les images »), doublons ; l'import signale un doublon | images inutilisées et doublons de Champagne listés |
-| 3   | Supprimer une image inutilisée (lignes `[Textures]` orphelines retirées)                                                        | fichier dans `BACKUP_DIR`, aucun avertissement     |
+| 3   | ✓ Supprimer une image inutilisée (lignes `[Textures]` orphelines retirées)                                                      | fichier dans `BACKUP_DIR`, aucun avertissement     |
 | 4   | Renommer (skins mis à jour) ; « garder celle-ci » pour les doublons                                                             | l'écran garde son image après renommage            |
 | 5   | Images prises dans un autre thème que Modern : signalées, « copier dans ce thème »                                              | plus aucun `../<autre thème>/` dans le skin        |
 

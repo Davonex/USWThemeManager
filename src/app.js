@@ -14,6 +14,7 @@ import { createApiRouter } from './routes/api.js';
 import { createColorSets } from './services/colorSets.js';
 import { createGameDeploy } from './services/gameDeploy.js';
 import { createGameFonts } from './services/gameFonts.js';
+import { createImageActions } from './services/imageActions.js';
 import { createImageFiles } from './services/imageFiles.js';
 import { createLanguageLibrary } from './services/languageLibrary.js';
 import { createThemeImages } from './services/themeImages.js';
@@ -64,6 +65,11 @@ export function createApp(config, deps = {}) {
     backupDir: config.backupDir,
   });
   const themeImages = createThemeImages({ library, imageFiles });
+  const imageActions = createImageActions({
+    library,
+    themeImages,
+    backupDir: config.backupDir,
+  });
   const app = express();
   app.disable('x-powered-by');
 
@@ -83,7 +89,16 @@ export function createApp(config, deps = {}) {
   app.use(
     '/api',
     apiGuard,
-    createApiRouter({ library, languages, fonts, writer, colorSets, deployer, themeImages }),
+    createApiRouter({
+      library,
+      languages,
+      fonts,
+      writer,
+      colorSets,
+      deployer,
+      themeImages,
+      imageActions,
+    }),
   );
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: { code: 'ROUTE_NOT_FOUND', message: 'Unknown API route' } });

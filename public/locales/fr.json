@@ -108,7 +108,10 @@
     "FONT_NOT_FOUND": "Police introuvable.",
     "INVALID_NAME": "Nom refusé : lettres, chiffres, espaces, - et _ seulement (40 caractères au plus).",
     "INVALID_COLORS": "Ces couleurs ne peuvent pas être enregistrées.",
-    "COLOR_SET_NOT_FOUND": "Ce jeu de couleurs n’existe plus."
+    "COLOR_SET_NOT_FOUND": "Ce jeu de couleurs n’existe plus.",
+    "IMAGE_NOT_FOUND": "Cette image n’est plus dans le dossier du thème : {file}.",
+    "IMAGE_IN_USE": "Cette image est utilisée par le thème : {file}. Seules les images inutilisées peuvent être supprimées.",
+    "IMAGE_USED_BY_OTHER_THEME": "Rien n’a été supprimé : un autre thème utilise cette image ({themes})."
   },
   "warnings": {
     "EMPTY_STAT_LIST": "Aucune section [StatDetailTextList1] : le jeu plante à l’ouverture du détail des statistiques. Ajoutez les lignes de la liste (StatDetailTextList1, 2…).",
@@ -493,7 +496,14 @@
     "badges": {
       "unused": "Inutilisée",
       "duplicate": "Copie de {name}"
-    }
+    },
+    "delete": "Supprimer",
+    "deleteAll": "Supprimer les inutilisées ({n})",
+    "deleteOne": "Supprimer {name} ? Une copie est gardée dans le dossier de sauvegarde.",
+    "deleteMany": "Supprimer {n} images ? Une copie de chacune est gardée dans le dossier de sauvegarde.",
+    "deleteReadOnly": "Les images d’un thème du jeu ne peuvent pas être supprimées.",
+    "deleteUnsaved": "Enregistrez ou abandonnez d’abord vos modifications.",
+    "deleted": "{n} image(s) supprimée(s) ; une copie est dans le dossier de sauvegarde."
   },
   "gameScreens": {
     "all": "Tous les écrans",

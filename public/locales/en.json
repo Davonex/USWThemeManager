@@ -108,7 +108,10 @@
     "FONT_NOT_FOUND": "Font not found.",
     "INVALID_NAME": "Name not allowed: letters, digits, spaces, - and _ only (40 characters at most).",
     "INVALID_COLORS": "These colors cannot be saved.",
-    "COLOR_SET_NOT_FOUND": "This color set no longer exists."
+    "COLOR_SET_NOT_FOUND": "This color set no longer exists.",
+    "IMAGE_NOT_FOUND": "This image is no longer in the theme folder: {file}.",
+    "IMAGE_IN_USE": "This image is used by the theme: {file}. Only unused images can be deleted.",
+    "IMAGE_USED_BY_OTHER_THEME": "Not deleted: another theme uses this image ({themes})."
   },
   "warnings": {
     "EMPTY_STAT_LIST": "No [StatDetailTextList1] section: the game crashes when the statistics detail opens. Add the list lines (StatDetailTextList1, 2…).",
@@ -493,7 +496,14 @@
     "badges": {
       "unused": "Unused",
       "duplicate": "Copy of {name}"
-    }
+    },
+    "delete": "Delete",
+    "deleteAll": "Delete unused images ({n})",
+    "deleteOne": "Delete {name}? A copy is kept in the backup folder.",
+    "deleteMany": "Delete {n} images? A copy of each is kept in the backup folder.",
+    "deleteReadOnly": "Images of a game theme cannot be deleted.",
+    "deleteUnsaved": "Save or discard your changes first.",
+    "deleted": "{n} image(s) deleted; a copy is in the backup folder."
   },
   "gameScreens": {
     "all": "All screens",

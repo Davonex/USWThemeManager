@@ -43,10 +43,11 @@ import { textureFile } from './skinFile.js';
  */
 
 /**
- * Chemin d'un skin ramené à une forme comparable.
+ * Chemin d'un skin ramené à une forme comparable (barres obliques, « ./ », casse ignorée :
+ * le disque de Windows ne distingue pas la casse).
  * @param {string} value
  */
-function pathKey(value) {
+export function pathKey(value) {
   return value
     .replaceAll('\\', '/')
     .replace(/^(?:\.\/)+/, '')
@@ -72,6 +73,13 @@ export function buildImageReport({ ownFolder, ownFiles, baseFolder, baseFiles, s
       : []),
   ];
   const byPath = new Map(images.map((image) => [pathKey(image.value), image]));
+  // Un skin peut nommer une image de son propre dossier par « ../<dossier>/<fichier> ».
+  const ownPrefix = `../${ownFolder.toLowerCase()}/`;
+  /** @param {string} value */
+  const imageOf = (value) => {
+    const key = pathKey(value);
+    return byPath.get(key.startsWith(ownPrefix) ? key.slice(ownPrefix.length) : key);
+  };
 
   // Chaque texture d'un skin (première valeur d'une clé répétée, comme le jeu).
   for (const { name: skinName, skin } of skins) {
@@ -79,7 +87,7 @@ export function buildImageReport({ ownFolder, ownFiles, baseFolder, baseFiles, s
     for (const { name: texture } of skin.textures) {
       if (seen.has(texture)) continue;
       seen.add(texture);
-      const image = byPath.get(pathKey(textureFile(skin, texture) ?? ''));
+      const image = imageOf(textureFile(skin, texture) ?? '');
       if (!image) continue;
       const list = uses.get(texture) ?? [];
       if (list.length > 0) image.uses.push({ skin: skinName, texture, uses: list });

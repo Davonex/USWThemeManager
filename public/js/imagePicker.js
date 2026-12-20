@@ -14,6 +14,7 @@ import { t } from './i18n.js';
 import { describeUses } from './imageCheckText.js';
 import {
   baseGroupOpen,
+  deletableFiles,
   fileName,
   formatBytes,
   imageBadges,
@@ -47,6 +48,9 @@ const { Modal } = /** @type {any} */ (window).bootstrap;
  * @property {string} themeName
  * @property {(file: string) => string} imageUrl
  * @property {() => Promise<import('./api.js').ImageReport>} loadReport
+ * @property {'ok' | 'readOnly' | 'unsaved'} deleteState  Suppression possible, ou pourquoi
+ *   pas (thème du jeu, modifications en attente).
+ * @property {(files: string[]) => Promise<void>} onDelete  Supprime ; rejette en cas de refus.
  */
 
 /** @param {string} id */
@@ -150,6 +154,12 @@ export function createImagePicker() {
   const hint = byId('image-picker-hint');
   const selectedText = byId('image-picker-selected');
   const details = byId('image-picker-details');
+  const deleteButton = /** @type {HTMLButtonElement} */ (byId('image-picker-delete'));
+  const deleteAllButton = /** @type {HTMLButtonElement} */ (byId('image-picker-delete-all'));
+  const confirmBox = byId('image-picker-confirm');
+  const confirmText = byId('image-picker-confirm-text');
+  const confirmOk = /** @type {HTMLButtonElement} */ (byId('image-picker-confirm-ok'));
+  const confirmCancel = byId('image-picker-confirm-cancel');
 
   /** @type {PickerRequest | ManageRequest | null} */
   let request = null;
@@ -173,16 +183,100 @@ export function createImagePicker() {
    * rendu à l'autre pendant la recherche. */
   /** @type {boolean | null} */
   let baseToggled = null;
+  /** Images en attente de confirmation de suppression ; null : pas de question posée. */
+  /** @type {string[] | null} */
+  let pendingDelete = null;
+  /** Suppression en cours (boutons grisés). */
+  let isDeleting = false;
+  /** Refus de la dernière suppression, affiché sous la grille jusqu'au prochain clic. */
+  let deleteError = '';
   /** Vignette → fichier : la sélection se fait par valeur, jamais par un sélecteur CSS. */
   /** @type {Map<HTMLButtonElement, string>} */
   const itemValues = new Map();
 
   const isManage = () => request?.mode === 'manage';
 
+  /**
+   * Images que prendrait chaque bouton de suppression (mode gestion, rapport arrivé).
+   * @param {string | null} selection
+   */
+  function deletable(selection) {
+    if (!isManage() || !report) return [];
+    return deletableFiles({
+      images: report.images,
+      selected: selection,
+      filter: manageFilterValue(),
+      query: search.value,
+    });
+  }
+
+  /** Boutons Supprimer / Supprimer les inutilisées : visibles, actifs, raison du gris. */
+  function updateDeleteButtons() {
+    const current = request;
+    const isManageMode = current?.mode === 'manage';
+    const state = current?.mode === 'manage' ? current.deleteState : 'ok';
+    const reason =
+      state === 'readOnly'
+        ? t('imagePicker.deleteReadOnly')
+        : state === 'unsaved'
+          ? t('imagePicker.deleteUnsaved')
+          : '';
+    const all = deletable(null);
+    // « Supprimer » : l'image sélectionnée seulement (sans sélection, rien).
+    const one = selected === null ? [] : deletable(selected);
+    deleteButton.hidden = !isManageMode;
+    deleteButton.disabled = state !== 'ok' || isDeleting || one.length === 0;
+    deleteButton.title = reason;
+    deleteAllButton.hidden = !isManageMode || manageFilterValue() !== 'unused';
+    deleteAllButton.textContent = t('imagePicker.deleteAll', { n: all.length });
+    deleteAllButton.disabled = state !== 'ok' || isDeleting || all.length === 0;
+    deleteAllButton.title = reason;
+  }
+
+  /** @param {string[] | null} files  null : la question disparaît. */
+  function askDelete(files) {
+    pendingDelete = files && files.length > 0 ? files : null;
+    confirmBox.hidden = pendingDelete === null;
+    if (!pendingDelete) return;
+    confirmText.textContent =
+      pendingDelete.length === 1
+        ? t('imagePicker.deleteOne', { name: fileName(pendingDelete[0]) })
+        : t('imagePicker.deleteMany', { n: pendingDelete.length });
+    confirmOk.focus();
+  }
+
+  /** Confirmation : suppression demandée à main.js, puis rapport relu. */
+  async function confirmDelete() {
+    const current = request;
+    const files = pendingDelete;
+    if (current?.mode !== 'manage' || !files) return;
+    askDelete(null);
+    isDeleting = true;
+    updateDeleteButtons();
+    try {
+      await current.onDelete(files);
+    } catch (error) {
+      deleteError =
+        error instanceof ApiError
+          ? t(`errors.${error.code}`, error.params)
+          : t('errors.INTERNAL_ERROR');
+    } finally {
+      isDeleting = false;
+    }
+    if (request !== current) return;
+    // Réussie ou non, le disque a pu changer : rapport relu.
+    selected = null;
+    report = null;
+    reportImages = new Map();
+    render();
+    fetchReport(current.loadReport);
+  }
+
   /** Nom, dimensions, poids et usage de l'image sélectionnée, sous la grille. */
   function showSelected() {
+    updateDeleteButtons();
     okButton.disabled = selected === null;
-    details.textContent = '';
+    details.textContent = deleteError;
     if (selected === null) {
       selectedText.textContent = isManage() ? '' : t('imagePicker.none');
       return;
@@ -208,6 +302,8 @@ export function createImagePicker() {
   /** @param {HTMLButtonElement | undefined} item */
   function select(item) {
     if (!item) return;
+    askDelete(null);
+    deleteError = '';
     selected = itemValues.get(item) ?? null;
     for (const button of itemValues.keys()) {
       button.setAttribute('aria-pressed', String(button === item));
@@ -356,6 +452,7 @@ export function createImagePicker() {
       if (sections.length === 0) blocks.push(element('p', t('imagePicker.empty'), 'edit-hint'));
     }
     body.replaceChildren(...blocks);
+    askDelete(null);
     // Sélection masquée par le filtre ou la recherche : plus rien de sélectionné.
     if (selected !== null && ![...itemValues.values()].includes(selected)) selected = null;
     showSelected();
@@ -420,6 +517,12 @@ export function createImagePicker() {
   allRadio.addEventListener('change', render);
   manageFilter.addEventListener('change', render);
   okButton.addEventListener('click', choose);
+  deleteButton.addEventListener('click', () => {
+    if (selected !== null) askDelete(deletable(selected));
+  });
+  deleteAllButton.addEventListener('click', () => askDelete(deletable(null)));
+  confirmOk.addEventListener('click', () => void confirmDelete());
+  confirmCancel.addEventListener('click', () => askDelete(null));
   importButton.addEventListener('click', () => {
     const current = request;
     afterClose = current && current.mode !== 'manage' ? current.onImport : null;
@@ -439,6 +542,8 @@ export function createImagePicker() {
     request = null;
     report = null;
     reportImages = new Map();
+    askDelete(null);
+    deleteError = '';
     body.replaceChildren();
     itemValues.clear();
     const next = afterClose;

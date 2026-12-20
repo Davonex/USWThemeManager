@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   baseGroupOpen,
+  deletableFiles,
   fileName,
   formatBytes,
   imageBadges,
@@ -228,5 +229,65 @@ describe('mode gestion', () => {
     assert.match(formatBytes(412 * 1024, 'fr'), /^412\sko$/u);
     assert.match(formatBytes(1.24 * 1024 * 1024, 'fr'), /^1,2\sMo$/u);
     assert.match(formatBytes(412 * 1024, 'en'), /^412\skB$/u);
+  });
+});
+
+describe('images à supprimer', () => {
+  /**
+   * @param {string} value
+   * @param {boolean} [isUsed]
+   * @returns {import('../../public/js/api.js').ThemeImage}
+   */
+  const image = (value, isUsed = false) => ({
+    value,
+    group: value.startsWith('../') ? 'base' : 'theme',
+    folder: value.startsWith('../') ? 'Modern' : 'Champagne',
+    size: 10,
+    width: 4,
+    height: 3,
+    uses: isUsed ? [{ skin: '2026', texture: 'T', uses: [{ screen: 'main', section: 'S' }] }] : [],
+    unusedTextures: [],
+    duplicateOf: null,
+  });
+  const images = [
+    image('[main]b.png'),
+    image('[bg-main]used.jpg', true),
+    image('[main]a.png'),
+    image('../Modern/[main]m.png'),
+  ];
+
+  it('image utilisée sélectionnée : rien', () => {
+    assert.deepEqual(
+      deletableFiles({ images, selected: '[bg-main]used.jpg', filter: 'all', query: '' }),
+      [],
+    );
+  });
+
+  it('image inutilisée sélectionnée : elle seule', () => {
+    assert.deepEqual(
+      deletableFiles({ images, selected: '[main]b.png', filter: 'all', query: '' }),
+      ['[main]b.png'],
+    );
+  });
+
+  it('image du thème de base : rien', () => {
+    assert.deepEqual(
+      deletableFiles({ images, selected: '../Modern/[main]m.png', filter: 'all', query: '' }),
+      [],
+    );
+  });
+
+  it('« toutes » avec le filtre Inutilisées : les images affichées, dans l’ordre', () => {
+    assert.deepEqual(deletableFiles({ images, selected: null, filter: 'unused', query: '' }), [
+      '[main]a.png',
+      '[main]b.png',
+    ]);
+    assert.deepEqual(deletableFiles({ images, selected: null, filter: 'unused', query: 'b' }), [
+      '[main]b.png',
+    ]);
+  });
+
+  it('« toutes » sans le filtre Inutilisées : rien', () => {
+    assert.deepEqual(deletableFiles({ images, selected: null, filter: 'all', query: '' }), []);
   });
 });

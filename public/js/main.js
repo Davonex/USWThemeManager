@@ -6,6 +6,7 @@
 import {
   ApiError,
   copyThemeToGame,
+  deleteThemeImages,
   getBackgrounds,
   getEditedPreview,
   getFontChange,
@@ -1658,11 +1659,25 @@ buttonById('menu-game-copy').addEventListener('click', testInGame);
 buttonById('menu-theme-images').addEventListener('click', () => {
   if (!preview) return;
   // Vignettes : n'importe quel nom de texture convient, seul le fichier compte (?file=).
+  const theme = preview.theme;
   imagePicker.open({
     mode: 'manage',
-    themeName: preview.theme,
+    themeName: theme,
     imageUrl: (file) => imageUrl('image', file),
     loadReport: loadImageReport,
+    // Suppression sur la version enregistrée : pas de modification en attente.
+    deleteState: !preview.isWritable ? 'readOnly' : session.isDirty() ? 'unsaved' : 'ok',
+    async onDelete(files) {
+      try {
+        const { data } = await deleteThemeImages(theme, files);
+        flashStatus(t('imagePicker.deleted', { n: data.deleted.length }));
+      } finally {
+        // Skins réécrits (même si la suppression a échoué en route) : aperçu et versions
+        // relus, sinon Enregistrer serait refusé.
+        imageStamp = Date.now();
+        await loadPreview(selectors.current());
+      }
+    },
   });
 });
 byId('save-as-form').addEventListener('submit', (event) =>

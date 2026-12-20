@@ -1286,6 +1286,25 @@ html {
   white-space: nowrap;
 }
 
+/* Confirmation d'une suppression, sur toute la largeur du pied. */
+.image-picker-confirm {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-title);
+}
+
+.image-picker-confirm[hidden] {
+  display: none;
+}
+
+.image-picker-confirm span {
+  flex: 1 1 20rem;
+  color: var(--bs-warning);
+}
+
 .image-picker-footer .edit-hint {
   flex-basis: 100%;
   margin: 0;

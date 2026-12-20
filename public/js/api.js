@@ -411,6 +411,17 @@ export const getThemeImages = (theme, skin, edits, skinEdits) =>
   );
 
 /**
+ * Supprime des images inutilisées du dossier du thème (version enregistrée) : copie dans le
+ * dossier de sauvegarde, lignes [Textures] qui les nommaient retirées des skins.
+ * @param {string} theme
+ * @param {string[]} files
+ * @returns {Promise<{ data: { deleted: string[],
+ *   removedTextures: { skin: string, texture: string }[] } }>}
+ */
+export const deleteThemeImages = (theme, files) =>
+  sendJson('POST', `/themes/${encodeURIComponent(theme)}/images/delete`, { files });
+
+/**
  * « Tester dans le jeu » : copie le thème enregistré dans le dossier des thèmes du jeu.
  * @param {string} theme
  * @param {boolean} replace  Remplacer le thème du même nom déjà présent (refus 409 sinon).

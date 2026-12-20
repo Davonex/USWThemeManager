@@ -2,7 +2,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { parseIni, readString } from '../../src/parsers/iniFile.js';
-import { applyEdits, isValidEdits, isValidSkinEdits } from '../../src/parsers/themeEdits.js';
+import {
+  applyEdits,
+  isValidEdits,
+  isValidSkinEdits,
+  removeTextureFiles,
+} from '../../src/parsers/themeEdits.js';
 
 const BASE = parseIni(
   [
@@ -273,5 +278,45 @@ describe('isValidEdits — texte ajouté par le jeu', () => {
   it('refuse une composante hors de 0 à 1, ou trop de textes', () => {
     assert.equal(isValidEdits({ A: { ColR: '2' } }), false);
     assert.equal(isValidEdits({ A: { Texts: '21' } }), false);
+  });
+});
+
+describe('removeTextureFiles', () => {
+  it('retire la ligne et garde le reste', () => {
+    const text =
+      '[Skin]\r\nName = S\r\n[Textures]\r\n; fonds\r\nMainBG = [bg-main]a.jpg\r\nOldBG = old.png\r\n';
+    const result = removeTextureFiles(text, new Set(['old.png']));
+    assert.equal(
+      result.text,
+      '[Skin]\r\nName = S\r\n[Textures]\r\n; fonds\r\nMainBG = [bg-main]a.jpg\r\n',
+    );
+    assert.deepEqual(result.removed, ['OldBG']);
+  });
+
+  it('casse et barres obliques', () => {
+    const text = '[Textures]\nOld = .\\[BG-main]X.JPG\nKeep = b.png\n';
+    const result = removeTextureFiles(text, new Set(['[bg-main]x.jpg']));
+    assert.equal(result.text, '[Textures]\nKeep = b.png\n');
+    assert.deepEqual(result.removed, ['Old']);
+  });
+
+  it('plusieurs lignes, plusieurs blocs [Textures]', () => {
+    const text = '[Textures]\nA = x.png\n[Skin]\nName = S\n[textures]\nB=x.png\nC = y.png\n';
+    const result = removeTextureFiles(text, new Set(['x.png']));
+    assert.equal(result.text, '[Textures]\n[Skin]\nName = S\n[textures]\nC = y.png\n');
+    assert.deepEqual(result.removed, ['A', 'B']);
+  });
+
+  it('rien à retirer : texte identique', () => {
+    const text = '[Textures]\nA = x.png';
+    const result = removeTextureFiles(text, new Set(['z.png']));
+    assert.strictEqual(result.text, text);
+    assert.deepEqual(result.removed, []);
+  });
+
+  it('ne touche pas aux autres sections', () => {
+    const text = '[Skin]\nOld = old.png\n[Textures]\nOld = old.png\n';
+    const result = removeTextureFiles(text, new Set(['old.png']));
+    assert.equal(result.text, '[Skin]\nOld = old.png\n[Textures]\n');
   });
 });

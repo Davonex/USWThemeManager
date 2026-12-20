@@ -42,7 +42,9 @@ _L'écran Chargement d'un thème, son texte « Chargement… » sélectionné._
   vignettes, avec l'endroit où elles servent, les images **inutilisées** et les **doublons**
   (même contenu sous un autre nom), et les images manquantes skin par skin (_à corriger_ :
   utilisée par un écran ; _sans effet_ : rien ne l'utilise). Importer un fond déjà présent dans
-  le thème le réutilise au lieu d'en faire une copie.
+  le thème le réutilise au lieu d'en faire une copie. **Supprimer** retire une image inutilisée
+  (ou toutes d'un coup) d'un thème du dossier de travail : une copie part d'abord dans le
+  dossier de sauvegarde, et les lignes du skin qui la nommaient sont retirées.
 - **Édition**, toujours active : on clique un texte, un bouton, une image fixe ou une liste de
   choix dans l'aperçu (ou on le choisit dans la liste **Élément**) et on le règle dans le
   panneau de droite, en trois onglets comme draw.io :

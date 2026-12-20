@@ -1410,6 +1410,18 @@
             <p id="image-picker-hint" class="edit-hint" data-i18n="imagePicker.hint">
               Click an image, then OK. Double-click: choose it right away.
             </p>
+            <!-- Mode gestion : suppression des images inutilisées, confirmée ici même -->
+            <div id="image-picker-confirm" class="image-picker-confirm" role="alert" hidden>
+              <span id="image-picker-confirm-text"></span>
+              <button id="image-picker-confirm-ok" type="button" class="btn btn-discard"
+                data-i18n="imagePicker.delete">Delete</button>
+              <button id="image-picker-confirm-cancel" type="button" class="btn btn-save-as"
+                data-i18n="imagePicker.cancel">Cancel</button>
+            </div>
+            <button id="image-picker-delete" type="button" class="btn btn-discard" hidden
+              data-i18n="imagePicker.delete">Delete</button>
+            <button id="image-picker-delete-all" type="button" class="btn btn-discard"
+              hidden></button>
             <button id="image-picker-cancel" type="button" class="btn btn-save-as"
               data-bs-dismiss="modal" data-i18n="imagePicker.cancel">Cancel</button>
             <button id="image-picker-ok" type="button" class="btn btn-save"

@@ -30,12 +30,14 @@ export class ThemeWriteError extends Error {
    * @param {string} code
    * @param {number} status
    * @param {string} message
+   * @param {Record<string, string | number>} [params]  Valeurs du message (traduction).
    */
-  constructor(code, status, message) {
+  constructor(code, status, message, params = {}) {
     super(message);
     this.name = 'ThemeWriteError';
     this.code = code;
     this.status = status;
+    this.params = params;
   }
 }
 
@@ -53,7 +55,7 @@ async function exists(file) {
  * @param {string} text
  * @param {import('../parsers/textEncoding.js').TextEncodingName} encoding
  */
-function encodeOrFail(text, encoding) {
+export function encodeOrFail(text, encoding) {
   try {
     return encodeText(text, encoding);
   } catch (error) {

@@ -79,6 +79,14 @@ describe('buildImageReport', () => {
     assert.equal(images[1].uses[0].texture, 'Cursor');
   });
 
+  it('chemin vers son propre dossier (../Champagne/…) : même image, utilisée', () => {
+    const [image] = report({
+      ownFiles: [file('[bg-main]a.jpg')],
+      skins: [{ name: '2026', skin: skin('MainBG = ../Champagne/[bg-main]a.jpg') }],
+    });
+    assert.equal(image.uses.length, 1);
+  });
+
   it('texture répétée dans un skin : la première valeur compte', () => {
     const images = report({
       ownFiles: [file('a.jpg'), file('b.jpg')],

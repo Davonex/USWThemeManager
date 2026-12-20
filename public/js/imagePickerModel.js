@@ -167,3 +167,22 @@ export function formatBytes(bytes, locale) {
     maximumFractionDigits: digits,
   }).format(value);
 }
+
+/**
+ * Images que la suppression prendrait : l'image sélectionnée si elle est du thème et
+ * inutilisée ; sans sélection, avec le filtre Inutilisées, toutes celles affichées (dans
+ * l'ordre de la fenêtre). Les images du thème de base ne se suppriment jamais.
+ * @param {{ images: import('./api.js').ThemeImage[], selected: string | null,
+ *   filter: 'all' | 'unused' | 'duplicates', query: string }} options
+ * @returns {string[]}
+ */
+export function deletableFiles({ images, selected, filter, query }) {
+  if (selected !== null) {
+    const image = images.find((item) => item.value === selected);
+    return image && image.group === 'theme' && image.uses.length === 0 ? [selected] : [];
+  }
+  if (filter !== 'unused') return [];
+  return manageSections({ images, filter, query, themeName: '' }).flatMap((section) =>
+    section.items.map((item) => item.value),
+  );
+}

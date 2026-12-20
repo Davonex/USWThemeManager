@@ -34,9 +34,10 @@ const MAX_BACKGROUND_BODY_BYTES = 30 * 1024 * 1024;
  * @param {number} status
  * @param {string} code
  * @param {string} message
+ * @param {Record<string, string | number>} [params]  Valeurs du message (traduction).
  */
-function sendError(res, status, code, message) {
-  res.status(status).json({ error: { code, message } });
+function sendError(res, status, code, message, params) {
+  res.status(status).json({ error: { code, message, ...(params ? { params } : {}) } });
 }
 
 /**
@@ -102,8 +103,17 @@ const identity = (/** @type {string} */ id) => id;
  * @param {import('../services/themeWriter.js').ThemeWriter} writer
  * @param {import('../services/gameDeploy.js').GameDeploy} deployer
  * @param {import('../services/themeImages.js').ThemeImages} themeImages
+ * @param {import('../services/imageActions.js').ImageActions} imageActions
  */
-export function createThemesController(library, languages, fonts, writer, deployer, themeImages) {
+export function createThemesController(
+  library,
+  languages,
+  fonts,
+  writer,
+  deployer,
+  themeImages,
+  imageActions,
+) {
   /**
    * Exécute un enregistrement ; les refus prévus deviennent des réponses d'erreur.
    * @param {import('express').Response} res
@@ -114,7 +124,7 @@ export function createThemesController(library, languages, fonts, writer, deploy
       res.json({ data: await action() });
     } catch (error) {
       if (!(error instanceof ThemeWriteError)) throw error;
-      sendError(res, error.status, error.code, error.message);
+      sendError(res, error.status, error.code, error.message, error.params);
     }
   }
 
@@ -503,6 +513,23 @@ export function createThemesController(library, languages, fonts, writer, deploy
           baseFolder: baseFolderOf(found.theme),
         }),
       });
+    },
+
+    /**
+     * POST /api/themes/:theme/images/delete { files } — supprime des images inutilisées du
+     * dossier du thème (version enregistrée), avec sauvegarde ; lignes [Textures] qui les
+     * nommaient retirées des skins.
+     * @param {import('express').Request} req
+     * @param {import('express').Response} res
+     */
+    async deleteImages(req, res) {
+      await library.ensureLoaded();
+      const theme = library.findTheme(String(req.params.theme));
+      if (!theme) {
+        sendError(res, 404, 'THEME_NOT_FOUND', 'Theme not found');
+        return;
+      }
+      await runWrite(res, () => imageActions.deleteImages(theme, req.body?.files));
     },
 
     /**

@@ -11,6 +11,8 @@
  * - les fins de ligne (CRLF / LF) du fichier sont conservées.
  * @module parsers/themeEdits
  */
+
+import { pathKey } from './imageUsage.js';
 import { sectionEntries } from './iniFile.js';
 
 /** @typedef {Record<string, Record<string, string>>} ThemeEdits */
@@ -304,4 +306,35 @@ function appendSection(lines, section, keys, baseIni) {
   const added = [...remaining.values()].map(([key, value]) => `${key} = ${value}`);
   if (lines.length > 0 && lines.at(-1)?.trim() !== '') lines.push('');
   lines.push(`[${section}]`, ...copied, ...added);
+}
+
+/**
+ * Retire des sections [Textures] d'un skin les lignes qui nomment un des fichiers (image
+ * supprimée : sinon elles deviendraient des textures manquantes). Le reste du texte (fins de
+ * ligne, commentaires, autres sections) est gardé tel quel.
+ * @param {string} text  Contenu du skin.
+ * @param {ReadonlySet<string>} files  Fichiers, en `pathKey`.
+ * @returns {{ text: string, removed: string[] }}  removed : noms de texture retirés, dans
+ *   l'ordre du fichier.
+ */
+export function removeTextureFiles(text, files) {
+  // Chaque ligne garde sa fin (\r\n, \n ou \r) : le texte est recollé tel quel.
+  const lines = text.match(/[^\r\n]*(?:\r\n|\n|\r|$)/g)?.filter((line) => line !== '') ?? [];
+  const blocks = findBlocks(lines).filter((block) => block.name.toLowerCase() === 'textures');
+  /** @type {Set<number>} */
+  const drop = new Set();
+  /** @type {string[]} */
+  const removed = [];
+  for (const block of blocks) {
+    for (let index = block.header + 1; index < block.end; index++) {
+      const line = lines[index];
+      if (!isEntryLine(line)) continue;
+      const separator = line.indexOf('=');
+      if (!files.has(pathKey(line.slice(separator + 1).trim()))) continue;
+      drop.add(index);
+      removed.push(line.slice(0, separator).trim());
+    }
+  }
+  if (drop.size === 0) return { text, removed };
+  return { text: lines.filter((_, index) => !drop.has(index)).join(''), removed };
 }
